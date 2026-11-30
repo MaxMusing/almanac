@@ -334,7 +334,8 @@ struct CollectionIcon: View {
         .frame(width: 38, height: 38)
         .background(RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).fill(DS.Color.surface))
         .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).strokeBorder(DS.Color.borderLight, lineWidth: 1))
+            RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).strokeBorder(DS.Color.borderLight, lineWidth: 1)
+        )
         .accessibilityHidden(true)
     }
 }
