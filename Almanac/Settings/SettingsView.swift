@@ -305,7 +305,7 @@ private struct LibraryPane: View {
             } label: {
                 HStack(spacing: 6) {
                     Icon(.plus, size: DS.IconSize.s)
-                    Text("Add a ZIM file…")
+                    Text("Add a file…")
                 }
             }
             .buttonStyle(GhostButtonStyle())
