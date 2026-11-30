@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    # Tags are built, tested and published by release.yml.
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
