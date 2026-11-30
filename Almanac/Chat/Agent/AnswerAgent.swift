@@ -17,7 +17,7 @@ final class AnswerAgent {
     }
 
     /// Rounds of research before the model is told to answer with what it has.
-    static let maxToolRounds = 3
+    static let maxToolRounds = 2
     /// Rounds that only call bookkeeping tools (memory) and so don't count as research.
     static let maxFreeRounds = 2
 

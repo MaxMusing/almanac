@@ -66,18 +66,18 @@ struct LibrarySearchTool: AgentTool {
         }
         for q in queries { ledger.noteQuery(q) }
 
+        let perQuery = relevantHits(queries, reader: reader)
         // Round-robin over the queries so a two-part question gets results for both parts.
-        let perQuery = queries.map { reader.search($0, limit: perQueryLimit + 2) }
-        let limit = queries.count == 1 ? 4 : 6
-        var picked: [LibrarySearchHit] = []
+        let limit = queries.count == 1 ? 3 : 5
+        var picked: [(hit: LibrarySearchHit, text: String, query: String, first: Bool)] = []
         var seen = Set<String>()
         var counts = Array(repeating: 0, count: queries.count)
         var rank = 0
         while picked.count < limit, perQuery.contains(where: { rank < $0.count }) {
             for (i, hits) in perQuery.enumerated() where rank < hits.count && counts[i] < perQueryLimit {
                 guard picked.count < limit else { break }
-                if seen.insert(hits[rank].id).inserted {
-                    picked.append(hits[rank])
+                if seen.insert(hits[rank].hit.id).inserted {
+                    picked.append((hits[rank].hit, hits[rank].text, queries[i], counts[i] == 0))
                     counts[i] += 1
                 }
             }
@@ -85,9 +85,11 @@ struct LibrarySearchTool: AgentTool {
         }
 
         var blocks: [String] = []
-        for hit in picked {
-            let full = reader.readPlain(archiveID: hit.archiveID, path: hit.path, maxChars: 80_000) ?? hit.snippet ?? ""
-            let passage = PassagePicker.pick(full, queries: queries, budget: 900, leadBudget: 350)
+        for (hit, full, query, first) in picked {
+            // Each query's best article usually holds the answer, so it gets most of the room;
+            // its passages match the query that found it, not the question's other parts.
+            let passage = PassagePicker.pick(
+                full, queries: [query], budget: first ? 900 : 500, leadBudget: first ? 350 : 200)
             guard !passage.isEmpty else { continue }
             let origin = archiveNames[hit.archiveID].map { " (\($0))" } ?? ""
             if let shown = ledger.sources.first(where: { $0.archiveID == hit.archiveID && $0.path == hit.path }),
@@ -107,9 +109,73 @@ struct LibrarySearchTool: AgentTool {
                 ledger: ledger)
         }
         let footer =
-            "Cite these by number, like [\(ledger.sources.last?.id ?? 1)], right after a sentence that uses them. To see more of an article, call read with its number."
+            "Cite these by number, like [\(ledger.sources.last?.id ?? 1)], right after the sentence they support."
         return ToolOutcome(text: blocks.joined(separator: "\n\n") + "\n\n" + footer, ledger: ledger)
     }
+
+    /// Each query's hits with their text, minus those whose title and opening barely mention
+    /// the query: full-text search also returns articles that use a word once in passing, and
+    /// every one shown costs the model a second or more to read.
+    nonisolated static func relevantHits(
+        _ queries: [String], reader: LibraryReader
+    ) -> [[(hit: LibrarySearchHit, text: String)]] {
+        // Searching an archive from two threads at once throws inside libzim, so only the
+        // HTML-to-text conversion runs concurrently.
+        let hits = queries.map { reader.search($0, limit: perQueryLimit + 2) }
+        let pages = hits.flatMap { $0 }.map { hit in
+            (hit: hit, html: reader.readHTML(archiveID: hit.archiveID, path: hit.path)?.html)
+        }
+        let slots = Slots<String>(count: pages.count, empty: "")
+        DispatchQueue.concurrentPerform(iterations: pages.count) { i in
+            let (hit, html) = pages[i]
+            slots[i] =
+                html.map { String(LibraryService.plainText(fromHTML: String(decoding: $0, as: UTF8.self)).prefix(80_000)) }
+                ?? hit.snippet ?? ""
+        }
+        var texts = slots.items[...]
+        let found = hits.map { list in
+            list.map { hit in (hit: hit, text: texts.popFirst() ?? "") }
+        }
+        return found.indices.map { i in
+            let query = Set(TextMatch.terms(queries[i]))
+            let relevant = found[i].filter { isRelevant($0.hit.title, opening: String($0.text.prefix(400)), to: query) }
+            // The article the query names ("Singapore") before ones that mention it ("Singapore/Marina Bay").
+            return relevant.enumerated().sorted { a, b in
+                let (x, y) = (titleMatch(a.element.hit.title, query), titleMatch(b.element.hit.title, query))
+                return x != y ? x > y : a.offset < b.offset
+            }.map(\.element)
+        }
+    }
+
+    /// The share of a title's terms that are in the query.
+    private nonisolated static func titleMatch(_ title: String, _ query: Set<String>) -> Double {
+        let terms = Set(TextMatch.terms(title))
+        return terms.isEmpty ? 0 : Double(terms.intersection(query).count) / Double(terms.count)
+    }
+
+    /// Whether an article is about the query: its title and opening hold half the query's
+    /// terms ("Myocardial infarction", "…commonly known as a heart attack", for "heart attack
+    /// symptoms"), or half its title's terms are in the query ("Emu" for "emu top running speed").
+    nonisolated static func isRelevant(_ title: String, opening: String, to query: Set<String>) -> Bool {
+        guard !query.isEmpty else { return true }
+        let covered = query.intersection(TextMatch.terms(title + "\n" + opening)).count
+        return covered * 2 >= query.count || titleMatch(title, query) >= 0.5
+    }
+}
+
+/// Results filled in from concurrent work, one slot each.
+private final class Slots<T>: @unchecked Sendable {
+    private var values: [T]
+    private let lock = NSLock()
+
+    init(count: Int, empty: T) { values = Array(repeating: empty, count: count) }
+
+    subscript(i: Int) -> T {
+        get { lock.withLock { values[i] } }
+        set { lock.withLock { values[i] = newValue } }
+    }
+
+    var items: [T] { lock.withLock { values } }
 }
 
 /// `read`: more of an article the model has already seen in search results, by its id.
@@ -157,7 +223,7 @@ struct LibraryReadTool: AgentTool {
             var ledger = ledger
             let full = reader.readPlain(archiveID: source.archiveID, path: source.path, maxChars: 80_000) ?? ""
             let passage = PassagePicker.pick(
-                full, queries: Array(ledger.queries.suffix(3)) + [source.title], budget: 3500, leadBudget: 600)
+                full, queries: Array(ledger.queries.suffix(3)) + [source.title], budget: 2000, leadBudget: 400)
             guard !passage.isEmpty else { return ToolOutcome(text: "That article is empty.", ledger: ledger) }
             ledger.add(archiveID: source.archiveID, path: source.path, title: source.title, passage: passage)
             return ToolOutcome(text: "[\(source.id)] \(source.title)\n\(passage)", ledger: ledger)
@@ -169,9 +235,10 @@ struct LibraryReadTool: AgentTool {
 /// queries, in article order, within a character budget.
 enum PassagePicker {
     static func pick(_ text: String, queries: [String], budget: Int, leadBudget: Int) -> String {
+        var seen = Set<String>()
         let paragraphs = text.components(separatedBy: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { $0.count >= 40 }
+            .filter { $0.count >= 40 && !isBoilerplate($0) && seen.insert($0).inserted }
         guard !paragraphs.isEmpty else { return String(text.prefix(budget)) }
 
         var chosen: [Int: String] = [:]
@@ -194,7 +261,7 @@ enum PassagePicker {
             .filter { $0.1 > 0 }
             .sorted { $0.1 > $1.1 }
         for (i, _) in ranked where used < budget - 80 {
-            let piece = bestWindow(paragraphs[i], query: query, idf: idf, limit: min(600, budget - used))
+            let piece = bestWindow(paragraphs[i], query: query, idf: idf, limit: min(320, budget - used))
             guard !piece.isEmpty else { continue }
             chosen[i] = piece
             used += piece.count
@@ -209,6 +276,20 @@ enum PassagePicker {
         }
         return out
     }
+
+    /// Reference-list entries ("↑ Brewer, Bryan (1998)…", "^ …"), breadcrumb trails
+    /// ("Travel topics > Space > Astronomy") and category footers: never what an answer needs.
+    static func isBoilerplate(_ paragraph: String) -> Bool {
+        if let first = paragraph.first, "↑^".contains(first) { return true }
+        if boilerplatePrefixes.contains(where: paragraph.hasPrefix) { return true }
+        if paragraph.contains("Retrieved "), paragraph.contains("Archived from") { return true }
+        return paragraph.components(separatedBy: " > ").count >= 3 && !paragraph.contains(". ")
+    }
+
+    private static let boilerplatePrefixes = [
+        "Hidden categories:", "Categories:", "Short description", "All Wikipedia articles", "All articles",
+        "Articles with", "Wikipedia articles",
+    ]
 
     /// Whole sentences from the start of `paragraph`, at most `limit` characters (but at least one sentence
     /// when it fits in twice that).

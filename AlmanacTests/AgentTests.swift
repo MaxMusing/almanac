@@ -183,6 +183,48 @@ final class AgentTests: XCTestCase {
         XCTAssertFalse(passage.contains("Plumage"), passage)
     }
 
+    func testSearchKeepsArticlesAboutTheQuery() {
+        func relevant(_ title: String, _ opening: String, _ query: String) -> Bool {
+            LibrarySearchTool.isRelevant(title, opening: opening, to: Set(TextMatch.terms(query)))
+        }
+        XCTAssertTrue(relevant("Emu", "The emu is the second-tallest living bird.", "emu diet"))
+        XCTAssertTrue(relevant("Emu", "The emu is the second-tallest living bird.", "emu top running speed"))
+        XCTAssertTrue(
+            relevant(
+                "Myocardial infarction", "A myocardial infarction, commonly known as a heart attack, occurs when…",
+                "heart attack symptoms"))
+        XCTAssertTrue(
+            relevant("Elvis Presley", "Elvis Aaron Presley (January 8, 1935 – August 16, 1977)", "Elvis Presley death age"))
+        XCTAssertTrue(
+            relevant(
+                "Thirteenth Amendment to the United States Constitution",
+                "The Thirteenth Amendment abolished slavery.", "Thirteenth Amendment ratification date"))
+        XCTAssertFalse(
+            relevant("Space", "Space tourism has been a dream of humanity for millennia.", "solar eclipse frequency"))
+        XCTAssertFalse(
+            relevant(
+                "The Paris Concilium", "The Paris Concilium was a 1348 document on the cause of the plague.",
+                "solar eclipse cause"))
+        XCTAssertFalse(
+            relevant(
+                "Providence/College Hill", "College Hill is a district in Providence, Rhode Island.",
+                "Voting Rights Act president signed"))
+    }
+
+    func testPassagePickerSkipsReferencesBreadcrumbsAndRepeats() {
+        let text = """
+            Travel topics > Space > Astronomy > Solar eclipses
+            A solar eclipse is an astronomical phenomenon in which the sun is obscured by the moon.
+            145.825 MHz: packet communications in the very high frequency range
+            145.825 MHz: packet communications in the very high frequency range
+            ↑ Brewer, Bryan (January 14, 1998). "What Causes an Eclipse?". Earth View. Retrieved 2012.
+            """
+        let passage = PassagePicker.pick(text, queries: ["solar eclipse frequency"], budget: 900, leadBudget: 100)
+        XCTAssertTrue(passage.hasPrefix("A solar eclipse"), passage)
+        XCTAssertEqual(passage.components(separatedBy: "145.825 MHz").count, 2, passage)
+        XCTAssertFalse(passage.contains("Brewer"), passage)
+    }
+
     func testLeakedToolMarkupIsRemoved() {
         XCTAssertEqual(
             AnswerAgent.withoutToolMarkup("Sure.<tool_call>\n<function=search>\n<parameter=queries>x</parameter></function></tool_call>"),
