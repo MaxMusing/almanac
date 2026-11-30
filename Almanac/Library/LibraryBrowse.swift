@@ -144,7 +144,7 @@ extension LibraryService {
             let archive = zim.archive(withID: item.id)
             return LibraryArchiveInfo(
                 id: item.id,
-                name: displayName(archiveID: item.id),
+                name: homeName(item),
                 edition: edition(archiveID: item.id),
                 summary: archive?.metadataNamed("Description"),
                 articleCount: archive?.articleCount() ?? 0,
@@ -153,8 +153,21 @@ extension LibraryService {
         }
     }
 
-    /// The archive to feature on the Library home: Wikipedia when present.
+    /// "Wikipedia", or "Wikipedia · Deutsch" when there's more than one language of it.
+    private func homeName(_ item: (id: String, title: String, path: URL)) -> String {
+        let name = displayName(archiveID: item.id)
+        let wikipedias = openItems.filter { Self.isWikipedia(title: $0.title, file: $0.path) }
+        guard name == "Wikipedia", Set(wikipedias.compactMap { Self.language(ofFile: $0.path) }).count > 1,
+            let language = Self.language(ofFile: item.path)
+        else { return name }
+        return "Wikipedia · \(LanguageName.native(language))"
+    }
+
+    /// The archive to feature on the Library home: Wikipedia when present, in the Library's
+    /// language when there's more than one.
     var primaryArchiveID: String? {
-        openItems.first { $0.title.lowercased().hasPrefix("wikipedia") }?.id ?? openItems.first?.id
+        let wikipedias = openItems.filter { Self.isWikipedia(title: $0.title, file: $0.path) }
+        let chosen = PreferencesStore.shared.prefs.libraryLanguage
+        return (wikipedias.first { Self.language(ofFile: $0.path) == chosen } ?? wikipedias.first)?.id ?? openItems.first?.id
     }
 }

@@ -2,14 +2,59 @@ import Foundation
 
 /// Cheap lexical matching, used to pick the passages a tool shows the model and to check
 /// that a cited sentence is backed by its source. Terms are lowercased word stems without
-/// stop words; numbers are kept whole ("1,114" → "1114").
+/// stop words; numbers are kept whole ("1,114" → "1114"). Scripts written without spaces
+/// (Chinese, Japanese, Thai…) become overlapping character pairs, so both sides of a
+/// comparison split the same way without a dictionary.
 enum TextMatch {
     static func terms(_ text: String) -> [String] {
         let joined = text.lowercased().replacingOccurrences(
             of: #"(?<=\d)[,\u{202F}](?=\d{3})"#, with: "", options: .regularExpression)
-        return joined.components(separatedBy: CharacterSet.alphanumerics.inverted).compactMap { word in
-            guard word.count > 1 || word.first?.isNumber == true, !stopWords.contains(word) else { return nil }
-            return stem(word)
+        var out: [String] = []
+        for word in joined.components(separatedBy: CharacterSet.alphanumerics.inverted) where !word.isEmpty {
+            if word.unicodeScalars.contains(where: isUnspaced) {
+                appendUnspaced(word, to: &out)
+            } else if word.count > 1 || word.first?.isNumber == true, !stopWords.contains(word) {
+                out.append(stem(word))
+            }
+        }
+        return out
+    }
+
+    /// Runs of unspaced script become character pairs ("東京都" → "東京", "京都"); anything
+    /// else in the word ("iphone" in "iphone手机") is a word of its own.
+    private static func appendUnspaced(_ word: String, to out: inout [String]) {
+        var run: [Character] = []
+        var other = ""
+        func flushRun() {
+            if run.count == 1 { out.append(String(run[0])) }
+            for i in run.indices.dropLast() { out.append(String(run[i...i + 1])) }
+            run = []
+        }
+        func flushOther() {
+            if other.count > 1 || other.first?.isNumber == true, !stopWords.contains(other) { out.append(stem(other)) }
+            other = ""
+        }
+        for c in word {
+            if c.unicodeScalars.first.map(isUnspaced) == true {
+                flushOther()
+                run.append(c)
+            } else {
+                flushRun()
+                other.append(c)
+            }
+        }
+        flushRun()
+        flushOther()
+    }
+
+    /// Han, kana, Thai, Lao, Khmer and Myanmar: scripts that don't put spaces between words.
+    static func isUnspaced(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x0E00...0x0EFF, 0x1000...0x109F, 0x1780...0x17FF, 0x3040...0x30FF, 0x31F0...0x31FF, 0x3400...0x4DBF,
+            0x4E00...0x9FFF, 0xF900...0xFAFF, 0xFF66...0xFF9F, 0x20000...0x2FFFF:
+            return true
+        default:
+            return false
         }
     }
 

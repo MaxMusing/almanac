@@ -61,8 +61,26 @@ final class LibraryService: ObservableObject {
     }
 
     func displayName(archiveID: String) -> String {
-        let title = openItems.first { $0.id == archiveID }?.title ?? "Library"
-        return title.lowercased().hasPrefix("wikipedia") ? "Wikipedia" : title
+        guard let item = openItems.first(where: { $0.id == archiveID }) else { return "Library" }
+        return Self.isWikipedia(title: item.title, file: item.path) ? "Wikipedia" : item.title
+    }
+
+    /// Wikipedias in other languages have their own titles ("维基百科"); the Kiwix file name says it too.
+    nonisolated static func isWikipedia(title: String, file: URL) -> Bool {
+        title.lowercased().hasPrefix("wikipedia") || file.lastPathComponent.hasPrefix("wikipedia_")
+    }
+
+    /// The language of an archive from its Kiwix file name (`wikipedia_de_all_nopic_2026-10.zim` → "de").
+    nonisolated static func language(ofFile file: URL) -> String? {
+        let parts = file.deletingPathExtension().lastPathComponent.split(separator: "_")
+        guard parts.count >= 3, (2...3).contains(parts[1].count), parts[1].allSatisfy({ $0.isASCII && $0.isLowercase })
+        else { return nil }
+        return String(parts[1])
+    }
+
+    /// Languages of the open archives, e.g. ["de", "en"].
+    var languages: [String] {
+        Array(Set(openItems.compactMap { Self.language(ofFile: $0.path) })).sorted()
     }
 
     /// "November 2026 edition" from a Kiwix file name like `…_2026-11.zim`.

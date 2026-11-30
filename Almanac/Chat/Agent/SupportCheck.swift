@@ -27,11 +27,34 @@ struct SupportCheck {
 
     private let idf: [String: Double]
     private let embedding: NLEmbedding?
+    /// The sources' language, when the system can tell.
+    private let language: NLLanguage?
 
     init(sources: [Source], useEmbedding: Bool = true) {
         let docs = sources.flatMap { $0.passages.flatMap(TextMatch.sentences) }.map { Set(TextMatch.terms($0)) }
         idf = TextMatch.idf(documents: docs)
-        embedding = useEmbedding ? NLEmbedding.sentenceEmbedding(for: .english) : nil
+        let language = Self.language(of: sources.prefix(4).map { String($0.text.prefix(600)) }.joined(separator: "\n"))
+        self.language = language
+        // There's no on-device sentence embedding for some languages; overlap decides alone then.
+        embedding = useEmbedding ? NLEmbedding.sentenceEmbedding(for: language ?? .english) : nil
+    }
+
+    /// Whether a claim is clearly in another language than the sources. The sources' language
+    /// is the prior, so a short sentence in it isn't mistaken for another.
+    func isOtherLanguage(_ claim: String) -> Bool {
+        guard let language else { return false }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageHints = [language: 0.6]
+        recognizer.processString(claim)
+        guard let best = recognizer.languageHypotheses(withMaximum: 1).first else { return false }
+        return best.key != language && best.value >= 0.8
+    }
+
+    static func language(of text: String) -> NLLanguage? {
+        guard !text.isEmpty else { return nil }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        return recognizer.dominantLanguage
     }
 
     /// `alongside` are the other sources cited with this one for the same sentence ("[3][4]");
@@ -56,6 +79,12 @@ struct SupportCheck {
         // Too short to judge, e.g. "Yes [1]."
         guard claimTerms.count >= 2 else {
             return Verdict(overlap: 1, evidence: evidence, supported: true)
+        }
+        // An answer in another language than its sources (an English question over a German
+        // Library) shares names and figures with them but few words, and the embeddings don't
+        // compare across languages: only the figures above can fail it.
+        if whole < overlapPass, isOtherLanguage(claim) {
+            return Verdict(overlap: whole, evidence: evidence, supported: true)
         }
         if whole >= overlapPass {
             return Verdict(overlap: whole, evidence: evidence, supported: true)

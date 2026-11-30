@@ -487,7 +487,9 @@ final class ChatController: ObservableObject {
             let names = Dictionary(
                 library.openItems.map { ($0.id, library.displayName(archiveID: $0.id)) },
                 uniquingKeysWith: { a, _ in a })
-            tools.append(LibrarySearchTool(reader: library.reader, libraryName: libraryName, archiveNames: names))
+            tools.append(
+                LibrarySearchTool(
+                    reader: library.reader, libraryName: libraryName, archiveNames: names, languages: library.languages))
             tools.append(LibraryReadTool(reader: library.reader))
         }
         return tools + MemoryAgentTool.all(db: db)

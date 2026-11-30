@@ -8,12 +8,16 @@ struct LibrarySearchTool: AgentTool {
     let libraryName: String
     /// Display names by archive id, e.g. "WikiMed".
     let archiveNames: [String: String]
+    /// Languages of the open archives (ISO 639-1), e.g. ["de"].
+    var languages: [String] = []
 
     var spec: EngineToolSpec {
-        EngineToolSpec(
+        let note = Self.languageNote(languages).map { " " + $0 } ?? ""
+        return EngineToolSpec(
             name: "search",
             description:
-                "Search the offline Library (\(libraryName) and more). Call before answering any question about facts or how things work, even if you know the answer. Returns numbered articles.",
+                "Search the offline Library (\(libraryName) and more). Call before answering any question about facts or how things work, even if you know the answer. Returns numbered articles."
+                + note,
             parametersJSONSchema: [
                 "type": "object",
                 "properties": [
@@ -25,6 +29,18 @@ struct LibrarySearchTool: AgentTool {
                 ],
                 "required": ["queries"],
             ])
+    }
+
+    /// Only for a Library that isn't all English: search works on the articles' own words, so
+    /// queries go in their language, while the answer stays in the user's.
+    static func languageNote(_ languages: [String]) -> String? {
+        guard languages.contains(where: { $0 != "en" }) else { return nil }
+        let names = languages.map(LanguageName.english)
+        guard names.count > 1 else {
+            return "Its articles are in \(names[0]): write queries in \(names[0]), but answer in the user's language."
+        }
+        let list = names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")
+        return "Its articles are in \(list): write queries in the language of the articles you want, and answer in the user's language."
     }
 
     func status(for arguments: ToolArguments, ledger: SourceLedger) -> String {
