@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.motionReduced) private var reduced
 
     var body: some View {
         HStack(spacing: 0) {
@@ -24,24 +25,33 @@ struct SettingsView: View {
                 Rectangle().fill(DS.Color.borderLight).frame(width: 1)
             }
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(app.settingsPane.title)
-                        .font(DS.Font.title)
-                        .foregroundStyle(DS.Color.textPrimary)
-                        .padding(.bottom, 18)
-                    switch app.settingsPane {
-                    case .models: ModelsPane()
-                    case .library: LibraryPane()
-                    case .memory: MemoryPane()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(app.settingsPane.title)
+                            .font(DS.Font.title)
+                            .foregroundStyle(DS.Color.textPrimary)
+                            .padding(.bottom, 18)
+                        switch app.settingsPane {
+                        case .models: ModelsPane()
+                        case .library: LibraryPane()
+                        case .memory: MemoryPane()
+                        }
+                    }
+                    .padding(.horizontal, 28)
+                    .padding(.top, 40)
+                    .padding(.bottom, 28)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .background(DS.Color.surface)
+                // Opening the regions brings them into view; they start below the fold.
+                .onChange(of: app.isExpanded(ShowMoreList.settingsMaps)) { _, open in
+                    guard open else { return }
+                    withAnimation(reduced ? nil : DS.Motion.page) {
+                        proxy.scrollTo(ShowMoreList.settingsMaps, anchor: .top)
                     }
                 }
-                .padding(.horizontal, 28)
-                .padding(.top, 40)
-                .padding(.bottom, 28)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(DS.Color.surface)
         }
         .ignoresSafeArea()
         .frame(width: 720, height: 520)
@@ -272,11 +282,14 @@ private struct LibraryPane: View {
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var library: LibraryService
     @EnvironmentObject private var updater: AppUpdater
+    @Environment(\.motionReduced) private var reduced
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            wikipediaSection
+
             SettingsGroup {
-                ForEach(app.catalog.library.filter { $0.source == "kiwix" }) { item in
+                ForEach(app.catalog.library.filter { $0.source == "kiwix" && !$0.isWikipedia }) { item in
                     row(item)
                 }
                 ForEach(otherItems, id: \.id) { other in
@@ -285,6 +298,7 @@ private struct LibraryPane: View {
                     }
                 }
             }
+            .padding(.top, 18)
 
             Button {
                 pickZim()
@@ -327,6 +341,33 @@ private struct LibraryPane: View {
         }
     }
 
+    /// Wikipedias on this Mac or on their way, and the suggested language; the other
+    /// languages behind "Other languages".
+    @ViewBuilder private var wikipediaSection: some View {
+        let all = ContentSuggestion.wikipedias(in: app.catalog)
+        let suggested = app.suggestedWikipedia?.id
+        let shown = all.filter { $0.id == suggested || installed($0) != nil || activeGroup($0) != nil }
+        let others = all.filter { item in !shown.contains { $0.id == item.id } }
+        let open = app.isExpanded(ShowMoreList.settingsLanguages)
+
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Wikipedia")
+                .padding(.leading, 4)
+            SettingsGroup {
+                ForEach(shown) { row($0, suggested: $0.id == suggested) }
+            }
+            if open {
+                SettingsGroup {
+                    ForEach(others) { row($0) }
+                }
+                .transition(.nudge(y: -DS.Motion.nudge, reduced: reduced))
+            }
+            if !others.isEmpty {
+                DisclosureButton(title: "Other languages", expanded: open) { app.toggleExpanded(ShowMoreList.settingsLanguages) }
+            }
+        }
+    }
+
     /// Open archives that aren't in the catalog, e.g. ZIMs the user added.
     private var otherItems: [(id: String, title: String, path: URL)] {
         library.openItems.filter { open in
@@ -335,15 +376,7 @@ private struct LibraryPane: View {
     }
 
     private func installed(_ item: CatalogLibraryItem) -> (id: String, title: String, path: URL)? {
-        if item.id == "wikipedia" {
-            let variants = [item.testVariant].compactMap { $0 } + (item.chooseOne?.values.map { $0 } ?? [])
-            for v in variants {
-                if let hit = library.item(kiwixName: v.kiwixName, flavour: v.flavour) { return hit }
-            }
-            return nil
-        }
-        guard let name = item.kiwixName else { return nil }
-        return library.item(kiwixName: name, flavour: item.flavour ?? "")
+        item.variants.lazy.compactMap { library.item(kiwixName: $0.kiwixName, flavour: $0.flavour) }.first
     }
 
     private func activeGroup(_ item: CatalogLibraryItem) -> DownloadGroup? {
@@ -351,20 +384,25 @@ private struct LibraryPane: View {
     }
 
     private func preferredVariant(_ item: CatalogLibraryItem) -> CatalogZimVariant? {
-        guard item.id == "wikipedia" else { return nil }
-        if prefs.prefs.useTestWikipedia { return item.testVariant }
-        return item.chooseOne?[prefs.prefs.wikipediaChoice] ?? item.testVariant
+        guard let choices = item.chooseOne else { return nil }
+        if prefs.prefs.useTestWikipedia, let test = item.testVariant { return test }
+        return choices[prefs.prefs.wikipediaChoice] ?? choices[item.default ?? "text"] ?? item.testVariant
     }
 
-    @ViewBuilder private func row(_ item: CatalogLibraryItem) -> some View {
+    /// A Wikipedia's row is named by its language ("Deutsch"), with English second.
+    private func title(_ item: CatalogLibraryItem) -> String {
+        item.isWikipedia ? LanguageName.native(item.wikipediaLanguage) : item.name
+    }
+
+    @ViewBuilder private func row(_ item: CatalogLibraryItem, suggested: Bool = false) -> some View {
         let group = activeGroup(item)
         if let group, group.isUnfinished {
-            SettingsRow(title: item.name, subtitle: group.statusText, progress: group.barFraction) {
+            SettingsRow(title: title(item), subtitle: group.statusText, progress: group.barFraction) {
                 DownloadRowControls(group: group)
             }
         } else if let group, group.state == .failed {
             SettingsRow(
-                title: item.name, subtitle: group.error ?? "The download didn't finish.", subtitleTone: DS.Color.danger
+                title: title(item), subtitle: group.error ?? "The download didn't finish.", subtitleTone: DS.Color.danger
             ) {
                 HStack(spacing: 6) {
                     Button("Retry") { app.retryDownload(group.id) }
@@ -373,7 +411,7 @@ private struct LibraryPane: View {
                 }
             }
         } else if let open = installed(item) {
-            SettingsRow(title: item.name, subtitle: subtitle(for: item, open: open)) {
+            SettingsRow(title: title(item), subtitle: subtitle(for: item, open: open)) {
                 if item.required {
                     Text("On this Mac")
                         .font(DS.Font.ui)
@@ -386,9 +424,11 @@ private struct LibraryPane: View {
         } else {
             let variant = preferredVariant(item)
             let bytes = variant?.bytes ?? item.bytes ?? 0
+            let english = item.isWikipedia ? LanguageName.english(item.wikipediaLanguage) : nil
+            let about = english == title(item) ? nil : english ?? item.description
             SettingsRow(
-                title: item.name,
-                subtitle: [item.description, bytes > 0 ? Format.bytes(bytes) : nil].compactMap { $0 }.joined(separator: " · ")
+                title: title(item), badge: suggested ? "Suggested" : nil,
+                subtitle: [about, bytes > 0 ? Format.bytes(bytes) : nil].compactMap { $0 }.joined(separator: " · ")
             ) {
                 Button("Get") { app.getLibraryItem(item, variant: variant) }
                     .buttonStyle(SecondaryButtonStyle())

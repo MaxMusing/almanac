@@ -205,8 +205,11 @@ struct MapPackStatus {
     var detail: String {
         if let group, isDownloading { return group.statusText }
         if let installed { return "On this Mac · \(Format.bytes(installed.bytes))" }
-        return [item.description, item.bytes.map(Format.bytes)].compactMap { $0 }.joined(separator: " · ")
+        return [MapRegions.detail(of: item), item.bytes.map(Format.bytes)].compactMap { $0 }.joined(separator: " · ")
     }
+
+    /// On this Mac, on its way, or stopped: always listed.
+    var isPresent: Bool { installed != nil || group != nil }
 
     static func all(app: AppState, maps: MapLibrary, downloads: DownloadManager) -> [MapPackStatus] {
         app.catalog.library.filter { $0.source == "pmtiles" }.map { item in
@@ -216,10 +219,6 @@ struct MapPackStatus {
 }
 
 private struct MapEmptyState: View {
-    @EnvironmentObject private var app: AppState
-    @EnvironmentObject private var maps: MapLibrary
-    @EnvironmentObject private var downloads: DownloadManager
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -231,11 +230,7 @@ private struct MapEmptyState: View {
                         .font(DS.Font.callout)
                         .foregroundStyle(DS.Color.textSecondary)
                 }
-                SettingsGroup {
-                    ForEach(MapPackStatus.all(app: app, maps: maps, downloads: downloads), id: \.item.id) { status in
-                        MapPackRow(status: status)
-                    }
-                }
+                MapPackList(list: ShowMoreList.mapScreen)
                 Text("Map data © OpenStreetMap contributors, from Protomaps.")
                     .font(DS.Font.caption)
                     .foregroundStyle(DS.Color.textTertiary)
@@ -253,10 +248,12 @@ struct MapPackRow: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var maps: MapLibrary
     let status: MapPackStatus
+    var suggested = false
 
     var body: some View {
         SettingsRow(
-            title: status.item.name, subtitle: status.failed ? (status.group?.error ?? "The download didn't finish.") : status.detail,
+            title: status.item.name, badge: suggested && status.installed == nil ? "Suggested" : nil,
+            subtitle: status.failed ? (status.group?.error ?? "The download didn't finish.") : status.detail,
             subtitleTone: status.failed ? DS.Color.danger : DS.Color.textSecondary,
             progress: status.isDownloading ? status.group?.barFraction : nil
         ) {
@@ -289,21 +286,69 @@ struct MapPackRow: View {
 
 /// The Maps group in Settings → Library.
 struct MapsSettingsGroup: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Maps")
+                .padding(.leading, 4)
+                .id(ShowMoreList.settingsMaps)
+            MapPackList(list: ShowMoreList.settingsMaps)
+        }
+        .padding(.top, 18)
+    }
+}
+
+/// Map packs on this Mac or on their way, the world map and the suggested region; every
+/// other region behind "More regions", searchable and grouped by continent.
+struct MapPackList: View {
+    /// Names this list's "More regions" state, so the UI tour can open it.
+    let list: String
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var maps: MapLibrary
     @EnvironmentObject private var downloads: DownloadManager
+    @Environment(\.motionReduced) private var reduced
+    @State private var query = ""
 
     var body: some View {
-        let packs = MapPackStatus.all(app: app, maps: maps, downloads: downloads)
-        if !packs.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "Maps")
-                    .padding(.leading, 4)
-                SettingsGroup {
-                    ForEach(packs, id: \.item.id) { MapPackRow(status: $0) }
+        let all = MapPackStatus.all(app: app, maps: maps, downloads: downloads)
+        let world = ContentSuggestion.worldMap(in: app.catalog)?.id
+        let suggested = ContentSuggestion.mapRegion(in: app.catalog)
+        let shown = all.filter { $0.isPresent || $0.item.id == world || $0.item.id == suggested?.id }
+            .sorted { a, b in a.item.id == world || (b.item.id != world && a.item.id == suggested?.id) }
+        let others = all.filter { !shown.map(\.item.id).contains($0.item.id) }
+        let open = app.isExpanded(list)
+
+        VStack(alignment: .leading, spacing: 8) {
+            SettingsGroup {
+                ForEach(shown, id: \.item.id) { status in
+                    MapPackRow(status: status, suggested: status.item.id == suggested?.id && status.item.id != world)
                 }
             }
-            .padding(.top, 18)
+            if open {
+                VStack(alignment: .leading, spacing: 8) {
+                    FilterField(prompt: "Search countries and regions", text: $query)
+                    let groups = MapRegions.grouped(
+                        others.map(\.item), matching: query, firstContinent: suggested?.map?.region?.continent)
+                    let byID = Dictionary(others.map { ($0.item.id, $0) }, uniquingKeysWith: { a, _ in a })
+                    ForEach(groups) { group in
+                        SectionHeader(title: group.continent)
+                            .padding(.leading, 4)
+                            .padding(.top, 6)
+                        SettingsGroup {
+                            ForEach(group.items.compactMap { byID[$0.id] }, id: \.item.id) { MapPackRow(status: $0) }
+                        }
+                    }
+                    if groups.isEmpty {
+                        Text("No regions match “\(query)”")
+                            .font(DS.Font.caption)
+                            .foregroundStyle(DS.Color.textTertiary)
+                            .padding(.leading, 4)
+                    }
+                }
+                .transition(.nudge(y: -DS.Motion.nudge, reduced: reduced))
+            }
+            if !others.isEmpty {
+                DisclosureButton(title: "More regions", expanded: open) { app.toggleExpanded(list) }
+            }
         }
     }
 }

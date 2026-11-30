@@ -101,16 +101,20 @@ final class MapLibrary: ObservableObject {
         guard let map = item.map, let catalog else { return }
         if pack(for: item) != nil { return }
         let assets = catalog.mapAssets
-        let assetBytes = assetsReady ? 0 : (assets?.files.reduce(Int64(0)) { $0 + ($1.bytes ?? 0) } ?? 0)
+        let missing = Self.assetsNeeded(by: map, in: assets).filter {
+            !FileManager.default.fileExists(atPath: AppPaths.mapAssets.appendingPathComponent($0.path).path)
+        }
+        let assetBytes = missing.reduce(Int64(0)) { $0 + ($1.bytes ?? 0) }
         let groupID = item.id
-        downloads.beginGroup(id: groupID, label: item.name, totalBytes: (item.bytes ?? 0) + assetBytes)
+        let label = item.name.hasSuffix(" map") ? item.name : "\(item.name) map"
+        downloads.beginGroup(id: groupID, label: label, totalBytes: (item.bytes ?? 0) + assetBytes)
         do {
-            if let assets, !assetsReady {
-                for file in assets.files {
+            if let assets, !missing.isEmpty {
+                for file in missing {
                     let path = file.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? file.path
                     guard let url = URL(string: assets.base + path) else { continue }
                     _ = try await downloads.download(
-                        id: "\(groupID):\(file.path)", label: item.name, group: groupID, from: url,
+                        id: "\(groupID):\(file.path)", label: label, group: groupID, from: url,
                         to: AppPaths.mapAssets.appendingPathComponent(file.path), expectedBytes: file.bytes,
                         sha256: file.sha256)
                 }
@@ -124,7 +128,7 @@ final class MapLibrary: ObservableObject {
                     downloads: downloads)
             } else if let url = URL(string: map.url) {
                 _ = try await downloads.download(
-                    id: "\(groupID):pack", label: item.name, group: groupID, from: url, to: staging,
+                    id: "\(groupID):pack", label: label, group: groupID, from: url, to: staging,
                     expectedBytes: item.bytes, sha256: map.sha256)
             }
             try? FileManager.default.removeItem(at: final)
@@ -171,9 +175,16 @@ final class MapLibrary: ObservableObject {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
+    /// The fonts and sprites every pack uses, plus the fonts for the scripts this one's labels are in.
+    nonisolated static func assetsNeeded(by map: CatalogMapPack, in assets: CatalogMapAssets?) -> [CatalogFile] {
+        let scripts = Set(map.scripts ?? [])
+        return (assets?.files ?? []).filter { file in file.scripts.map { !scripts.isDisjoint(with: $0) } ?? true }
+    }
+
+    /// Whether the shared fonts and sprites are in place (fonts for other scripts come with the packs that need them).
     private static func assetsInstalled(_ assets: CatalogMapAssets?) -> Bool {
         guard let assets else { return false }
-        return assets.files.allSatisfy {
+        return assets.files.filter { $0.scripts == nil }.allSatisfy {
             FileManager.default.fileExists(atPath: AppPaths.mapAssets.appendingPathComponent($0.path).path)
         }
     }

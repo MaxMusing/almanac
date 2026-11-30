@@ -7,6 +7,8 @@ struct AppPreferences: Codable, Sendable {
     var wikipediaChoice: String = "text"  // text | images | test
     var autoUpdateLibrary: Bool = true
     var useTestWikipedia: Bool = false
+    /// The Wikipedia language picked in onboarding (ISO 639-1); nil before then.
+    var libraryLanguage: String? = nil
 }
 
 @MainActor

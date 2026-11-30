@@ -21,6 +21,15 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     }
 }
 
+/// Names of the "Show more" lists, for `AppState.expandedLists`.
+enum ShowMoreList {
+    static let onboardingLanguages = "onboarding-languages"
+    static let onboardingMaps = "onboarding-maps"
+    static let settingsLanguages = "settings-languages"
+    static let settingsMaps = "settings-maps"
+    static let mapScreen = "map-screen-regions"
+}
+
 @MainActor
 final class AppState: ObservableObject {
     private static let log = Logger(subsystem: "io.github.maxmusing.almanac", category: "model")
@@ -37,6 +46,8 @@ final class AppState: ObservableObject {
     @Published var unsupportedDevice = false
     @Published var onboardingStep = 1
     @Published var settingsPane: SettingsPane = .models
+    /// The "Show more" lists that are open, by name; the UI tour opens them too.
+    @Published private(set) var expandedLists: Set<String> = []
 
     private let mlx = MLXEngine()
     private let mock = MockEngine()
@@ -313,7 +324,26 @@ final class AppState: ObservableObject {
         for id in failed { retryActions[id]?() }
     }
 
-    func completeOnboarding(model: CatalogModel, wikipedia: CatalogZimVariant?, extras: [CatalogLibraryItem]) {
+    func isExpanded(_ list: String) -> Bool { expandedLists.contains(list) }
+
+    func toggleExpanded(_ list: String) {
+        if expandedLists.remove(list) == nil { expandedLists.insert(list) }
+    }
+
+    func setExpanded(_ lists: Set<String>) { expandedLists = lists }
+
+    /// The Wikipedia language to offer first: the one chosen before, else the Mac's language.
+    var suggestedWikipedia: CatalogLibraryItem? {
+        let items = ContentSuggestion.wikipedias(in: catalog)
+        if let chosen = prefs.prefs.libraryLanguage, let item = items.first(where: { $0.wikipediaLanguage == chosen }) {
+            return item
+        }
+        return ContentSuggestion.wikipedia(in: catalog)
+    }
+
+    func completeOnboarding(
+        model: CatalogModel, wikipedia: CatalogLibraryItem?, variant: CatalogZimVariant?, extras: [CatalogLibraryItem]
+    ) {
         guard ModelFit(model).fits else { return }
         prefs.prefs.activeModelID = model.id
         prefs.prefs.onboardingComplete = true
@@ -322,9 +352,10 @@ final class AppState: ObservableObject {
         } else {
             Task { await warmEngine() }
         }
-        if let wiki = catalog.library.first(where: { $0.id == "wikipedia" }), let wikipedia {
-            prefs.prefs.useTestWikipedia = wikipedia.kiwixName == wiki.testVariant?.kiwixName
-            getLibraryItem(wiki, variant: wikipedia)
+        if let wikipedia, let variant {
+            prefs.prefs.libraryLanguage = wikipedia.wikipediaLanguage
+            prefs.prefs.useTestWikipedia = variant.kiwixName == wikipedia.testVariant?.kiwixName
+            getLibraryItem(wikipedia, variant: variant)
         }
         for extra in extras { getLibraryItem(extra) }
     }

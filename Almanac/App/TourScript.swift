@@ -12,9 +12,17 @@ enum TourScript {
                 app.onboardingStep = 1
             },
             .init(name: "02-onboarding-library") { app in
+                app.setExpanded([])
                 app.onboardingStep = 2
             },
+            .init(name: "02b-onboarding-languages") { app in
+                app.setExpanded([ShowMoreList.onboardingLanguages])
+            },
+            .init(name: "02c-onboarding-maps", settle: 1.0) { app in
+                app.setExpanded([ShowMoreList.onboardingMaps])
+            },
             .init(name: "03-chat-empty") { app in
+                app.setExpanded([])
                 app.prefs.prefs.onboardingComplete = true
                 app.prefs.prefs.activeModelID = app.catalog.models.first { app.installedDirectory(for: $0) != nil }?.id
                 app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
@@ -100,7 +108,14 @@ enum TourScript {
             .init(name: "14-settings-library", window: .settings) { app in
                 app.settingsPane = .library
             },
+            .init(name: "14b-settings-languages", window: .settings) { app in
+                app.setExpanded([ShowMoreList.settingsLanguages])
+            },
+            .init(name: "14c-settings-maps", settle: 1.0, window: .settings) { app in
+                app.setExpanded([ShowMoreList.settingsMaps])
+            },
             .init(name: "15-settings-memory", window: .settings) { app in
+                app.setExpanded([])
                 app.settingsPane = .memory
             },
             .init(name: "16-settings-downloading", window: .settings) { app in
@@ -221,6 +236,7 @@ enum TourScript {
         UITour.acknowledgementsWindow()?.close()
         SystemMemory.simulatedGB = nil
         expandOtherModels = false
+        app.setExpanded([])
         app.downloads.groups = []
         app.chat.readerVisible = false
         app.chat.showThreadSearch = false

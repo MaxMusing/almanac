@@ -5,7 +5,10 @@ struct OnboardingView: View {
     @State private var selectedModelID: String = ""
     @State private var showOtherModels = false
     @State private var wikipediaKey = "test"
+    @State private var languageCode = ""
     @State private var selectedExtras: Set<String> = []
+    @State private var selectedMaps: Set<String> = []
+    @State private var mapQuery = ""
     @Environment(\.motionReduced) private var reduced
 
     private var memory: Int { SystemMemory.totalGB }
@@ -16,25 +19,34 @@ struct OnboardingView: View {
         ZStack {
             DS.Color.surface.ignoresSafeArea()
             GeometryReader { geo in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Spacer(minLength: 40)
-                        AlmanacMark(size: 48)
-                            .padding(.bottom, 20)
-                        StepPills(current: step, total: 2)
-                            .padding(.bottom, 18)
-                        Group {
-                            if step == 1 { modelStep } else { libraryStep }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 40)
+                            AlmanacMark(size: 48)
+                                .padding(.bottom, 20)
+                            StepPills(current: step, total: 2)
+                                .padding(.bottom, 18)
+                            Group {
+                                if step == 1 { modelStep } else { libraryStep }
+                            }
+                            .id(step)
+                            .transition(stepTransition)
+                            Spacer(minLength: 40)
                         }
-                        .id(step)
-                        .transition(stepTransition)
-                        Spacer(minLength: 40)
+                        .frame(maxWidth: 480)
+                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                        .padding(.horizontal, 32)
                     }
-                    .frame(maxWidth: 480)
-                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                    .padding(.horizontal, 32)
+                    .scrollBounceBehavior(.basedOnSize)
+                    // Opening the regions brings them into view; they start below the fold.
+                    .onChange(of: app.isExpanded(ShowMoreList.onboardingMaps)) { _, open in
+                        guard open else { return }
+                        withAnimation(reduced ? nil : DS.Motion.page) {
+                            proxy.scrollTo(ShowMoreList.onboardingMaps, anchor: .top)
+                        }
+                    }
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .toolbar(.hidden, for: .windowToolbar)
@@ -76,19 +88,9 @@ struct OnboardingView: View {
                     }
                 }
             }
-            Button {
-                DS.Motion.perform(DS.Motion.disclose) { showOtherModels.toggle() }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(showOtherModels ? "Fewer options" : "Other models")
-                    Icon(.caretDown, size: DS.IconSize.xs, weight: .bold)
-                        .rotationEffect(.degrees(showOtherModels ? 180 : 0))
-                        .animation(DS.Motion.inOut(DS.Motion.Duration.disclose), value: showOtherModels)
-                }
-            }
-            .buttonStyle(GhostButtonStyle())
-            .tourAnchor("onboarding-more")
-            .padding(.top, 10)
+            DisclosureButton(title: "Other models", expanded: showOtherModels) { showOtherModels.toggle() }
+                .tourAnchor("onboarding-more")
+                .padding(.top, 10)
 
             Button("Continue") {
                 go(to: 2)
@@ -163,19 +165,31 @@ struct OnboardingView: View {
 
     // MARK: Step 2
 
+    private var wikipedias: [CatalogLibraryItem] { ContentSuggestion.wikipedias(in: app.catalog) }
+
+    private var selectedWikipedia: CatalogLibraryItem? {
+        wikipedias.first { $0.wikipediaLanguage == languageCode } ?? app.suggestedWikipedia
+    }
+
     private var libraryStep: some View {
-        let wiki = app.catalog.library.first { $0.id == "wikipedia" }
+        let extras = app.catalog.library.filter {
+            $0.source == "kiwix" && !$0.isWikipedia && !$0.required && ($0.bytes ?? 0) > 0 && $0.onboarding != false
+        }
         return VStack(spacing: 0) {
             title(
                 "Build your Library",
                 subtitle: "Almanac answers from what you download here and shows its sources. You can add more later.")
 
             VStack(alignment: .leading, spacing: 8) {
+                languageSection
+
                 SectionHeader(title: "Wikipedia · choose one")
                     .padding(.leading, 4)
-                if let wiki {
+                    .padding(.top, 14)
+                if let wiki = selectedWikipedia {
+                    let key = selectedOption(wiki)?.key
                     ForEach(wikipediaOptions(wiki), id: \.key) { option in
-                        OptionCard(selected: wikipediaKey == option.key, style: .radio) {
+                        OptionCard(selected: key == option.key, style: .radio) {
                             wikipediaKey = option.key
                         } content: {
                             optionText(
@@ -187,21 +201,16 @@ struct OnboardingView: View {
                     }
                 }
 
-                SectionHeader(title: "Add if you like")
-                    .padding(.leading, 4)
+                mapSection
                     .padding(.top, 14)
-                let extras = app.catalog.library.filter {
-                    !$0.required && ($0.bytes ?? 0) > 0 && $0.onboarding != false
-                }
-                VStack(spacing: 0) {
-                    ForEach(Array(extras.enumerated()), id: \.element.id) { index, item in
-                        if index > 0 { Hairline().padding(.leading, 48) }
+
+                if !extras.isEmpty {
+                    SectionHeader(title: "Add if you like")
+                        .padding(.leading, 4)
+                        .padding(.top, 14)
+                    rowGroup(extras) { item in
                         CheckRow(selected: selectedExtras.contains(item.id)) {
-                            if selectedExtras.contains(item.id) {
-                                selectedExtras.remove(item.id)
-                            } else {
-                                selectedExtras.insert(item.id)
-                            }
+                            toggle(item.id, in: &selectedExtras)
                         } content: {
                             optionText(
                                 title: item.name, detail: item.description,
@@ -210,10 +219,6 @@ struct OnboardingView: View {
                         }
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
-                        .strokeBorder(DS.Color.border, lineWidth: 1))
             }
 
             HStack(spacing: 6) {
@@ -236,6 +241,135 @@ struct OnboardingView: View {
         }
     }
 
+    // MARK: Language
+
+    /// The suggested language (and the chosen one, if different) as cards; the rest behind
+    /// "Other languages".
+    @ViewBuilder private var languageSection: some View {
+        let suggested = app.suggestedWikipedia?.wikipediaLanguage ?? "en"
+        let open = app.isExpanded(ShowMoreList.onboardingLanguages)
+        // A choice from the open list stays where it was clicked; closing the list keeps it in view.
+        let pinned = wikipedias.filter { $0.wikipediaLanguage == suggested || (!open && $0.wikipediaLanguage == languageCode) }
+            .sorted { a, _ in a.wikipediaLanguage == suggested }
+        let others = wikipedias.filter { item in !pinned.contains { $0.id == item.id } }
+
+        SectionHeader(title: "Language")
+            .padding(.leading, 4)
+        ForEach(pinned) { item in
+            OptionCard(selected: languageCode == item.wikipediaLanguage, style: .radio) {
+                chooseLanguage(item)
+            } content: {
+                languageText(item, suggested: item.wikipediaLanguage == suggested)
+            }
+        }
+        if open {
+            rowGroup(others) { item in
+                CheckRow(selected: languageCode == item.wikipediaLanguage, radio: true) {
+                    chooseLanguage(item)
+                } content: {
+                    languageText(item, suggested: false)
+                }
+            }
+            .transition(.nudge(y: -DS.Motion.nudge, reduced: reduced))
+        }
+        if !others.isEmpty {
+            DisclosureButton(title: "Other languages", expanded: open) { app.toggleExpanded(ShowMoreList.onboardingLanguages) }
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func languageText(_ item: CatalogLibraryItem, suggested: Bool) -> some View {
+        let code = item.wikipediaLanguage
+        let english = LanguageName.english(code)
+        let native = LanguageName.native(code)
+        let variant = selectedOption(item)?.variant
+        return optionText(
+            title: native, detail: native == english ? nil : english, badge: suggested ? "Suggested" : nil,
+            meta: variant.map { sizeLabel($0.bytes, kiwixName: $0.kiwixName, flavour: $0.flavour) } ?? (text: "", warn: false))
+    }
+
+    private func chooseLanguage(_ item: CatalogLibraryItem) {
+        languageCode = item.wikipediaLanguage
+    }
+
+    // MARK: Maps
+
+    /// The world map and the suggested region; every other region behind "More regions".
+    @ViewBuilder private var mapSection: some View {
+        let packs = MapRegions.packs(in: app.catalog)
+        let world = ContentSuggestion.worldMap(in: app.catalog)
+        let suggested = ContentSuggestion.mapRegion(in: app.catalog)
+        let open = app.isExpanded(ShowMoreList.onboardingMaps)
+        let pinnedIDs = Set([world?.id, suggested?.id].compactMap { $0 }).union(open ? [] : selectedMaps)
+            .union(packs.filter { app.maps.pack(for: $0) != nil }.map(\.id))
+        let pinned = packs.filter { pinnedIDs.contains($0.id) }
+            .sorted { a, b in a.id == world?.id || (b.id != world?.id && a.id == suggested?.id) }
+
+        SectionHeader(title: "Maps · add if you like")
+            .padding(.leading, 4)
+            .id(ShowMoreList.onboardingMaps)
+        rowGroup(pinned) { item in
+            mapRow(item, suggested: item.id == suggested?.id && item.id != world?.id)
+        }
+        if open {
+            VStack(alignment: .leading, spacing: 8) {
+                FilterField(prompt: "Search countries and regions", text: $mapQuery)
+                    .padding(.top, 4)
+                let groups = MapRegions.grouped(
+                    packs.filter { !pinnedIDs.contains($0.id) }, matching: mapQuery,
+                    firstContinent: suggested?.map?.region?.continent)
+                ForEach(groups) { group in
+                    SectionHeader(title: group.continent)
+                        .padding(.leading, 4)
+                        .padding(.top, 6)
+                    rowGroup(group.items) { item in mapRow(item, suggested: false) }
+                }
+                if groups.isEmpty {
+                    Text("No regions match “\(mapQuery)”")
+                        .font(DS.Font.caption)
+                        .foregroundStyle(DS.Color.textTertiary)
+                        .padding(.leading, 4)
+                }
+            }
+            .transition(.nudge(y: -DS.Motion.nudge, reduced: reduced))
+        }
+        DisclosureButton(title: "More regions", expanded: open) { app.toggleExpanded(ShowMoreList.onboardingMaps) }
+            .frame(maxWidth: .infinity)
+    }
+
+    private func mapRow(_ item: CatalogLibraryItem, suggested: Bool) -> some View {
+        let installed = app.maps.pack(for: item) != nil
+        return CheckRow(selected: installed || selectedMaps.contains(item.id)) {
+            if !installed { toggle(item.id, in: &selectedMaps) }
+        } content: {
+            optionText(
+                title: item.name, detail: MapRegions.detail(of: item), badge: suggested ? "Suggested" : nil,
+                meta: installed ? (text: "On this Mac", warn: false) : sizeLabel(item.bytes, kiwixName: "", flavour: ""))
+        }
+    }
+
+    // MARK: Rows
+
+    /// Rows in one grouped card, separated by inset hairlines.
+    private func rowGroup<Row: View>(_ items: [CatalogLibraryItem], @ViewBuilder row: @escaping (CatalogLibraryItem) -> Row)
+        -> some View
+    {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                if index > 0 { Hairline().padding(.leading, 48) }
+                row(item)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                .strokeBorder(DS.Color.border, lineWidth: 1))
+    }
+
+    private func toggle(_ id: String, in set: inout Set<String>) {
+        if set.remove(id) == nil { set.insert(id) }
+    }
+
     private struct WikipediaOption {
         var key: String
         var title: String
@@ -244,6 +378,7 @@ struct OnboardingView: View {
     }
 
     private func wikipediaOptions(_ wiki: CatalogLibraryItem) -> [WikipediaOption] {
+        let language = LanguageName.english(wiki.wikipediaLanguage)
         var out: [WikipediaOption] = []
         if let test = wiki.testVariant {
             out.append(
@@ -251,7 +386,8 @@ struct OnboardingView: View {
         }
         if let text = wiki.chooseOne?["text"] {
             out.append(
-                .init(key: "text", title: "Text only", detail: "All of English Wikipedia, without pictures.", variant: text))
+                .init(
+                    key: "text", title: "Text only", detail: "All of \(language) Wikipedia, without pictures.", variant: text))
         }
         if let images = wiki.chooseOne?["images"] {
             out.append(
@@ -260,12 +396,25 @@ struct OnboardingView: View {
         return out
     }
 
-    private func optionText(title: String, detail: String?, meta: (text: String, warn: Bool)) -> some View {
+    /// The chosen option, or the language's default when it doesn't offer that one (only
+    /// English has the small sample).
+    private func selectedOption(_ wiki: CatalogLibraryItem) -> WikipediaOption? {
+        let options = wikipediaOptions(wiki)
+        return options.first { $0.key == wikipediaKey } ?? options.first { $0.key == wiki.default ?? "text" }
+            ?? options.first
+    }
+
+    private func optionText(title: String, detail: String?, badge: String? = nil, meta: (text: String, warn: Bool))
+        -> some View
+    {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(DS.Font.calloutMedium)
-                    .foregroundStyle(DS.Color.textPrimary)
+                HStack(spacing: 8) {
+                    Text(title)
+                        .font(DS.Font.calloutMedium)
+                        .foregroundStyle(DS.Color.textPrimary)
+                    if let badge { Badge(text: badge) }
+                }
                 if let detail, !detail.isEmpty {
                     Text(detail)
                         .font(DS.Font.caption)
@@ -301,10 +450,11 @@ struct OnboardingView: View {
         .padding(.bottom, 22)
     }
 
-    private func sizeLabel(_ bytes: Int64, kiwixName: String, flavour: String) -> (text: String, warn: Bool) {
+    private func sizeLabel(_ bytes: Int64?, kiwixName: String, flavour: String) -> (text: String, warn: Bool) {
         if !kiwixName.isEmpty, DownloadManager.existingZim(named: kiwixName, flavour: flavour) != nil {
             return ("On this Mac", false)
         }
+        guard let bytes, bytes > 0 else { return ("", false) }
         let need = bytes - freeBytes
         if need > 0 { return ("\(Format.bytes(bytes))\nneeds \(Format.bytes(need)) more", true) }
         return (Format.bytes(bytes), false)
@@ -312,6 +462,12 @@ struct OnboardingView: View {
 
     private func preselect() {
         if UITour.isActive && TourScript.expandOtherModels { showOtherModels = true }
+        if languageCode.isEmpty {
+            let installed = wikipedias.first { item in
+                item.variants.contains { DownloadManager.existingZim(named: $0.kiwixName, flavour: $0.flavour) != nil }
+            }
+            languageCode = (installed ?? app.suggestedWikipedia)?.wikipediaLanguage ?? "en"
+        }
         guard selectedModelID.isEmpty else { return }
         let recommended = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: app.catalog)
         selectedModelID = installedModel?.id ?? recommended.id
@@ -319,19 +475,23 @@ struct OnboardingView: View {
 
     private func finish() {
         guard let model = app.catalog.models.first(where: { $0.id == selectedModelID }), ModelFit(model).fits else { return }
-        let wiki = app.catalog.library.first { $0.id == "wikipedia" }
-        let variant = wiki.flatMap { w in wikipediaOptions(w).first { $0.key == wikipediaKey }?.variant }
-        let extras = app.catalog.library.filter { selectedExtras.contains($0.id) }
-        app.prefs.prefs.wikipediaChoice = wikipediaKey
+        let wiki = selectedWikipedia
+        let option = wiki.flatMap(selectedOption)
+        let extras = app.catalog.library.filter {
+            selectedExtras.contains($0.id) || (selectedMaps.contains($0.id) && app.maps.pack(for: $0) == nil)
+        }
+        if let option { app.prefs.prefs.wikipediaChoice = option.key }
+        app.setExpanded([])
         DS.Motion.perform(DS.Motion.enter) {
-            app.completeOnboarding(model: model, wikipedia: variant, extras: extras)
+            app.completeOnboarding(model: model, wikipedia: wiki, variant: option?.variant, extras: extras)
         }
     }
 }
 
-/// A checkbox row inside a grouped card, for optional extras.
+/// A checkbox (or, with `radio`, a radio button) row inside a grouped card, for long lists.
 struct CheckRow<Content: View>: View {
     let selected: Bool
+    var radio = false
     let action: () -> Void
     @ViewBuilder let content: () -> Content
     @State private var hovering = false
@@ -339,17 +499,7 @@ struct CheckRow<Content: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
-                        .fill(selected ? DS.Color.ink : .clear)
-                    RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
-                        .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: 1.5)
-                    if selected {
-                        Icon(.check, size: DS.IconSize.xs, weight: .bold)
-                            .foregroundStyle(DS.Color.onInk)
-                    }
-                }
-                .frame(width: 18, height: 18)
+                ChoiceIndicator(selected: selected, radio: radio)
                 content().frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 16)
@@ -362,6 +512,33 @@ struct CheckRow<Content: View>: View {
         .buttonStyle(.plain)
         .pointerHover($hovering)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// The radio button or checkbox at the start of a choice.
+struct ChoiceIndicator: View {
+    let selected: Bool
+    let radio: Bool
+
+    var body: some View {
+        Group {
+            if radio {
+                Circle()
+                    .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: selected ? 5 : 1.5)
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
+                        .fill(selected ? DS.Color.ink : .clear)
+                    RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
+                        .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: 1.5)
+                    if selected {
+                        Icon(.check, size: DS.IconSize.xs, weight: .bold)
+                            .foregroundStyle(DS.Color.onInk)
+                    }
+                }
+            }
+        }
+        .frame(width: 18, height: 18)
     }
 }
 
@@ -415,24 +592,7 @@ struct OptionCard<Content: View>: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    @ViewBuilder private var indicator: some View {
-        switch style {
-        case .radio:
-            Circle()
-                .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: selected ? 5 : 1.5)
-                .frame(width: 18, height: 18)
-        case .checkbox:
-            ZStack {
-                RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
-                    .fill(selected ? DS.Color.ink : .clear)
-                RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
-                    .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: 1.5)
-                if selected {
-                    Icon(.check, size: DS.IconSize.xs, weight: .bold)
-                        .foregroundStyle(DS.Color.onInk)
-                }
-            }
-            .frame(width: 18, height: 18)
-        }
+    private var indicator: some View {
+        ChoiceIndicator(selected: selected, radio: style == .radio)
     }
 }

@@ -200,6 +200,53 @@ extension View {
     }
 }
 
+/// "Show more" under a suggested choice: reveals the rest of the list in place.
+struct DisclosureButton: View {
+    let title: String
+    var expandedTitle = "Fewer options"
+    let expanded: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            DS.Motion.perform(DS.Motion.disclose, action)
+        } label: {
+            HStack(spacing: 4) {
+                Text(expanded ? expandedTitle : title)
+                Icon(.caretDown, size: DS.IconSize.xs, weight: .bold)
+                    .rotationEffect(.degrees(expanded ? 180 : 0))
+                    .animation(DS.Motion.inOut(DS.Motion.Duration.disclose), value: expanded)
+            }
+        }
+        .buttonStyle(GhostButtonStyle())
+    }
+}
+
+/// A plain search field for filtering a long list in place.
+struct FilterField: View {
+    let prompt: String
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Icon(.magnifyingGlass, size: DS.IconSize.s)
+                .foregroundStyle(DS.Color.textTertiary)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .font(DS.Font.callout)
+            if !text.isEmpty {
+                IconButton(icon: .xCircle, help: "Clear", size: 22, iconSize: DS.IconSize.s) { text = "" }
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous).fill(DS.Color.surface))
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                .strokeBorder(DS.Color.border, lineWidth: 1))
+    }
+}
+
 struct SectionHeader: View {
     let title: String
     var body: some View {
