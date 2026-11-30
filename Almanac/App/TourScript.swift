@@ -53,6 +53,9 @@ enum TourScript {
             .init(name: "08-library-browse", settle: 1.0) { app in
                 app.chat.openLibrary()
             },
+        ]
+        steps += LibraryTour.steps
+        steps += [
             .init(name: "09-search-palette") { app in
                 app.chat.readerVisible = false
                 app.chat.showThreadSearch = true
