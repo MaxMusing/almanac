@@ -14,6 +14,9 @@ settings:
     PRODUCT_BUNDLE_IDENTIFIER: io.github.maxmusing.almanac
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Sparkle's update key. Empty for dev builds, which never check for updates;
+    # the release workflow passes the repo variable SPARKLE_PUBLIC_ED_KEY.
+    SPARKLE_PUBLIC_ED_KEY: ""
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: Almanac
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.reference
@@ -51,6 +54,9 @@ packages:
   Transformers:
     url: https://github.com/huggingface/swift-transformers
     from: 1.3.0
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.10.0
 
 targets:
   Almanac:
@@ -77,6 +83,8 @@ targets:
         product: MLXVLM
       - package: Transformers
         product: Tokenizers
+      - package: Sparkle
+        product: Sparkle
       - sdk: WebKit.framework
       - sdk: SwiftUI.framework
       - sdk: AppKit.framework
@@ -85,6 +93,8 @@ targets:
         PRODUCT_NAME: Almanac
         PRODUCT_BUNDLE_IDENTIFIER: io.github.maxmusing.almanac
         INFOPLIST_KEY_CFBundleDisplayName: Almanac
+        # Merged with the generated Info.plist: Sparkle's feed URL and public key.
+        INFOPLIST_FILE: Support/Info.plist
         LD_RUNPATH_SEARCH_PATHS:
           - "$(inherited)"
           - "@executable_path/../Frameworks"

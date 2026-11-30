@@ -4,6 +4,7 @@ import SwiftUI
 struct AlmanacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
+    @StateObject private var updater = AppUpdater()
 
     var body: some Scene {
         WindowGroup {
@@ -24,6 +25,7 @@ struct AlmanacApp: App {
         .commands {
             AlmanacCommands(chat: appState.chat)
             LibraryCommands(chat: appState.chat, browser: appState.browser, page: appState.browser.page)
+            UpdateCommands(updater: updater)
         }
 
         Settings {
