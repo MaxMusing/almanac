@@ -88,8 +88,8 @@ enum ArticleRenderer {
           blockquote { border-left: 3px solid rgba(0,0,0,.15); margin-left: 0; padding-left: 14px; color: #5d5d5d; }
           mark.almanac-cite { background: rgba(255, 214, 10, .40); color: inherit; border-radius: 3px; padding: 1px 1px;
                  box-shadow: 0 0 0 2px rgba(255, 214, 10, .40); }
-          footer.almanac-attribution { display: block !important; clear: both; margin: 44px 0 0 !important; padding: 14px 0 0 !important;
-                 border-top: 1px solid rgba(0,0,0,.08); font-size: 12px !important; line-height: 1.5 !important;
+          footer.almanac-attribution { display: block !important; clear: both; margin: 44px 0 0 !important;
+                 padding: 14px 0 0 !important; border-top: 1px solid rgba(0,0,0,.08); font-size: 12px !important; line-height: 1.5 !important;
                  color: #8f8f8f !important; letter-spacing: 0; }
           footer.almanac-attribution a { color: inherit !important; text-decoration: underline !important;
                  text-decoration-color: rgba(0,0,0,.18) !important; text-underline-offset: 2px; }
