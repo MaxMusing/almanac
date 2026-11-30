@@ -17,6 +17,8 @@ struct CatalogModel: Codable, Identifiable, Sendable {
     var bytes: Int64
     var hf: HFRef
     var files: [CatalogFile]
+    /// Memory a Mac needs for this model, when the rule in `ModelFit` doesn't suit it.
+    var minMemoryGB: Int? = nil
 
     struct HFRef: Codable, Sendable {
         var repo: String

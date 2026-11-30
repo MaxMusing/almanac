@@ -188,6 +188,7 @@ private struct ModelsPane: View {
         let active = prefs.prefs.activeModelID == model.id
         let installed = app.installedDirectory(for: model) != nil
         let group = downloads.group(model.id)
+        let fit = ModelFit(model)
 
         if let group, group.state == .running || group.state == .verifying {
             SettingsRow(
@@ -209,6 +210,17 @@ private struct ModelsPane: View {
                 Button("Retry") { app.retryDownload(model.id) }
                     .buttonStyle(SecondaryButtonStyle())
             }
+        } else if !fit.fits {
+            // Too big for this Mac's memory: it would crash while loading.
+            SettingsRow(title: model.name, subtitle: fit.message, subtitleTone: DS.Color.warning) {
+                if installed && !active {
+                    removeModelMenu(model)
+                } else if !installed {
+                    Button("Get") {}
+                        .buttonStyle(SecondaryButtonStyle())
+                        .disabled(true)
+                }
+            }
         } else if installed && app.needsRepair(model) {
             SettingsRow(
                 title: model.name, badge: recommended ? "Recommended" : nil,
@@ -229,19 +241,7 @@ private struct ModelsPane: View {
                     HStack(spacing: 6) {
                         Button("Use") { app.useModel(model) }
                             .buttonStyle(SecondaryButtonStyle())
-                        Menu {
-                            Button("Remove from This Mac", role: .destructive) { app.removeModel(model) }
-                        } label: {
-                            Icon(.dotsThree, size: DS.IconSize.m, weight: .bold)
-                                .foregroundStyle(DS.Color.textSecondary)
-                                .frame(width: 26, height: 26)
-                                .contentShape(Rectangle())
-                        }
-                        .menuStyle(.borderlessButton)
-                        .menuIndicator(.hidden)
-                        .fixedSize()
-                        .help("More")
-                        .accessibilityLabel("More for \(model.name)")
+                        removeModelMenu(model)
                     }
                 } else {
                     Button("Get") { app.getModel(model) }
@@ -249,6 +249,22 @@ private struct ModelsPane: View {
                 }
             }
         }
+    }
+
+    private func removeModelMenu(_ model: CatalogModel) -> some View {
+        Menu {
+            Button("Remove from This Mac", role: .destructive) { app.removeModel(model) }
+        } label: {
+            Icon(.dotsThree, size: DS.IconSize.m, weight: .bold)
+                .foregroundStyle(DS.Color.textSecondary)
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("More")
+        .accessibilityLabel("More for \(model.name)")
     }
 }
 

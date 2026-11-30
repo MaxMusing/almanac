@@ -1,0 +1,46 @@
+import XCTest
+
+@testable import Almanac
+
+final class ModelFitTests: XCTestCase {
+    private let gb: UInt64 = 1 << 30
+
+    private func model(_ id: String) -> CatalogModel {
+        CatalogStore.bundled().models.first { $0.id == id }!
+    }
+
+    func testCatalogModelsAgainstCommonMacs() {
+        let expected: [(String, Int)] = [
+            ("qwen3.5-9b", 8), ("gemma-4-12b", 16), ("gemma-4-26b-a4b", 24), ("qwen3.6-35b-a3b", 32),
+        ]
+        for (id, needs) in expected {
+            XCTAssertEqual(ModelFit(model(id), physicalBytes: 16 * gb).requiredGB, needs, id)
+        }
+        XCTAssertTrue(ModelFit(model("gemma-4-12b"), physicalBytes: 16 * gb).fits)
+        XCTAssertFalse(ModelFit(model("gemma-4-26b-a4b"), physicalBytes: 18 * gb).fits)
+        XCTAssertTrue(ModelFit(model("gemma-4-26b-a4b"), physicalBytes: 24 * gb).fits)
+        XCTAssertFalse(ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 16 * gb).fits)
+        XCTAssertFalse(ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 24 * gb).fits)
+        XCTAssertTrue(ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 32 * gb).fits)
+        XCTAssertTrue(ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 36 * gb).fits)
+    }
+
+    func testEveryCatalogModelHasAModelThatFitsTheMinimumMac() {
+        let catalog = CatalogStore.bundled()
+        let minimum = UInt64(catalog.minMemoryGB) << 30
+        let recommended = CatalogStore.recommendedModel(forMemoryGB: catalog.minMemoryGB, catalog: catalog)
+        XCTAssertTrue(ModelFit(recommended, physicalBytes: minimum).fits)
+    }
+
+    func testMessage() {
+        let fit = ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 16 * gb)
+        XCTAssertEqual(fit.message, "Needs a Mac with 32 GB of memory. This Mac has 16 GB.")
+    }
+
+    func testCatalogOverride() {
+        var m = model("qwen3.5-9b")
+        m.minMemoryGB = 64
+        XCTAssertFalse(ModelFit(m, physicalBytes: 48 * gb).fits)
+        XCTAssertEqual(ModelFit(m, physicalBytes: 48 * gb).requiredGB, 64)
+    }
+}

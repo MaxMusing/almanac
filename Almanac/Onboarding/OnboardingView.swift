@@ -57,7 +57,7 @@ struct OnboardingView: View {
 
     private var modelStep: some View {
         let recommended = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: app.catalog)
-        let installed = app.catalog.models.first { app.installedDirectory(for: $0) != nil }
+        let installed = installedModel
         let primary = installed ?? recommended
         let others = app.catalog.models.filter { $0.id != primary.id }
         return VStack(spacing: 0) {
@@ -111,22 +111,38 @@ struct OnboardingView: View {
         }
     }
 
+    /// A model already on this Mac that this Mac can run.
+    private var installedModel: CatalogModel? {
+        app.catalog.models.first { app.installedDirectory(for: $0) != nil && ModelFit($0).fits }
+    }
+
     private func modelCard(_ m: CatalogModel, recommended: Bool) -> some View {
         let installed = app.installedDirectory(for: m) != nil
+        // Models too big for this Mac's memory are shown but can't be picked.
+        let fit = ModelFit(m)
         return OptionCard(selected: selectedModelID == m.id, style: .radio) {
-            selectedModelID = m.id
+            if fit.fits { selectedModelID = m.id }
         } content: {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(m.name)
                             .font(DS.Font.calloutMedium)
-                            .foregroundStyle(DS.Color.textPrimary)
+                            .foregroundStyle(fit.fits ? DS.Color.textPrimary : DS.Color.textTertiary)
                         if recommended { Badge(text: "Recommended") }
                     }
-                    Text(modelBlurb(m))
+                    if fit.fits {
+                        Text(modelBlurb(m))
+                            .font(DS.Font.caption)
+                            .foregroundStyle(DS.Color.textSecondary)
+                    } else {
+                        HStack(spacing: 4) {
+                            Icon(.warning, size: DS.IconSize.xs, weight: .fill)
+                            Text(fit.message)
+                        }
                         .font(DS.Font.caption)
-                        .foregroundStyle(DS.Color.textSecondary)
+                        .foregroundStyle(DS.Color.warning)
+                    }
                 }
                 Spacer(minLength: 12)
                 Text(installed ? "On this Mac" : Format.bytes(m.bytes))
@@ -134,6 +150,7 @@ struct OnboardingView: View {
                     .foregroundStyle(installed ? DS.Color.success : DS.Color.textTertiary)
             }
         }
+        .disabled(!fit.fits)
     }
 
     private func modelBlurb(_ m: CatalogModel) -> String {
@@ -296,12 +313,11 @@ struct OnboardingView: View {
     private func preselect() {
         guard selectedModelID.isEmpty else { return }
         let recommended = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: app.catalog)
-        let installed = app.catalog.models.first { app.installedDirectory(for: $0) != nil }
-        selectedModelID = installed?.id ?? recommended.id
+        selectedModelID = installedModel?.id ?? recommended.id
     }
 
     private func finish() {
-        guard let model = app.catalog.models.first(where: { $0.id == selectedModelID }) else { return }
+        guard let model = app.catalog.models.first(where: { $0.id == selectedModelID }), ModelFit(model).fits else { return }
         let wiki = app.catalog.library.first { $0.id == "wikipedia" }
         let variant = wiki.flatMap { w in wikipediaOptions(w).first { $0.key == wikipediaKey }?.variant }
         let extras = app.catalog.library.filter { selectedExtras.contains($0.id) }

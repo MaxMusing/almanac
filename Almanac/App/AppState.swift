@@ -87,6 +87,13 @@ final class AppState: ObservableObject {
             chat.modelStatus = .downloading(name: model.name, fraction: downloads.group(model.id)?.fraction)
             return
         }
+        // A model too big for this Mac crashes inside MLX, so it isn't loaded at all.
+        let fit = ModelFit(model)
+        guard fit.fits else {
+            chat.setEngine(mock)
+            chat.modelStatus = .failed(name: model.name, message: fit.loadMessage)
+            return
+        }
         if !model.missingFiles(in: dir).isEmpty {
             chat.setEngine(mock)
             await repairModel(model)
@@ -136,6 +143,7 @@ final class AppState: ObservableObject {
     // MARK: Downloads
 
     func getModel(_ model: CatalogModel, activate: Bool = true) {
+        guard ModelFit(model).fits else { return }
         if activate { prefs.prefs.activeModelID = model.id }
         retryActions[model.id] = { [weak self] in self?.getModel(model, activate: activate) }
         if activate, installedDirectory(for: model) == nil {
@@ -155,6 +163,7 @@ final class AppState: ObservableObject {
     }
 
     func useModel(_ model: CatalogModel) {
+        guard ModelFit(model).fits else { return }
         prefs.prefs.activeModelID = model.id
         prefs.prefs.activeModelPath = installedDirectory(for: model)?.path
         Task { await warmEngine() }
@@ -202,6 +211,7 @@ final class AppState: ObservableObject {
     }
 
     func completeOnboarding(model: CatalogModel, wikipedia: CatalogZimVariant?, extras: [CatalogLibraryItem]) {
+        guard ModelFit(model).fits else { return }
         prefs.prefs.activeModelID = model.id
         prefs.prefs.onboardingComplete = true
         if installedDirectory(for: model) == nil {
