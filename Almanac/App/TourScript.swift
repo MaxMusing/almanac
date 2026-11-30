@@ -107,12 +107,47 @@ enum TourScript {
                 app.settingsPane = .models
                 fakeDownloads(app, failed: false)
             },
+            .init(name: "30-settings-download-paused", window: .settings) { app in
+                app.settingsPane = .library
+                app.downloads.groups = [pausedWikipedia(app)]
+            },
+            .init(name: "31-sidebar-download-paused") { app in
+                closeSettings()
+                app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
+                app.downloads.groups = [pausedWikipedia(app)]
+            },
+            .init(name: "32-sidebar-waiting-for-connection") { app in
+                var wiki = pausedWikipedia(app)
+                wiki.state = .waiting
+                wiki.note = "Waiting for connection"
+                app.downloads.groups = [wiki]
+            },
+            .init(name: "33-download-damaged") { app in
+                var wiki = pausedWikipedia(app)
+                wiki.state = .failed
+                wiki.error = DownloadManager.describe(DownloadFailure.damaged)
+                app.downloads.groups = [wiki]
+            },
+            .init(name: "34-onboarding-model-too-big") { app in
+                app.downloads.groups = []
+                SystemMemory.simulatedGB = 16
+                expandOtherModels = true
+                app.prefs.prefs.onboardingComplete = false
+                app.onboardingStep = 1
+            },
+            .init(name: "35-settings-model-too-big", window: .settings) { app in
+                expandOtherModels = false
+                app.prefs.prefs.onboardingComplete = true
+                app.settingsPane = .models
+                openSettings()
+            },
         ]
         steps += prelaunchSteps
         if let question = UITour.e2eQuestion {
             steps.append(
                 .init(name: "20-e2e-answer", settle: 0.8) { app in
                     closeSettings()
+                    SystemMemory.simulatedGB = nil
                     app.downloads.groups = []
                     await runE2E(app, question: question)
                 })
@@ -184,6 +219,8 @@ enum TourScript {
     static func reset(_ app: AppState) async {
         closeSettings()
         UITour.acknowledgementsWindow()?.close()
+        SystemMemory.simulatedGB = nil
+        expandOtherModels = false
         app.downloads.groups = []
         app.chat.readerVisible = false
         app.chat.showThreadSearch = false
@@ -204,6 +241,9 @@ enum TourScript {
     }
 
     // MARK: Demo data
+
+    /// Onboarding opens with "Other models" shown (the too-big model step).
+    static var expandOtherModels = false
 
     static let bleachTitle = "Making water safe with bleach"
     static let errorTitle = "Treating a minor burn"
@@ -295,6 +335,18 @@ enum TourScript {
             app.downloads.timeLeft = DownloadETA.text(forSeconds: DownloadETA.rounded(12 * 60))
             app.chat.modelStatus = .downloading(name: model.name, fraction: 0.42)
         }
+    }
+
+    /// Full English Wikipedia (text only), paused part way.
+    static func pausedWikipedia(_ app: AppState) -> DownloadGroup {
+        let wiki = app.catalog.library.first { $0.id == "wikipedia" }
+        let variant = wiki?.chooseOne?["text"]
+        let id = variant.map { "wikipedia:\($0.kiwixName)_\($0.flavour)" } ?? "wikipedia"
+        let label = variant?.label.map { "Wikipedia (\($0))" } ?? "Wikipedia"
+        var group = DownloadGroup(id: id, label: label, totalBytes: variant?.bytes ?? 52_690_707_456)
+        group.completedBytes = 12_300_000_000
+        group.state = .paused
+        return group
     }
 
     // MARK: Real end-to-end

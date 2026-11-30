@@ -311,6 +311,7 @@ struct OnboardingView: View {
     }
 
     private func preselect() {
+        if UITour.isActive && TourScript.expandOtherModels { showOtherModels = true }
         guard selectedModelID.isEmpty else { return }
         let recommended = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: app.catalog)
         selectedModelID = installedModel?.id ?? recommended.id
