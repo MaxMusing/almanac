@@ -86,6 +86,9 @@ final class ChatController: ObservableObject {
     private var engine: InferenceEngine
     private var generationTask: Task<Void, Never>?
     private var generationToken: UUID?
+    /// Threads waiting for a generated title, with the placeholder title it may replace.
+    private var pendingTitles: [(threadID: String, prompt: [EngineMessage], placeholder: String)] = []
+    private var titleTask: Task<Void, Never>?
     private var lastFlush = Date.distantPast
     private var pendingFlush: Task<Void, Never>?
     private var copyReset: Task<Void, Never>?
@@ -119,8 +122,10 @@ final class ChatController: ObservableObject {
         self.engine = engine
     }
 
-    /// Waits for background generations (titles, prewarming) to finish.
+    /// Drops queued titles and waits for background generations (prewarming) to finish.
     func engineIdle() async {
+        titleTask?.cancel()
+        pendingTitles.removeAll()
         await engine.idle()
     }
 
@@ -312,6 +317,7 @@ final class ChatController: ObservableObject {
         if !answered, restoringDraft, let question = messages.last, question.role == .user {
             withdraw(question)
         }
+        scheduleTitles()
     }
 
     private func withdraw(_ question: ChatMessage) {
@@ -333,6 +339,7 @@ final class ChatController: ObservableObject {
     private func startGenerating(_ threadID: String) {
         editingMessageID = nil
         isGenerating = true
+        titleTask?.cancel()
         generationTask = Task { await generate(for: threadID) }
     }
 
@@ -426,10 +433,11 @@ final class ChatController: ObservableObject {
             generateTitleIfNeeded(threadID: threadID)
         }
         if !memoryChanges.isEmpty { prewarm() }
+        scheduleTitles()
     }
 
-    /// After the first answer, asks the model for a short title in the background. It only
-    /// replaces the placeholder (the start of the question), never a title the user chose.
+    /// After the first answer, queues a short title for the thread. It only replaces the
+    /// placeholder (the start of the question), never a title the user chose.
     private func generateTitleIfNeeded(threadID: String) {
         guard modelStatus.isReady, messages.count == 2,
             let question = messages.first, question.role == .user,
@@ -438,14 +446,35 @@ final class ChatController: ObservableObject {
             !thread.isPinned, !thread.hasCustomTitle,
             thread.title == Self.title(from: question.content) || thread.title == "New chat"
         else { return }
-        let request = engine.complete(
-            messages: ChatTitle.prompt(question: question.content, answer: answer.content),
-            maxTokens: ChatTitle.maxTokens)
-        Task { [weak self] in
-            guard let raw = try? await request.value, let title = ChatTitle.clean(raw), let self,
-                (try? self.db.setGeneratedTitle(id: threadID, title: title)) == true
-            else { return }
-            self.threads = (try? self.db.allThreads()) ?? self.threads
+        pendingTitles.removeAll { $0.threadID == threadID }
+        pendingTitles.append(
+            (threadID, ChatTitle.prompt(question: question.content, answer: answer.content), thread.title))
+    }
+
+    /// Writes queued titles once the model has been free for a moment, so a quick follow-up
+    /// question isn't stuck behind one. A question cancels the title in progress; it runs again
+    /// after that answer.
+    private func scheduleTitles() {
+        titleTask?.cancel()
+        guard !pendingTitles.isEmpty else { return }
+        titleTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            while let self, !Task.isCancelled, !self.isGenerating, let next = self.pendingTitles.first {
+                let request = self.engine.complete(messages: next.prompt, maxTokens: ChatTitle.maxTokens)
+                let raw = await withTaskCancellationHandler {
+                    try? await request.value
+                } onCancel: {
+                    request.cancel()
+                }
+                if Task.isCancelled { return }
+                self.pendingTitles.removeFirst()
+                guard let raw, let title = ChatTitle.clean(raw),
+                    let thread = self.threads.first(where: { $0.id == next.threadID }),
+                    !thread.isPinned, !thread.hasCustomTitle, thread.title == next.placeholder,
+                    (try? self.db.setGeneratedTitle(id: next.threadID, title: title)) == true
+                else { continue }
+                self.threads = (try? self.db.allThreads()) ?? self.threads
+            }
         }
     }
 

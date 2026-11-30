@@ -251,6 +251,7 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         return Task.detached(priority: .utility) {
             guard let container else { throw CancellationError() }
             return try await container.perform(nonSendable: request) { context, request in
+                try Task.checkCancellation()
                 let input = LMInput(tokens: MLXArray(try await request.tokens(context)))
                 let iterator = try TokenIterator(
                     input: input, model: context.model,

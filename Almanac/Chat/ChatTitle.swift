@@ -19,7 +19,7 @@ enum ChatTitle {
                 content: """
                     Question: \(clip(question, 400))
 
-                    Answer: \(clip(answer, 600))
+                    Answer: \(clip(answer, 300))
 
                     Title:
                     """),
