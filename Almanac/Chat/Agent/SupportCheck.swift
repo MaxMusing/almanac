@@ -19,11 +19,11 @@ struct SupportCheck {
     }
 
     /// Below this overlap the embedding decides; above it the citation stands.
-    static let overlapPass = 0.34
+    var overlapPass = 0.45
     /// Below this overlap, with no embedding available, the citation is dropped.
-    static let overlapFloor = 0.12
+    var overlapFloor = 0.12
     /// With low overlap, a closest passage sentence farther than this is unsupported.
-    static let distanceFail = 1.08
+    var distanceFail = 0.85
 
     private let idf: [String: Double]
     private let embedding: NLEmbedding?
@@ -54,11 +54,11 @@ struct SupportCheck {
         guard claimTerms.count >= 2 else {
             return Verdict(overlap: 1, evidence: evidence, supported: true)
         }
-        if whole >= Self.overlapPass {
+        if whole >= overlapPass {
             return Verdict(overlap: whole, evidence: evidence, supported: true)
         }
         guard let embedding else {
-            return Verdict(overlap: whole, evidence: evidence, supported: whole >= Self.overlapFloor)
+            return Verdict(overlap: whole, evidence: evidence, supported: whole >= overlapFloor)
         }
         let candidates = ranked.prefix(4).map { sentences[$0] }
         let distances = candidates.map { embedding.distance(between: claim, and: $0, distanceType: .cosine) }
@@ -66,6 +66,6 @@ struct SupportCheck {
         let distance = distances[closest]
         return Verdict(
             overlap: whole, distance: distance, evidence: candidates[closest],
-            supported: distance <= Self.distanceFail && whole > 0)
+            supported: distance <= distanceFail && whole > 0)
     }
 }

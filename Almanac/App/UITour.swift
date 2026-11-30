@@ -18,7 +18,10 @@ enum UITour {
     static var outputDirectory: URL? { path(after: "--ui-tour") }
 
     /// True when a screenshot or motion tour drives the app (no engine warm-up, throwaway data).
-    static var isActive: Bool { outputDirectory != nil || MotionTour.directory != nil || AgentEval.directory != nil }
+    static var isActive: Bool {
+        outputDirectory != nil || MotionTour.directory != nil || AgentEval.directory != nil
+            || AgentEval.pairsFile != nil
+    }
 
     static func path(after flag: String) -> URL? {
         let args = ProcessInfo.processInfo.arguments
@@ -52,6 +55,12 @@ enum UITour {
     private static var started = false
 
     static func startIfRequested(app: AppState) {
+        if let pairs = AgentEval.pairsFile, !started {
+            started = true
+            AgentEval.scorePairs(pairs)
+            NSApp.terminate(nil)
+            return
+        }
         if let dir = AgentEval.directory, !started {
             started = true
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

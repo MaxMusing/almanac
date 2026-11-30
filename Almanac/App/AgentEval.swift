@@ -50,6 +50,59 @@ enum AgentEval {
 
     static var directory: URL? { UITour.path(after: "--agent-eval") }
 
+    /// `--score-pairs <pairs.json>`: runs the support check over labelled (claim, passage)
+    /// pairs, to compare it with other checkers, and writes `<pairs>.scored.json`.
+    static var pairsFile: URL? { UITour.path(after: "--score-pairs") }
+
+    struct Pair: Codable {
+        var key: String
+        var claim: String
+        var passage: String
+        var supported: Bool?
+        var overlap: Double?
+        var distance: Double?
+        var milliseconds: Double?
+        /// Verdicts at other thresholds, keyed "overlapPass/distanceFail".
+        var grid: [String: Bool]?
+    }
+
+    static func scorePairs(_ url: URL) {
+        guard let data = try? Data(contentsOf: url), var pairs = try? JSONDecoder().decode([Pair].self, from: data)
+        else { return }
+        // Rarity weights come from every passage of the same answer, like the ledger's.
+        let answer = { (p: Pair) in p.key.split(separator: ":").prefix(2).joined(separator: ":") }
+        let groups = Dictionary(grouping: pairs.indices, by: { answer(pairs[$0]) })
+        for (_, indices) in groups {
+            let passages = Set(indices.map { pairs[$0].passage })
+            let sources = passages.enumerated().map {
+                Source(id: $0.offset + 1, archiveID: "eval", path: "\($0.offset)", title: "", passages: [$0.element])
+            }
+            let check = SupportCheck(sources: sources)
+            for i in indices {
+                let source = sources.first { $0.passages[0] == pairs[i].passage } ?? sources[0]
+                let start = Date()
+                let verdict = check.verdict(claim: pairs[i].claim, source: source)
+                pairs[i].milliseconds = Date().timeIntervalSince(start) * 1000
+                pairs[i].supported = verdict.supported
+                pairs[i].overlap = verdict.overlap
+                pairs[i].distance = verdict.distance
+                var grid: [String: Bool] = [:]
+                for pass in [0.34, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7] {
+                    for fail in [0.85, 0.9, 0.95, 1.0, 1.08] {
+                        var tuned = check
+                        tuned.overlapPass = pass
+                        tuned.distanceFail = fail
+                        grid["\(pass)/\(fail)"] = tuned.verdict(claim: pairs[i].claim, source: source).supported
+                    }
+                }
+                pairs[i].grid = grid
+            }
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try? encoder.encode(pairs).write(to: url.appendingPathExtension("scored.json"))
+    }
+
     static func run(app: AppState, dir: URL) async {
         hideWindows()
         UITour.log("agent-eval: loading model")
