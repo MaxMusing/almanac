@@ -11,14 +11,16 @@ struct ComposerView: View {
 
     var body: some View {
         ComposerBody(
-            composer: chat.composer, chat: chat, scheme: scheme, placeholder: placeholder,
-            textHeight: $textHeight)
+            composer: chat.composer, chat: chat, generating: chat.isGenerating, scheme: scheme,
+            placeholder: placeholder, textHeight: $textHeight)
     }
 }
 
 private struct ComposerBody: View {
     @ObservedObject var composer: ComposerModel
+    /// Not observed here; `generating` is passed in so the body updates when it flips.
     let chat: ChatController
+    let generating: Bool
     let scheme: ColorScheme
     let placeholder: String
     @Binding var textHeight: CGFloat
@@ -69,7 +71,6 @@ private struct ComposerBody: View {
 
     /// One circle that stays put; the arrow and the stop square blend into each other.
     private var sendButton: some View {
-        let generating = chat.isGenerating
         let active = generating || canSend
         return Button {
             if generating { chat.stop() } else { chat.send() }
