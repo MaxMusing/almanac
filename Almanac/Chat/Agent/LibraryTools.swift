@@ -13,7 +13,7 @@ struct LibrarySearchTool: AgentTool {
         EngineToolSpec(
             name: "search",
             description:
-                "Search the offline Library (\(libraryName) and more) by keywords. Returns numbered articles with relevant passages.",
+                "Search the offline Library (\(libraryName) and more) by keywords. Call this before answering any question about facts (people, places, books, events, science, health, numbers, dates, how things work), even if you already know the answer. Not needed for greetings, small talk or writing help. Returns numbered articles with relevant passages.",
             parametersJSONSchema: [
                 "type": "object",
                 "properties": [
@@ -57,6 +57,14 @@ struct LibrarySearchTool: AgentTool {
         guard !queries.isEmpty else {
             return ToolOutcome(text: "Write at least one keyword query, like {\"queries\": [\"solar eclipse\"]}.", ledger: ledger)
         }
+        let searched = Set(ledger.queries.map { $0.lowercased() })
+        let queries = queries.filter { !searched.contains($0.lowercased()) }
+        guard !queries.isEmpty else {
+            return ToolOutcome(
+                text:
+                    "You already searched for that, and its results are above. Answer from them, read one by its number, or try different keywords.",
+                ledger: ledger)
+        }
         for q in queries { ledger.noteQuery(q) }
 
         // Round-robin over the queries so a two-part question gets results for both parts.
@@ -82,8 +90,14 @@ struct LibrarySearchTool: AgentTool {
             let full = reader.readPlain(archiveID: hit.archiveID, path: hit.path, maxChars: 80_000) ?? hit.snippet ?? ""
             let passage = PassagePicker.pick(full, queries: queries, budget: 900, leadBudget: 350)
             guard !passage.isEmpty else { continue }
-            let id = ledger.add(archiveID: hit.archiveID, path: hit.path, title: hit.title, passage: passage)
             let origin = archiveNames[hit.archiveID].map { " (\($0))" } ?? ""
+            if let shown = ledger.sources.first(where: { $0.archiveID == hit.archiveID && $0.path == hit.path }),
+                shown.passages.contains(passage)
+            {
+                blocks.append("[\(shown.id)] \(hit.title)\(origin): the same passage as above.")
+                continue
+            }
+            let id = ledger.add(archiveID: hit.archiveID, path: hit.path, title: hit.title, passage: passage)
             blocks.append("[\(id)] \(hit.title)\(origin)\n\(passage)")
         }
         guard !blocks.isEmpty else {

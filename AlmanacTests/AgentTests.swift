@@ -49,6 +49,30 @@ final class AgentTests: XCTestCase {
         }
     }
 
+    func testCitationWithAYearTheSourceLacksIsDropped() {
+        var l = SourceLedger()
+        _ = l.add(
+            archiveID: "w", path: "Bob_Dylan", title: "Bob Dylan",
+            passage: "Bob Dylan was awarded the 2016 Nobel Prize in Literature for new poetic expressions.")
+        let check = SupportCheck(sources: l.sources, useEmbedding: false)
+        let wrong = CitationResolver.resolve("The 2022 Nobel Prize in Literature went to Bob Dylan [1].", ledger: l, check: check)
+        XCTAssertTrue(wrong.citations.isEmpty)
+        XCTAssertEqual(wrong.checks.first?.verdict.missingNumbers, ["2022"])
+        let right = CitationResolver.resolve("Bob Dylan won the 2016 Nobel Prize in Literature [1].", ledger: l, check: check)
+        XCTAssertEqual(right.citations.map(\.title), ["Bob Dylan"])
+        // The rest of a misread source's citations go with it.
+        let mixed = CitationResolver.resolve(
+            "The 2022 prize went to Bob Dylan [1]. It was for new poetic expressions [1].", ledger: l, check: check)
+        XCTAssertTrue(mixed.citations.isEmpty)
+        XCTAssertEqual(mixed.text, "The 2022 prize went to Bob Dylan. It was for new poetic expressions.")
+    }
+
+    func testClaimStartsAfterAnEarlierMarkerAndComma() {
+        let line = "It was ratified in December 1865 [1], and the act was signed in 1965 [2]."
+        let m = CitationResolver.markers(in: line)[1]
+        XCTAssertEqual(CitationResolver.claim(for: m, in: line), "and the act was signed in 1965")
+    }
+
     func testEvidenceIsTheSupportingSentence() {
         let l = ledger()
         let r = CitationResolver.resolve(
@@ -120,6 +144,16 @@ final class AgentTests: XCTestCase {
             "Searching Wikipedia for “emu diet” and “emu speed”")
     }
 
+    func testRepeatedSearchIsNotRunAgain() {
+        var ledger = SourceLedger()
+        ledger.noteQuery("emu diet")
+        let outcome = LibrarySearchTool.search(
+            ["Emu Diet"], reader: LibraryReader(zim: AlmanacZimLibrary.shared(), archiveIDs: []), archiveNames: [:],
+            ledger: ledger)
+        XCTAssertTrue(outcome.text.hasPrefix("You already searched for that"), outcome.text)
+        XCTAssertEqual(outcome.ledger.queries, ["emu diet"])
+    }
+
     func testPassagePickerAddsMatchingParagraphs() {
         let text = """
             The emu is a large flightless bird endemic to Australia, and the second-largest living bird by height.
@@ -187,6 +221,24 @@ final class AgentTests: XCTestCase {
         let answer = await agent.run([EngineMessage(role: .user, content: "?")]) { _ in }
         XCTAssertEqual(answer, "Answer.")
         XCTAssertEqual(agent.trace.rejectedCalls.count, 1)
+        XCTAssertEqual(engine.received[1].last?.role, .user)
+    }
+
+    func testCitingBeforeSearchingIsSentBackOnce() async {
+        let engine = ScriptedEngine([
+            [.text("Emus run at 50 km/h [1]"), .text(" and eat plants [2].")],
+            [.toolCalls([EngineToolCall(id: "c1", name: "search", argumentsJSON: #"{"queries":["emu"]}"#)])],
+            [.text("Emus can sprint at 50 km/h [1].")],
+        ])
+        let agent = AnswerAgent(engine: engine, tools: [FakeSearch()])
+        var discarded = 0
+        let answer = await agent.run([EngineMessage(role: .user, content: "Emus?")]) { event in
+            if case .discardText = event { discarded += 1 }
+        }
+        XCTAssertEqual(answer, "Emus can sprint at 50 km/h [1].")
+        XCTAssertEqual(discarded, 1)
+        XCTAssertEqual(agent.trace.nudges.count, 1)
+        XCTAssertEqual(agent.trace.steps.map(\.name), ["search"])
         XCTAssertEqual(engine.received[1].last?.role, .user)
     }
 }

@@ -15,31 +15,40 @@ final class AnswerAgent {
     }
 
     /// Rounds of tool calls before the model is told to answer with what it has.
-    static let maxToolRounds = 4
+    static let maxToolRounds = 3
 
     private let engine: InferenceEngine
     private let tools: [any AgentTool]
+    /// Added to the newest question as the model sees it. A small model follows a rule next to
+    /// the question far more reliably than the same rule in the system prompt.
+    private let turnNote: String?
     private(set) var ledger = SourceLedger()
     private(set) var trace = AnswerTrace()
     private(set) var failure: String?
 
-    init(engine: InferenceEngine, tools: [any AgentTool]) {
+    init(engine: InferenceEngine, tools: [any AgentTool], turnNote: String? = nil) {
         self.engine = engine
         self.tools = tools
+        self.turnNote = turnNote
     }
 
     /// Runs the model until it answers and returns the answer's raw text.
     func run(_ messages: [EngineMessage], onEvent: (Event) -> Void) async -> String {
         var conversation = messages
+        if let turnNote, let last = conversation.lastIndex(where: { $0.role == .user }) {
+            conversation[last].content += "\n\n" + turnNote
+        }
         let specs = tools.map(\.spec)
         var toolRounds = 0
         var retriedRejected = false
+        var retriedUnsearched = false
 
         while true {
             var text = ""
             var calls: [EngineToolCall] = []
             var rejected: [String] = []
-            for await event in stream(conversation, tools: specs) {
+            var citedUnsearched = false
+            streaming: for await event in stream(conversation, tools: specs) {
                 if Task.isCancelled { return text }
                 switch event.kind {
                 case .thinking(let t):
@@ -49,6 +58,13 @@ final class AnswerAgent {
                     if trace.firstTextAt == nil { trace.firstTextAt = trace.elapsed }
                     text += t
                     onEvent(.text(t))
+                    // Citations before any tool ran can only be made up.
+                    if toolRounds == 0, !retriedUnsearched, !specs.isEmpty, t.contains("]"),
+                        !CitationResolver.markers(in: text).isEmpty
+                    {
+                        citedUnsearched = true
+                        break streaming
+                    }
                 case .toolCalls(let c):
                     calls = c
                 case .rejectedToolCall(let raw):
@@ -64,6 +80,19 @@ final class AnswerAgent {
             }
             if Task.isCancelled || failure != nil { return text }
 
+            if citedUnsearched {
+                retriedUnsearched = true
+                trace.nudges.append("cited before searching: \(text.suffix(120))")
+                discard(onEvent)
+                conversation.append(
+                    EngineMessage(
+                        role: .user,
+                        content:
+                            "(Nothing has been searched yet, so there are no sources to cite. Call search with keyword queries first, then answer from its results.)"
+                    ))
+                continue
+            }
+
             if calls.isEmpty {
                 // A tool call the parser couldn't read and nothing else: ask once for a clean retry.
                 let bare = Self.withoutToolMarkup(text).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -76,7 +105,7 @@ final class AnswerAgent {
                             content:
                                 "(That tool call couldn't be read. Call the tool again with valid JSON arguments, or answer directly.)"
                         ))
-                    if !text.isEmpty { onEvent(.discardText) }
+                    if !text.isEmpty { discard(onEvent) }
                     continue
                 }
                 trace.rawText = text
@@ -86,7 +115,7 @@ final class AnswerAgent {
 
             toolRounds += 1
             conversation.append(EngineMessage(role: .assistant, content: text, toolCalls: calls))
-            if !text.isEmpty { onEvent(.discardText) }
+            if !text.isEmpty { discard(onEvent) }
             for call in calls {
                 let result = await execute(call, overLimit: toolRounds > Self.maxToolRounds, onEvent: onEvent)
                 if Task.isCancelled { return "" }
@@ -97,8 +126,13 @@ final class AnswerAgent {
                 trace.finishedAt = trace.elapsed
                 return Self.withoutToolMarkup(text)
             }
-            onEvent(.status("Writing"))
         }
+    }
+
+    /// Throws away the text streamed so far; the answer's first words come later.
+    private func discard(_ onEvent: (Event) -> Void) {
+        trace.firstTextAt = nil
+        onEvent(.discardText)
     }
 
     private func execute(_ call: EngineToolCall, overLimit: Bool, onEvent: (Event) -> Void) async -> String {

@@ -15,10 +15,12 @@ enum AgentPrompt {
         You have an offline Library (\(libraryName) and more) and two tools: search, which finds \
         articles by keywords, and read, which shows more of a result.
 
+        The most important rule: if the question is about facts (people, places, books, events, \
+        history, science, health, numbers, dates, or how something works), call search first, \
+        before writing anything, even when you're sure you know the answer. The user wants answers \
+        backed by their Library.
+
         When to search:
-        - Search before answering any factual question: people, places, books, events, history, \
-        science, health, numbers, dates, or how something works. Search even when you're sure you \
-        know the answer, because answers should come from the Library whenever it has them.
         - Write short keyword queries yourself, like "Voting Rights Act 1965" or "emu diet", not the \
         whole question. For a question with several parts, put a query for each part in one search.
         - If the results don't cover the question, search again with different keywords, or read the \
@@ -26,7 +28,8 @@ enum AgentPrompt {
         - Greetings, small talk, writing help, opinions, and arithmetic need no search. Just answer.
         - Don't talk about the tools or whether you searched.
 
-        How to cite:
+        How to answer and cite:
+        - Base the answer on the results. When a result gives a figure or a date, use the result's.
         - Results are numbered, like [1] and [2]. Put the number right after the sentence that \
         uses that result, like "It was signed in 1965 [2]."
         - Cite a result only if its text supports that sentence. Never cite a number that no tool \
@@ -36,6 +39,10 @@ enum AgentPrompt {
         knowledge if you can, without citations.
         """
     }
+
+    /// Sent with each question while the Library tools are available.
+    static let turnNote =
+        "(Almanac: if answering needs facts, call search before writing anything, even if you know the answer.)"
 
     /// Old answers keep their own markers, but those numbers mean nothing to a new answer's
     /// sources, so the model only sees the prose.

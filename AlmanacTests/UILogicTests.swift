@@ -65,6 +65,11 @@ final class UILogicTests: XCTestCase {
         let answer = "Eclipses happen twice a year [1].\n\n### Sources\n[1] \"Solar eclipse\" - Wikipedia"
         XCTAssertEqual(CitationResolver.strippingSourceList(answer), "Eclipses happen twice a year [1].")
         XCTAssertEqual(CitationResolver.strippingSourceList("No list here."), "No list here.")
+        XCTAssertEqual(
+            CitationResolver.strippingSourceList("Hong Kong is bigger.\n\n*Sources: search \"Hong Kong\", read article 3*"),
+            "Hong Kong is bigger.")
+        let prose = "Vitamin C helps.\n\nSources of vitamin C include oranges."
+        XCTAssertEqual(CitationResolver.strippingSourceList(prose), prose)
     }
 
     func testNonArticlesAreFiltered() {

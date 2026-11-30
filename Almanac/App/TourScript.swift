@@ -242,9 +242,19 @@ enum TourScript {
         app.chat.newChat()
         app.chat.send(question)
         let started = Date()
+        var capturedStatus = false
         while app.chat.isGenerating || Date().timeIntervalSince(started) < 1 {
             try? await Task.sleep(for: .milliseconds(250))
             if Date().timeIntervalSince(started) > 420 { break }
+            if !capturedStatus, let status = app.chat.statusLine, status.hasPrefix("Search"),
+                let dir = UITour.outputDirectory, let window = UITour.mainWindow()
+            {
+                capturedStatus = true
+                try? await Task.sleep(for: .milliseconds(400))
+                let appearance = NSApp.appearance?.name == .darkAqua ? "dark" : "light"
+                _ = WindowSnapshot.capture(window, to: dir.appendingPathComponent("20-e2e-status-\(appearance).png"))
+                UITour.log("e2e status: \(status)")
+            }
         }
         let last = app.chat.messages.last
         UITour.log(

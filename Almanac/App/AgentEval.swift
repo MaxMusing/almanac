@@ -45,6 +45,7 @@ enum AgentEval {
         var steps: [AnswerTrace.ToolStep]
         var checks: [CitationResolver.Check]?
         var passes: [EngineUsage]?
+        var nudges: [String]?
     }
 
     static var directory: URL? { UITour.path(after: "--agent-eval") }
@@ -135,7 +136,8 @@ enum AgentEval {
             answer: content, rawAnswer: trace.rawText, chips: chips,
             unknownMarkers: Array(Set(markers(in: trace.rawText)).subtracting(known)).sorted(),
             droppedCitations: trace.droppedCitations, rejectedCalls: trace.rejectedCalls,
-            error: chat.generationError, steps: trace.steps, checks: trace.citationChecks, passes: trace.passes)
+            error: chat.generationError, steps: trace.steps, checks: trace.citationChecks, passes: trace.passes,
+            nudges: trace.nudges)
     }
 
     private static func queries(in json: String) -> [String] {

@@ -19,6 +19,8 @@ struct AnswerTrace: Codable, Sendable {
     /// One per model pass: the first, then one after each round of tool results.
     var passes: [EngineUsage] = []
     var rejectedCalls: [String] = []
+    /// Drafts thrown away with a nudge to the model, e.g. citations written before any search.
+    var nudges: [String] = []
     var firstTextAt: Double?
     var finishedAt: Double?
     var rawText = ""

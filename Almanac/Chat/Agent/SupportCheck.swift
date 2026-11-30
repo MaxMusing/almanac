@@ -14,6 +14,8 @@ struct SupportCheck {
         /// The passage sentence that best supports the claim, for the reader's highlight.
         var evidence: String
         var supported: Bool
+        /// Years and figures in the sentence that the passage doesn't contain.
+        var missingNumbers: [String] = []
     }
 
     /// Below this overlap the embedding decides; above it the citation stands.
@@ -36,16 +38,22 @@ struct SupportCheck {
         let claimTerms = Set(TextMatch.terms(claim))
         let sentences = source.passages.flatMap(TextMatch.sentences)
         guard !sentences.isEmpty else { return Verdict(overlap: 0, evidence: "", supported: false) }
-        // Too short to judge, e.g. "Yes [1]."
-        guard claimTerms.count >= 2 else {
-            return Verdict(overlap: 1, evidence: sentences[0], supported: true)
-        }
-
-        let whole = TextMatch.coverage(of: claimTerms, in: Set(TextMatch.terms(source.text)), idf: idf)
+        let sourceTerms = Set(TextMatch.terms(source.text))
+        let whole = TextMatch.coverage(of: claimTerms, in: sourceTerms, idf: idf)
         let scores = sentences.map { TextMatch.coverage(of: claimTerms, in: Set(TextMatch.terms($0)), idf: idf) }
         let ranked = sentences.indices.sorted { scores[$0] > scores[$1] }
         let evidence = sentences[ranked[0]]
 
+        // A year or figure the source doesn't have ("won in 2022" against an article saying
+        // 2016) fails however many other words match. Short numbers are often spelled out.
+        let missing = claimTerms.filter { $0.count >= 3 && $0.allSatisfy(\.isNumber) && !sourceTerms.contains($0) }
+        if !missing.isEmpty {
+            return Verdict(overlap: whole, evidence: evidence, supported: false, missingNumbers: missing.sorted())
+        }
+        // Too short to judge, e.g. "Yes [1]."
+        guard claimTerms.count >= 2 else {
+            return Verdict(overlap: 1, evidence: evidence, supported: true)
+        }
         if whole >= Self.overlapPass {
             return Verdict(overlap: whole, evidence: evidence, supported: true)
         }

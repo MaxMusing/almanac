@@ -337,7 +337,10 @@ final class ChatController: ObservableObject {
             isStreaming: true)
         messages.append(assistant)
 
-        let agent = AnswerAgent(engine: engine, tools: agentTools())
+        let tools = agentTools()
+        let agent = AnswerAgent(
+            engine: engine, tools: tools,
+            turnNote: tools.contains { $0 is LibrarySearchTool } ? AgentPrompt.turnNote : nil)
         var thinkingStart: Date?
         let answer = await agent.run(buildMessages(threadID: threadID)) { event in
             switch event {

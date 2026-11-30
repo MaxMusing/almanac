@@ -48,7 +48,9 @@ enum CitationResolver {
                     guard verdict.supported else {
                         dropped.append(
                             "[\(m.id)] \(source.title): unsupported (overlap \(String(format: "%.2f", verdict.overlap))"
-                                + (verdict.distance.map { String(format: ", distance %.2f", $0) } ?? "") + ")")
+                                + (verdict.distance.map { String(format: ", distance %.2f", $0) } ?? "")
+                                + (verdict.missingNumbers.isEmpty
+                                    ? "" : ", source lacks " + verdict.missingNumbers.joined(separator: ", ")) + ")")
                         flags.append(false)
                         continue
                     }
@@ -59,6 +61,14 @@ enum CitationResolver {
             }
             keep.append(flags)
         }
+
+        // A source the answer credits with a figure it doesn't contain was misread, so its
+        // other citations in the answer go too: a chip would vouch for a wrong answer.
+        let misread = Set(checks.filter { !$0.verdict.missingNumbers.isEmpty }.map(\.id))
+        for id in order where misread.contains(id) {
+            dropped.append("[\(id)] \(ledger.source(id: id)?.title ?? ""): other citations of a misread source")
+        }
+        order.removeAll { misread.contains($0) }
 
         // Second pass: rewrite markers with their new numbers.
         let renumber = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0 + 1) })
@@ -148,7 +158,7 @@ enum CitationResolver {
     /// A sentence end (a full stop after a lowercase letter or digit, so "Lyndon B. Johnson" and
     /// "U.S." stay whole) or an earlier citation marker.
     private static let sentenceBoundary = try! NSRegularExpression(
-        pattern: #"(?:(?<=[\p{Ll}\d)\]"”*])[.!?]|\[\d{1,2}\])\s+(?=\S)"#)
+        pattern: #"(?:(?<=[\p{Ll}\d)\]"”*])[.!?]|\[\d{1,2}\][,;:]?)\s+(?=\S)"#)
 
     private static func clean(_ s: String) -> String {
         s.replacingOccurrences(of: #"\[\d{1,2}\]|\*\*|__|`|^\s*(?:[-*+]|\d+[.)]|#{1,6})\s+|\|"#, with: " ", options: .regularExpression)
@@ -197,7 +207,7 @@ enum CitationResolver {
 
     /// Small models sometimes append their own source list; the chips already show it.
     static func strippingSourceList(_ text: String) -> String {
-        let pattern = #"\n+(#{1,4} *|\*\*)(Sources|References|Citations)(\*\*)?:?[ \t]*\n[\s\S]*$"#
+        let pattern = #"\n+[ \t]*(?:#{1,4}[ \t]*)?[*_]{0,2}(?:Sources|References|Citations)[*_]{0,2}[ \t]*(?::|\n)[\s\S]*$"#
         return text.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
     }
 }
