@@ -18,7 +18,7 @@ enum UITour {
     static var outputDirectory: URL? { path(after: "--ui-tour") }
 
     /// True when a screenshot or motion tour drives the app (no engine warm-up, throwaway data).
-    static var isActive: Bool { outputDirectory != nil || MotionTour.directory != nil }
+    static var isActive: Bool { outputDirectory != nil || MotionTour.directory != nil || AgentEval.directory != nil }
 
     static func path(after flag: String) -> URL? {
         let args = ProcessInfo.processInfo.arguments
@@ -52,6 +52,12 @@ enum UITour {
     private static var started = false
 
     static func startIfRequested(app: AppState) {
+        if let dir = AgentEval.directory, !started {
+            started = true
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            Task { @MainActor in await AgentEval.run(app: app, dir: dir) }
+            return
+        }
         guard let dir = outputDirectory ?? MotionTour.directory, !started else { return }
         started = true
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -110,7 +116,7 @@ enum UITour {
 
     static func log(_ line: String) {
         fputs("[ui-tour] \(line)\n", stderr)
-        guard let dir = outputDirectory ?? MotionTour.directory else { return }
+        guard let dir = outputDirectory ?? MotionTour.directory ?? AgentEval.directory else { return }
         let url = dir.appendingPathComponent("tour.log")
         let data = Data((line + "\n").utf8)
         if let h = try? FileHandle(forWritingTo: url) {

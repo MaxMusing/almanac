@@ -87,6 +87,8 @@ final class ChatController: ObservableObject {
     private var lastFlush = Date.distantPast
     private var pendingFlush: Task<Void, Never>?
     private var copyReset: Task<Void, Never>?
+    /// The most recent answer's tool calls and timings.
+    private(set) var lastTrace = AnswerTrace()
     private static let monthFormatter = DateFormatter()
 
     init(engine: InferenceEngine) {
@@ -320,6 +322,7 @@ final class ChatController: ObservableObject {
         generationToken = token
         isGenerating = true
         statusLine = nil
+        lastTrace = AnswerTrace()
         defer {
             if generationToken == token {
                 isGenerating = false
@@ -348,7 +351,10 @@ final class ChatController: ObservableObject {
                 argumentsJSON: Self.json(["queries": [Self.searchQuery(from: question)]]))
             statusLine = Self.statusText(for: call)
             flush(assistant, force: true)
+            let at = lastTrace.elapsed
             let (resultText, found) = await executeTool(call, startIndex: 1)
+            lastTrace.steps.append(
+                .init(name: call.name, arguments: call.argumentsJSON, at: at, result: resultText, forced: true))
             if Task.isCancelled { return }
             citations.append(contentsOf: found)
             engineMessages.append(EngineMessage(role: .assistant, content: "", toolCalls: [call]))
@@ -377,6 +383,7 @@ final class ChatController: ObservableObject {
                     if assistant.content.isEmpty && t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         continue
                     }
+                    if lastTrace.firstTextAt == nil { lastTrace.firstTextAt = lastTrace.elapsed }
                     assistant.content += t
                     statusLine = nil
                     flush(assistant)
@@ -396,7 +403,10 @@ final class ChatController: ObservableObject {
                         }
                         sawLibraryTool = true
                         statusLine = Self.statusText(for: call)
+                        let at = lastTrace.elapsed
                         let (resultText, newCitations) = await executeTool(call, startIndex: citations.count + 1)
+                        lastTrace.steps.append(
+                            .init(name: call.name, arguments: call.argumentsJSON, at: at, result: resultText))
                         for c in newCitations where !citations.contains(where: { $0.path == c.path && $0.archiveID == c.archiveID }) {
                             citations.append(c)
                         }
@@ -426,6 +436,8 @@ final class ChatController: ObservableObject {
         pendingFlush = nil
         live.message = nil
         assistant.isStreaming = false
+        lastTrace.rawText = assistant.content
+        lastTrace.finishedAt = lastTrace.elapsed
         assistant.content = Self.strippingSourceList(assistant.content)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         assistant.citations = Self.citationsReferenced(in: assistant.content, from: citations)
