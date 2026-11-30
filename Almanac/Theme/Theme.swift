@@ -15,12 +15,36 @@ enum DS {
         static let rowHeight: CGFloat = 32
     }
 
+    /// Every corner radius in the app. Draw them with `.continuous` corners (SwiftUI's
+    /// `style: .continuous`, AppKit's `cornerCurve = .continuous`) so they match macOS's squircle.
+    /// Where shapes nest, the inner radius is the outer radius minus the padding between them.
     enum Radius {
+        /// Thin vertical bars: quote and reasoning rules.
+        static let bar: CGFloat = 1.5
+        static let checkbox: CGFloat = 5
+        /// Sidebar and settings rows, icon buttons, small icon tiles.
         static let row: CGFloat = 8
+        /// Taller rows and fields: suggestions, Library results, the Library search field.
+        static let rowLarge: CGFloat = 10
         static let card: CGFloat = 12
-        static let bubble: CGFloat = 18
-        static let composer: CGFloat = 26
         static let palette: CGFloat = 16
+        static let bubble: CGFloat = 18
+        /// The composer and the message editor; holds a 32 pt circle or capsule 10 pt in.
+        static let composer: CGFloat = 26
+        /// Rows inside the ⌘K palette's 8 pt inset.
+        static let paletteRow = concentric(palette, inset: 8)
+
+        static func concentric(_ outer: CGFloat, inset: CGFloat) -> CGFloat { max(outer - inset, 0) }
+    }
+
+    /// Phosphor icon frames. Phosphor draws inside a 256 grid with some padding, so a frame
+    /// about 15% larger than the neighbouring text size reads the same weight as the text.
+    enum IconSize {
+        static let xs: CGFloat = 12
+        static let s: CGFloat = 14
+        static let m: CGFloat = 16
+        static let l: CGFloat = 18
+        static let xl: CGFloat = 20
     }
 
     enum Space {

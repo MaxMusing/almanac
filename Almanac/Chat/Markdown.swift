@@ -275,7 +275,7 @@ struct MarkdownBlockView: View, Equatable {
 
         case .quote(let text):
             HStack(alignment: .top, spacing: 12) {
-                RoundedRectangle(cornerRadius: 1.5)
+                RoundedRectangle(cornerRadius: DS.Radius.bar, style: .continuous)
                     .fill(DS.Color.borderHeavy)
                     .frame(width: 3)
                 Text(MarkdownInline.attributed(text))
@@ -333,8 +333,11 @@ struct CodeBlockView: View {
                     copied = true
                 } label: {
                     ZStack(alignment: .trailing) {
-                        Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                            .font(DS.Font.caption)
+                        HStack(spacing: 4) {
+                            Icon(copied ? .check : .copy, size: DS.IconSize.s)
+                            Text(copied ? "Copied" : "Copy")
+                        }
+                        .font(DS.Font.caption)
                             .foregroundStyle(DS.Color.textSecondary)
                             .id(copied)
                             .transition(.morph)

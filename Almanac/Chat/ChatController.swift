@@ -51,6 +51,8 @@ final class ChatController: ObservableObject {
     @Published var modelStatus: ModelStatus = .none
     /// The message whose Copy button shows a checkmark.
     @Published private(set) var copiedMessageID: String?
+    /// The question being edited inline; one at a time.
+    @Published var editingMessageID: String?
 
     let live = LiveAnswer()
     let composer = ComposerModel()
@@ -143,16 +145,18 @@ final class ChatController: ObservableObject {
 
     func selectThread(_ id: String) {
         guard id != selectedThreadID else { return }
-        if isGenerating { stop() }
+        if isGenerating { stop(restoringDraft: false) }
         generationError = nil
+        editingMessageID = nil
         selectedThreadID = id
         loadMessages(threadID: id)
         composerFocusToken += 1
     }
 
     func newChat() {
-        if isGenerating { stop() }
+        if isGenerating { stop(restoringDraft: false) }
         generationError = nil
+        editingMessageID = nil
         // Reuse an untouched "New chat" instead of piling up empty threads.
         if let empty = threads.first(where: { !$0.isPinned && !startedThreadIDs.contains($0.id) }) {
             selectedThreadID = empty.id
@@ -174,7 +178,7 @@ final class ChatController: ObservableObject {
     func renameThread(_ id: String, to title: String) {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
-        try? db.renameThread(id: id, title: clean)
+        try? db.renameThread(id: id, title: clean, custom: true)
         threads = (try? db.allThreads()) ?? threads
     }
 
@@ -208,7 +212,7 @@ final class ChatController: ObservableObject {
         }
         threads = (try? db.allThreads()) ?? threads
         startedThreadIDs.insert(threadID)
-        generationTask = Task { await generate(for: threadID) }
+        startGenerating(threadID)
     }
 
     func regenerate() {
@@ -219,27 +223,80 @@ final class ChatController: ObservableObject {
         }
         guard messages.last?.role == .user else { return }
         generationError = nil
-        generationTask = Task { await generate(for: threadID) }
+        startGenerating(threadID)
     }
 
-    func stop() {
+    /// Replaces a question's text, drops everything after it, and answers it again.
+    func editMessage(_ id: String, to newText: String) {
+        editingMessageID = nil
+        let text = newText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, let threadID = selectedThreadID,
+            let index = messages.firstIndex(where: { $0.id == id }), messages[index].role == .user
+        else { return }
+        if isGenerating { stop(restoringDraft: false) }
+        generationError = nil
+        try? db.deleteMessages(ids: messages[(index + 1)...].map(\.id))
+        messages.removeSubrange((index + 1)...)
+        messages[index].content = text
+        try? db.upsertMessage(messages[index])
+        // A new first question gets a new placeholder, and later a new generated title.
+        if index == 0, let thread = threads.first(where: { $0.id == threadID }), !thread.isPinned,
+            !thread.hasCustomTitle
+        {
+            try? db.renameThread(id: threadID, title: Self.title(from: text))
+        }
+        threads = (try? db.allThreads()) ?? threads
+        startGenerating(threadID)
+    }
+
+    /// Stops the answer. Before any answer text has arrived, the question is withdrawn and goes
+    /// back into the composer; after that, the partial answer stays.
+    func stop(restoringDraft: Bool = true) {
+        guard isGenerating else { return }
         generationTask?.cancel()
         generationTask = nil
         generationToken = nil
         pendingFlush?.cancel()
         pendingFlush = nil
+        var answered = false
         if let idx = messages.lastIndex(where: { $0.isStreaming }) {
             if let live = live.message, live.id == messages[idx].id { messages[idx] = live }
             live.message = nil
             messages[idx].isStreaming = false
-            if messages[idx].content.isEmpty && messages[idx].citations.isEmpty {
+            if messages[idx].content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 messages.remove(at: idx)
             } else {
+                answered = true
                 try? db.upsertMessage(messages[idx])
             }
         }
         isGenerating = false
         statusLine = nil
+        if !answered, restoringDraft, let question = messages.last, question.role == .user {
+            withdraw(question)
+        }
+    }
+
+    private func withdraw(_ question: ChatMessage) {
+        try? db.deleteMessage(id: question.id)
+        messages.removeLast()
+        if messages.isEmpty, let thread = threads.first(where: { $0.id == question.threadID }) {
+            startedThreadIDs.remove(thread.id)
+            if !thread.isPinned && !thread.hasCustomTitle {
+                try? db.renameThread(id: thread.id, title: "New chat")
+            }
+        }
+        threads = (try? db.allThreads()) ?? threads
+        draft = question.content
+        composerFocusToken += 1
+    }
+
+    /// `isGenerating` flips before the task starts, so a stop or thread switch in between
+    /// still cancels it.
+    private func startGenerating(_ threadID: String) {
+        editingMessageID = nil
+        isGenerating = true
+        generationTask = Task { await generate(for: threadID) }
     }
 
     static func title(from text: String) -> String {
@@ -270,12 +327,14 @@ final class ChatController: ObservableObject {
         messages.append(assistant)
 
         var engineMessages = buildMessages(threadID: threadID)
-        let tools = library.openItems.isEmpty ? [] : library.toolSpecs()
+        let libraryTools = library.openItems.isEmpty ? [] : library.toolSpecs()
+        let tools = libraryTools + MemoryTools.specs
         var citations: [Citation] = []
+        var memoryChanges: [MemoryTools.Change] = []
         var thinkingStart: Date?
         var failure: String?
 
-        if !tools.isEmpty, let question = engineMessages.last(where: { $0.role == .user })?.content {
+        if !libraryTools.isEmpty, let question = engineMessages.last(where: { $0.role == .user })?.content {
             let call = EngineToolCall(
                 id: "search-\(UUID().uuidString.prefix(8))", name: "search",
                 argumentsJSON: Self.json(["queries": [Self.searchQuery(from: question)]]))
@@ -288,8 +347,12 @@ final class ChatController: ObservableObject {
             engineMessages.append(EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
         }
 
-        for _ in 0..<3 {
+        // Rounds that only touch memory don't use up the library rounds, up to two of them.
+        var rounds = 0
+        var memoryRounds = 0
+        while rounds < 3 {
             var sawTool = false
+            var sawLibraryTool = false
             for await event in streamSafe(messages: engineMessages, tools: tools) {
                 if Task.isCancelled { return }
                 switch event.kind {
@@ -314,6 +377,16 @@ final class ChatController: ObservableObject {
                     engineMessages.append(
                         EngineMessage(role: .assistant, content: assistant.content, toolCalls: calls))
                     for call in calls {
+                        if MemoryTools.handles(call.name) {
+                            statusLine = "Updating memory"
+                            let (resultText, change) = MemoryTools.run(call, db: db)
+                            if let change { memoryChanges.append(change) }
+                            assistant.memoryNote = MemoryTools.note(for: memoryChanges)
+                            engineMessages.append(
+                                EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
+                            continue
+                        }
+                        sawLibraryTool = true
                         statusLine = Self.statusText(for: call)
                         let (resultText, newCitations) = await executeTool(call, startIndex: citations.count + 1)
                         for c in newCitations where !citations.contains(where: { $0.path == c.path && $0.archiveID == c.archiveID }) {
@@ -333,6 +406,11 @@ final class ChatController: ObservableObject {
                 }
             }
             if !sawTool || failure != nil { break }
+            if sawLibraryTool || memoryRounds == 2 {
+                rounds += 1
+            } else {
+                memoryRounds += 1
+            }
         }
         if Task.isCancelled { return }
 
@@ -348,13 +426,37 @@ final class ChatController: ObservableObject {
         } else if assistant.content.isEmpty {
             generationError = "The model stopped without writing an answer."
         }
-        if assistant.content.isEmpty && assistant.citations.isEmpty {
+        if assistant.content.isEmpty && assistant.citations.isEmpty && assistant.memoryNote == nil {
             messages.removeAll { $0.id == assistant.id }
         } else {
             flush(assistant, force: true)
             try? db.upsertMessage(assistant)
         }
         threads = (try? db.allThreads()) ?? threads
+        if failure == nil && !assistant.content.isEmpty {
+            generateTitleIfNeeded(threadID: threadID)
+        }
+    }
+
+    /// After the first answer, asks the model for a short title in the background. It only
+    /// replaces the placeholder (the start of the question), never a title the user chose.
+    private func generateTitleIfNeeded(threadID: String) {
+        guard modelStatus.isReady, messages.count == 2,
+            let question = messages.first, question.role == .user,
+            let answer = messages.last, answer.role == .assistant,
+            let thread = threads.first(where: { $0.id == threadID }),
+            !thread.isPinned, !thread.hasCustomTitle,
+            thread.title == Self.title(from: question.content) || thread.title == "New chat"
+        else { return }
+        let request = engine.complete(
+            messages: ChatTitle.prompt(question: question.content, answer: answer.content),
+            maxTokens: ChatTitle.maxTokens)
+        Task { [weak self] in
+            guard let raw = try? await request.value, let title = ChatTitle.clean(raw), let self,
+                (try? self.db.setGeneratedTitle(id: threadID, title: title)) == true
+            else { return }
+            self.threads = (try? self.db.allThreads()) ?? self.threads
+        }
     }
 
     /// Keeps chips that the answer cites; if it cites none explicitly, keeps them all.
@@ -473,9 +575,7 @@ final class ChatController: ObservableObject {
                 has nothing relevant, say so and answer carefully from general knowledge.
                 """
         }
-        if !facts.isEmpty {
-            system += "\n\nFacts about the user:\n" + facts.map { "- \($0.text)" }.joined(separator: "\n")
-        }
+        system += "\n\n" + MemoryTools.prompt(facts: facts)
         out.append(.init(role: .system, content: system))
         let history = (try? db.messages(threadID: threadID)) ?? messages
         for m in history.suffix(24) where m.role != .system {

@@ -57,7 +57,17 @@ enum TourScript {
                 app.chat.readerVisible = false
                 app.chat.showThreadSearch = true
             },
+            .init(name: "09b-memory-note") { app in
+                app.chat.showThreadSearch = false
+                if let i = app.chat.messages.lastIndex(where: { $0.role == .assistant }) {
+                    app.chat.messages[i].memoryNote = MemoryTools.note(for: [.added])
+                }
+            },
+            .init(name: "09c-editing") { app in
+                app.chat.editingMessageID = app.chat.messages.first?.id
+            },
             .init(name: "10-error") { app in
+                app.chat.editingMessageID = nil
                 app.chat.showThreadSearch = false
                 select(app, title: errorTitle)
                 app.chat.generationError = "The model ran out of memory. Close other apps and try again."
@@ -203,7 +213,6 @@ enum TourScript {
         let model = app.catalog.models.first { $0.id == "gemma-4-26b-a4b" } ?? app.catalog.models[0]
         var modelGroup = DownloadGroup(id: model.id, label: model.name, totalBytes: model.bytes)
         modelGroup.completedBytes = Int64(Double(model.bytes) * 0.42)
-        modelGroup.bytesPerSecond = 38_000_000
         if failed {
             modelGroup.state = .failed
             modelGroup.error = "You're offline. It resumes when you retry."
@@ -212,8 +221,8 @@ enum TourScript {
         } else {
             var wiki = DownloadGroup(id: "wikimed", label: "WikiMed", totalBytes: 2_100_000_000)
             wiki.completedBytes = 1_400_000_000
-            wiki.bytesPerSecond = 12_000_000
             app.downloads.groups = [modelGroup, wiki]
+            app.downloads.timeLeft = DownloadETA.text(forSeconds: DownloadETA.rounded(12 * 60))
             app.chat.modelStatus = .downloading(name: model.name, fraction: 0.42)
         }
     }
@@ -240,6 +249,14 @@ enum TourScript {
         )
         UITour.log("e2e citations: \(last?.citations.map { "[\($0.index)] \($0.title)" }.joined(separator: ", ") ?? "")")
         UITour.log("e2e answer: \(last?.content.replacingOccurrences(of: "\n", with: " ⏎ ") ?? "")")
+        let placeholder = ChatController.title(from: question)
+        let titled = Date()
+        func title() -> String { app.chat.threads.first { $0.id == app.chat.selectedThreadID }?.title ?? "" }
+        while title() == placeholder, Date().timeIntervalSince(titled) < 20 {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        UITour.log("e2e title after \(Int(Date().timeIntervalSince(titled)))s: \(title())")
+        UITour.log("e2e memory note: \(last?.memoryNote ?? "none"); facts: \(((try? app.chat.db.memoryFacts()) ?? []).map(\.text))")
     }
 
     static func demoConversation(threadID: String, citations: [Citation]) -> [ChatMessage] {

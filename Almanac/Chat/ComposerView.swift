@@ -77,12 +77,10 @@ private struct ComposerBody: View {
         } label: {
             ZStack {
                 if generating {
-                    Image(systemName: "square.fill")
-                        .font(.system(size: 11, weight: .bold))
+                    Icon(.stop, size: DS.IconSize.m, weight: .fill)
                         .transition(.morph)
                 } else {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 14, weight: .bold))
+                    Icon(.arrowUp, size: DS.IconSize.m, weight: .bold)
                         .transition(.morph)
                 }
             }
@@ -105,6 +103,8 @@ struct ComposerTextView: NSViewRepresentable {
     @Binding var height: CGFloat
     var focusToken: Int
     var onSubmit: () -> Void
+    /// Esc. Without it, Esc does what it normally does in a text view.
+    var onCancel: (() -> Void)? = nil
     var minHeight: CGFloat = 22
     var maxHeight: CGFloat = 220
 
@@ -121,6 +121,7 @@ struct ComposerTextView: NSViewRepresentable {
         let tv = SubmitTextView()
         tv.delegate = context.coordinator
         tv.onSubmit = { context.coordinator.parent.onSubmit() }
+        tv.onCancel = onCancel
         tv.isRichText = false
         tv.allowsUndo = true
         tv.font = .systemFont(ofSize: 15)
@@ -142,6 +143,7 @@ struct ComposerTextView: NSViewRepresentable {
             .paragraphStyle: paragraph,
         ]
         tv.string = text
+        tv.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
         scroll.documentView = tv
         context.coordinator.textView = tv
         DispatchQueue.main.async {
@@ -154,6 +156,7 @@ struct ComposerTextView: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.parent = self
         guard let tv = context.coordinator.textView else { return }
+        (tv as? SubmitTextView)?.onCancel = onCancel
         if tv.string != text {
             tv.string = text
             tv.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
@@ -202,6 +205,16 @@ struct ComposerTextView: NSViewRepresentable {
 
 final class SubmitTextView: NSTextView {
     var onSubmit: (() -> Void)?
+    var onCancel: (() -> Void)?
+
+    override func cancelOperation(_ sender: Any?) {
+        if let onCancel {
+            onCancel()
+        } else {
+            // NSTextView doesn't implement cancelOperation(_:), so super would throw.
+            nextResponder?.doCommand(by: #selector(cancelOperation(_:)))
+        }
+    }
 
     override func keyDown(with event: NSEvent) {
         let isReturn = event.keyCode == 36 || event.keyCode == 76

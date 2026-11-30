@@ -46,7 +46,7 @@ struct ReaderPanel: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 4) {
             if chat.readerCitation != nil {
-                IconButton(systemName: "chevron.left", help: web.canGoBack ? "Back" : "Library") {
+                IconButton(icon: .caretLeft, help: web.canGoBack ? "Back" : "Library") {
                     if web.canGoBack { web.goBack() } else { chat.readerCitation = nil }
                 }
             }
@@ -56,7 +56,7 @@ struct ReaderPanel: View {
                     .foregroundStyle(DS.Color.textPrimary)
                     .lineLimit(1)
                 HStack(spacing: 4) {
-                    Image(systemName: "wifi.slash").font(.system(size: 9, weight: .semibold))
+                    Icon(.wifiSlash, size: DS.IconSize.xs, weight: .bold)
                     Text(sourceLine)
                 }
                 .font(DS.Font.caption)
@@ -64,7 +64,7 @@ struct ReaderPanel: View {
             }
             .padding(.leading, chat.readerCitation == nil ? 8 : 2)
             Spacer(minLength: 8)
-            IconButton(systemName: "xmark", help: "Close") {
+            IconButton(icon: .x, help: "Close") {
                 chat.closeReader()
             }
             .tourAnchor("reader-close")
@@ -89,18 +89,17 @@ struct ReaderPanel: View {
             chat.askAboutArticle()
         } label: {
             HStack(spacing: 7) {
-                Image(systemName: "text.bubble")
-                    .font(.system(size: 13))
+                Icon(.chatText, size: DS.IconSize.m)
                 Text("Ask about this article")
                     .font(DS.Font.uiMedium)
             }
             .foregroundStyle(DS.Color.textPrimary)
             .padding(.horizontal, 16)
             .frame(height: 36)
-            .background(Capsule().fill(DS.Color.composer))
-            .overlay(Capsule().strokeBorder(DS.Color.border, lineWidth: 1))
+            .background(Capsule(style: .continuous).fill(DS.Color.composer))
+            .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1))
             .shadow(color: .black.opacity(0.10), radius: 12, y: 4)
-            .contentShape(Capsule())
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(PressableButtonStyle())
     }
@@ -118,8 +117,7 @@ struct LibraryBrowseView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 13))
+                Icon(.magnifyingGlass, size: DS.IconSize.m)
                     .foregroundStyle(DS.Color.textTertiary)
                 TextField("Search your Library", text: $query)
                     .textFieldStyle(.plain)
@@ -127,14 +125,14 @@ struct LibraryBrowseView: View {
                     .focused($focused)
                 if !query.isEmpty {
                     Button { query = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(DS.Color.textTertiary)
+                        Icon(.xCircle, size: DS.IconSize.m, weight: .fill).foregroundStyle(DS.Color.textTertiary)
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 12)
             .frame(height: 36)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DS.Color.bubble))
+            .background(RoundedRectangle(cornerRadius: DS.Radius.rowLarge, style: .continuous).fill(DS.Color.bubble))
             .padding(12)
 
             if query.isEmpty {
@@ -146,7 +144,7 @@ struct LibraryBrowseView: View {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(hits) { hit in
                             Button { open(hit) } label: { resultRow(hit) }
-                                .buttonStyle(RowButtonStyle(radius: 10))
+                                .buttonStyle(RowButtonStyle(radius: DS.Radius.rowLarge))
                         }
                     }
                     .padding(.horizontal, 8)
@@ -208,11 +206,10 @@ struct LibraryBrowseView: View {
                         }
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "book.closed")
-                                .font(.system(size: 15))
+                            Icon(.book, size: DS.IconSize.l)
                                 .foregroundStyle(DS.Color.textSecondary)
                                 .frame(width: 32, height: 32)
-                                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(DS.Color.bubble))
+                                .background(RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).fill(DS.Color.bubble))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(library.displayName(archiveID: item.id))
                                     .font(DS.Font.calloutMedium)
@@ -223,15 +220,14 @@ struct LibraryBrowseView: View {
                                     .foregroundStyle(DS.Color.textTertiary)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
+                            Icon(.caretRight, size: DS.IconSize.s, weight: .bold)
                                 .foregroundStyle(DS.Color.textTertiary)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(RowButtonStyle(radius: 10))
+                    .buttonStyle(RowButtonStyle(radius: DS.Radius.rowLarge))
                 }
             }
             .padding(.horizontal, 8)

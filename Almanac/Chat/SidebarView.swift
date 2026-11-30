@@ -9,14 +9,15 @@ struct SidebarView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
-                    SidebarActionRow(icon: "square.and.pencil", title: "New chat", shortcut: "⌘N") {
+                    SidebarActionRow(icon: .notePencil, title: "New chat", shortcut: "⌘N") {
                         chat.newChat()
                     }
-                    SidebarActionRow(icon: "magnifyingglass", title: "Search chats", shortcut: "⌘K") {
+                    SidebarActionRow(icon: .magnifyingGlass, title: "Search chats", shortcut: "⌘K") {
                         DS.Motion.snap { chat.showThreadSearch = true }
                     }
+                    .tourAnchor("sidebar-search")
                     SidebarActionRow(
-                        icon: "books.vertical", title: "Library", shortcut: "⇧⌘F",
+                        icon: .books, title: "Library", shortcut: "⇧⌘F",
                         selected: chat.readerVisible && chat.readerCitation == nil
                     ) {
                         chat.openLibrary()
@@ -58,7 +59,7 @@ private struct SidebarSection: View {
 }
 
 struct SidebarActionRow: View {
-    let icon: String
+    let icon: Icon.Name
     let title: String
     var shortcut: String? = nil
     var selected = false
@@ -68,8 +69,7 @@ struct SidebarActionRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 14))
+                Icon(icon, size: DS.IconSize.m, weight: selected ? .fill : .regular)
                     .foregroundStyle(DS.Color.textPrimary)
                     .frame(width: 18)
                 Text(title)
@@ -141,8 +141,7 @@ struct ThreadRow: View {
         Menu {
             menuItems
         } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 12, weight: .semibold))
+            Icon(.dotsThree, size: DS.IconSize.m, weight: .bold)
                 .foregroundStyle(DS.Color.textSecondary)
                 .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
@@ -163,7 +162,7 @@ struct ThreadRow: View {
 
     private func commitRename() {
         guard renamingID == thread.id else { return }
-        chat.renameThread(thread.id, to: draftTitle)
+        if draftTitle != thread.title { chat.renameThread(thread.id, to: draftTitle) }
         renamingID = nil
     }
 }
@@ -183,8 +182,7 @@ struct SidebarFooter: View {
             HStack(spacing: 8) {
                 SettingsLink {
                     HStack(spacing: 10) {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 14))
+                        Icon(.gear, size: DS.IconSize.m)
                             .frame(width: 18)
                         Text("Settings")
                             .font(DS.Font.ui)
@@ -226,9 +224,11 @@ struct DownloadCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: summary.failed ? "exclamationmark.circle.fill" : "arrow.down.circle")
-                    .font(.system(size: 13))
-                    .foregroundStyle(summary.failed ? DS.Color.danger : DS.Color.textSecondary)
+                Icon(
+                    summary.failed ? .warningCircle : .arrowCircleDown, size: DS.IconSize.s,
+                    weight: summary.failed ? .fill : .regular
+                )
+                .foregroundStyle(summary.failed ? DS.Color.danger : DS.Color.textSecondary)
                 Text(summary.title)
                     .font(DS.Font.captionMedium)
                     .foregroundStyle(DS.Color.textPrimary)

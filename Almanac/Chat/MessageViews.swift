@@ -6,19 +6,39 @@ struct MessageActions {
     var copy: (ChatMessage) -> Void
     var regenerate: () -> Void
     var openCitation: (Citation) -> Void
+    /// Replaces a question's text, drops everything after it, and answers again.
+    var edit: (ChatMessage, String) -> Void = { _, _ in }
+    /// Opens the inline editor for a question, or closes it with nil.
+    var setEditing: (String?) -> Void = { _ in }
+    /// Opens Settings › Memory.
+    var openMemory: () -> Void = {}
 }
 
 struct UserMessageView: View, Equatable {
     let message: ChatMessage
     let copied: Bool
+    /// Off while an answer is being written.
+    let canEdit: Bool
+    let editing: Bool
     let actions: MessageActions
     @State private var hovering = false
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.message == b.message && a.copied == b.copied
+        a.message == b.message && a.copied == b.copied && a.canEdit == b.canEdit && a.editing == b.editing
     }
 
     var body: some View {
+        if editing {
+            MessageEditor(
+                text: message.content,
+                onCancel: { DS.Motion.snap { actions.setEditing(nil) } },
+                onSubmit: { text in DS.Motion.snap { actions.edit(message, text) } })
+        } else {
+            bubble
+        }
+    }
+
+    private var bubble: some View {
         VStack(alignment: .trailing, spacing: 4) {
             Text(message.content)
                 .font(DS.Font.body)
@@ -33,13 +53,18 @@ struct UserMessageView: View, Equatable {
                         .fill(DS.Color.bubble)
                 )
                 .frame(maxWidth: 560, alignment: .trailing)
-            HStack(spacing: 2) {
-                IconButton(
-                    systemName: copied ? "checkmark" : "doc.on.doc", help: "Copy", size: 26, symbolSize: 12
-                ) {
+            HStack(spacing: 0) {
+                IconButton(icon: copied ? .check : .copy, help: "Copy", size: 28, iconSize: DS.IconSize.m) {
                     actions.copy(message)
                 }
+                if canEdit {
+                    IconButton(icon: .pencilSimple, help: "Edit message", size: 28, iconSize: DS.IconSize.m) {
+                        DS.Motion.snap { actions.setEditing(message.id) }
+                    }
+                    .tourAnchor("edit-\(message.id)")
+                }
             }
+            .padding(.trailing, -6)
             .opacity(hovering || copied ? 1 : 0)
             .animation(DS.Motion.reveal, value: hovering)
         }
@@ -47,6 +72,49 @@ struct UserMessageView: View, Equatable {
         .padding(.leading, 64)
         .contentShape(Rectangle())
         .pointerHover($hovering)
+    }
+}
+
+/// Inline editor for a sent question, shaped like the composer: Return or Send submits, Esc or
+/// Cancel puts the question back as it was.
+private struct MessageEditor: View {
+    @State var text: String
+    let onCancel: () -> Void
+    let onSubmit: (String) -> Void
+    @State private var height: CGFloat = 22
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 12) {
+            ComposerTextView(
+                text: $text, height: $height, focusToken: 0, onSubmit: submit, onCancel: onCancel,
+                maxHeight: 320
+            )
+            .frame(height: height)
+            .padding(.horizontal, 6)
+            .padding(.top, 5)
+            HStack(spacing: 8) {
+                Button("Cancel", action: onCancel)
+                    .buttonStyle(SecondaryButtonStyle(height: 32))
+                Button("Send", action: submit)
+                    .buttonStyle(PrimaryButtonStyle(height: 32))
+                    .disabled(trimmed.isEmpty)
+            }
+        }
+        // The buttons are 32 pt capsules 10 pt in, so the card's corners are concentric with them.
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: DS.Radius.composer, style: .continuous)
+                .fill(DS.Color.bubble)
+        )
+        .frame(maxWidth: .infinity)
+        .padding(.leading, 64)
+    }
+
+    private func submit() {
+        guard !trimmed.isEmpty else { return }
+        onSubmit(trimmed)
     }
 }
 
@@ -80,6 +148,9 @@ struct AssistantMessageView: View, Equatable {
             if let thinking = shown.thinking, !thinking.isEmpty {
                 thinkingDisclosure(thinking, message: shown)
             }
+            if let note = shown.memoryNote {
+                MemoryNoteView(text: note, action: actions.openMemory)
+            }
             if shown.content.isEmpty && shown.isStreaming {
                 StreamingStatusView(text: live.statusLine)
             } else {
@@ -108,13 +179,11 @@ struct AssistantMessageView: View, Equatable {
 
     private func actions(for message: ChatMessage) -> some View {
         HStack(spacing: 0) {
-            IconButton(
-                systemName: copied ? "checkmark" : "doc.on.doc", help: "Copy", size: 28, symbolSize: 13
-            ) {
+            IconButton(icon: copied ? .check : .copy, help: "Copy", size: 28, iconSize: DS.IconSize.m) {
                 actions.copy(message)
             }
             if isLast {
-                IconButton(systemName: "arrow.clockwise", help: "Regenerate", size: 28, symbolSize: 13) {
+                IconButton(icon: .arrowClockwise, help: "Regenerate", size: 28, iconSize: DS.IconSize.m) {
                     actions.regenerate()
                 }
             }
@@ -129,8 +198,7 @@ struct AssistantMessageView: View, Equatable {
                 HStack(spacing: 4) {
                     Text(thinkingLabel(message))
                         .font(DS.Font.ui)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
+                    Icon(.caretRight, size: DS.IconSize.xs, weight: .bold)
                         .rotationEffect(.degrees(showThinking ? 90 : 0))
                         .animation(DS.Motion.inOut(DS.Motion.Duration.disclose), value: showThinking)
                 }
@@ -142,7 +210,8 @@ struct AssistantMessageView: View, Equatable {
 
             if showThinking {
                 HStack(alignment: .top, spacing: 12) {
-                    RoundedRectangle(cornerRadius: 1).fill(DS.Color.border).frame(width: 2)
+                    RoundedRectangle(cornerRadius: DS.Radius.bar, style: .continuous)
+                        .fill(DS.Color.border).frame(width: 2)
                     Text(thinking.trimmingCharacters(in: .whitespacesAndNewlines))
                         .font(DS.Font.ui)
                         .lineSpacing(3)
@@ -163,6 +232,30 @@ struct AssistantMessageView: View, Equatable {
     }
 }
 
+/// "Saved to memory" above an answer that changed what Almanac remembers; opens Settings › Memory.
+struct MemoryNoteView: View {
+    let text: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Icon(.brain, size: DS.IconSize.s)
+                Text(text)
+                    .font(DS.Font.ui)
+            }
+            .foregroundStyle(hovering ? DS.Color.textSecondary : DS.Color.textTertiary)
+            .contentShape(Rectangle())
+            .animation(DS.Motion.hover, value: hovering)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .help("Open Settings › Memory")
+        .pointerHover($hovering)
+        .tourAnchor("memory-note")
+    }
+}
+
 /// "Searching Wikipedia…", "Reading…", "Writing…": each step blends into the next.
 struct StreamingStatusView: View {
     let text: String?
@@ -176,11 +269,7 @@ struct StreamingStatusView: View {
         ZStack(alignment: .leading) {
             if let label {
                 HStack(spacing: 8) {
-                    Image(
-                        systemName: label.hasPrefix("Search")
-                            ? "magnifyingglass" : (label.hasPrefix("Read") ? "book" : "pencil.line")
-                    )
-                    .font(.system(size: 13))
+                    Icon(icon(for: label), size: DS.IconSize.m)
                     Text(label + "…")
                         .font(DS.Font.callout)
                         .lineLimit(1)
@@ -196,6 +285,13 @@ struct StreamingStatusView: View {
         }
         .frame(height: 22)
         .animation(DS.Motion.morph, value: label)
+    }
+
+    private func icon(for label: String) -> Icon.Name {
+        if label.hasPrefix("Search") { return .magnifyingGlass }
+        if label.hasPrefix("Read") { return .bookOpen }
+        if label.hasSuffix("memory") { return .brain }
+        return .pencilSimpleLine
     }
 }
 
@@ -234,9 +330,9 @@ struct CitationChip: View {
             .padding(.leading, 4)
             .padding(.trailing, 10)
             .frame(height: 27)
-            .background(Capsule().fill(hovering ? DS.Color.hover : DS.Color.surface))
-            .overlay(Capsule().strokeBorder(DS.Color.border, lineWidth: 1))
-            .contentShape(Capsule())
+            .background(Capsule(style: .continuous).fill(hovering ? DS.Color.hover : DS.Color.surface))
+            .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1))
+            .contentShape(Capsule(style: .continuous))
             .animation(DS.Motion.hover, value: hovering)
         }
         .buttonStyle(PressableButtonStyle())
@@ -252,8 +348,7 @@ struct GenerationErrorView: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: "exclamationmark.circle.fill")
-                .font(.system(size: 16))
+            Icon(.warningCircle, size: DS.IconSize.l, weight: .fill)
                 .foregroundStyle(DS.Color.danger)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Something went wrong while answering")

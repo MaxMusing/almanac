@@ -123,6 +123,27 @@ enum MotionTour {
                 app.onboardingStep = 1
                 app.prefs.prefs.onboardingComplete = true
             },
+            Scene(name: "m7-search-and-edit", prepare: chatReady) { app in
+                await wait(0.5)
+                await click("sidebar-search")
+                await wait(0.6)
+                await type("ro")
+                await wait(0.5)
+                snapshot("m7-search-typed")
+                await key("\u{1b}", code: 53)
+                await wait(0.6)
+                // The pencil only appears on hover, which posted events can't produce.
+                DS.Motion.snap { app.chat.editingMessageID = "tour-u1" }
+                await wait(0.6)
+                await type(" for 10 litres")
+                await wait(0.4)
+                snapshot("m7-editing")
+                await key("\u{1b}", code: 53)
+                await wait(0.6)
+                await key("\u{1b}", code: 53)
+                await wait(0.6)
+                UITour.log("m7: editing \(app.chat.editingMessageID ?? "none"), question \(app.chat.messages.first?.content ?? "")")
+            },
         ]
         if let question = UITour.e2eQuestion {
             scenes.append(
@@ -181,6 +202,13 @@ enum MotionTour {
         try? await Task.sleep(for: .seconds(seconds))
     }
 
+    /// Writes `<dir>/<name>-<appearance>.png` mid-scene.
+    static func snapshot(_ name: String) {
+        guard let dir = directory, let window = UITour.mainWindow() else { return }
+        let url = dir.appendingPathComponent("\(name)-\(UITour.appearances.first ?? "light").png")
+        UITour.log("\(url.lastPathComponent): \(WindowSnapshot.capture(window, to: url) ? "ok" : "FAILED")")
+    }
+
     static func arrow(_ code: UInt16) -> String {
         let scalar = code == 125 ? NSDownArrowFunctionKey : NSUpArrowFunctionKey
         return String(Character(UnicodeScalar(UInt16(scalar))!))
@@ -207,7 +235,8 @@ enum MotionTour {
         }
     }
 
-    /// Clicks the centre of a view tagged with `.tourAnchor(name)`.
+    /// Clicks the centre of a view tagged with `.tourAnchor(name)`, hovering it first so
+    /// controls that only appear on hover are there to click.
     static func click(_ name: String, hold: Double = 0.07) async {
         guard let window = UITour.mainWindow(), let content = window.contentView,
             let frame = TourAnchors.frames[name]
@@ -216,6 +245,8 @@ enum MotionTour {
             return
         }
         let point = NSPoint(x: frame.midX, y: content.bounds.height - frame.midY)
+        mouse(.mouseMoved, at: point, in: window)
+        try? await Task.sleep(for: .seconds(0.3))
         mouse(.leftMouseDown, at: point, in: window)
         try? await Task.sleep(for: .seconds(hold))
         mouse(.leftMouseUp, at: point, in: window)

@@ -6,6 +6,7 @@ struct ConversationView: View {
     @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var app: AppState
     @Environment(\.motionReduced) private var reduced
+    @Environment(\.openSettings) private var openSettings
     /// Auto-scroll follows the answer only while the reader is at the bottom.
     @State private var following = true
 
@@ -63,8 +64,16 @@ struct ConversationView: View {
 
     private var actions: MessageActions {
         let chat = chat
+        let app = app
+        let openSettings = openSettings
         return MessageActions(
-            copy: { chat.copy($0) }, regenerate: { chat.regenerate() }, openCitation: { chat.openCitation($0) })
+            copy: { chat.copy($0) }, regenerate: { chat.regenerate() }, openCitation: { chat.openCitation($0) },
+            edit: { chat.editMessage($0.id, to: $1) },
+            setEditing: { chat.editingMessageID = $0 },
+            openMemory: {
+                app.settingsPane = .memory
+                openSettings()
+            })
     }
 
     private var messageList: some View {
@@ -107,7 +116,9 @@ struct ConversationView: View {
     @ViewBuilder private func row(_ message: ChatMessage, isLast: Bool) -> some View {
         let copied = chat.copiedMessageID == message.id
         if message.role == .user {
-            UserMessageView(message: message, copied: copied, actions: actions)
+            UserMessageView(
+                message: message, copied: copied, canEdit: !chat.isGenerating,
+                editing: chat.editingMessageID == message.id, actions: actions)
                 .equatable()
         } else {
             AssistantMessageView(
@@ -197,7 +208,7 @@ struct ModelStatusPill: View {
                 }
             case .failed(let name, _):
                 pill {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    Icon(.warning, size: DS.IconSize.s, weight: .fill)
                         .foregroundStyle(DS.Color.warning)
                     Text("Couldn't load \(name).")
                     Button("Try again") { Task { await app.warmEngine() } }
@@ -220,18 +231,18 @@ struct ModelStatusPill: View {
             .foregroundStyle(DS.Color.textSecondary)
             .padding(.horizontal, 12)
             .frame(height: 28)
-            .background(Capsule().fill(DS.Color.surfaceSecondary))
-            .overlay(Capsule().strokeBorder(DS.Color.borderLight, lineWidth: 1))
+            .background(Capsule(style: .continuous).fill(DS.Color.surfaceSecondary))
+            .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.borderLight, lineWidth: 1))
     }
 }
 
 struct SuggestionList: View {
     @EnvironmentObject private var chat: ChatController
 
-    private let suggestions: [(icon: String, text: String)] = [
-        ("drop", "How do I make water safe to drink?"),
-        ("bandage", "What's the first aid for a burn?"),
-        ("moon.stars", "Why does the Moon have phases?"),
+    private let suggestions: [(icon: Icon.Name, text: String)] = [
+        (.drop, "How do I make water safe to drink?"),
+        (.bandaids, "What's the first aid for a burn?"),
+        (.moonStars, "Why does the Moon have phases?"),
     ]
 
     var body: some View {
@@ -241,8 +252,7 @@ struct SuggestionList: View {
                     chat.send(s.text)
                 } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: s.icon)
-                            .font(.system(size: 14))
+                        Icon(s.icon, size: DS.IconSize.m)
                             .frame(width: 18)
                             .foregroundStyle(DS.Color.textTertiary)
                         Text(s.text)
@@ -254,7 +264,7 @@ struct SuggestionList: View {
                     .frame(height: 38)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(RowButtonStyle(radius: 10))
+                .buttonStyle(RowButtonStyle(radius: DS.Radius.rowLarge))
             }
         }
     }

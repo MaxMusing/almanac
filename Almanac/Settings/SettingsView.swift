@@ -59,8 +59,7 @@ private struct PaneRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: pane.icon)
-                    .font(.system(size: 13))
+                Icon(pane.icon, size: DS.IconSize.m, weight: selected ? .fill : .regular)
                     .frame(width: 18)
                 Text(pane.title)
                     .font(DS.Font.ui)
@@ -153,8 +152,7 @@ private struct PaneFooter: View {
 private struct InUseLabel: View {
     var body: some View {
         HStack(spacing: 5) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 10, weight: .bold))
+            Icon(.check, size: DS.IconSize.xs, weight: .bold)
             Text("In use")
         }
         .font(DS.Font.uiMedium)
@@ -195,7 +193,7 @@ private struct ModelsPane: View {
                 title: model.name,
                 subtitle: group.state == .verifying
                     ? "Verifying…"
-                    : "\(Format.bytes(group.downloadedBytes)) of \(Format.bytes(group.totalBytes))",
+                    : Format.progress(group.downloadedBytes, of: group.totalBytes),
                 progress: group.fraction
             ) {
                 Text("\(Int(group.fraction * 100))%")
@@ -225,7 +223,7 @@ private struct ModelsPane: View {
                         Menu {
                             Button("Remove from This Mac", role: .destructive) { app.removeModel(model) }
                         } label: {
-                            Image(systemName: "ellipsis")
+                            Icon(.dotsThree, size: DS.IconSize.m, weight: .bold)
                                 .foregroundStyle(DS.Color.textSecondary)
                                 .frame(width: 26, height: 26)
                                 .contentShape(Rectangle())
@@ -267,7 +265,10 @@ private struct LibraryPane: View {
             Button {
                 pickZim()
             } label: {
-                Label("Add a ZIM file…", systemImage: "plus")
+                HStack(spacing: 6) {
+                    Icon(.plus, size: DS.IconSize.s)
+                    Text("Add a ZIM file…")
+                }
             }
             .buttonStyle(GhostButtonStyle())
             .padding(.top, 8)
@@ -325,7 +326,7 @@ private struct LibraryPane: View {
                 title: item.name,
                 subtitle: group.state == .verifying
                     ? "Verifying…"
-                    : "\(Format.bytes(group.downloadedBytes)) of \(Format.bytes(group.totalBytes))",
+                    : Format.progress(group.downloadedBytes, of: group.totalBytes),
                 progress: group.fraction
             ) {
                 Text("\(Int(group.fraction * 100))%")
@@ -371,7 +372,7 @@ private struct LibraryPane: View {
         Menu {
             Button("Remove from This Mac", role: .destructive) { library.close(id: id, deleteFile: true) }
         } label: {
-            Image(systemName: "ellipsis")
+            Icon(.dotsThree, size: DS.IconSize.m, weight: .bold)
                 .foregroundStyle(DS.Color.textSecondary)
                 .frame(width: 26, height: 26)
                 .contentShape(Rectangle())
@@ -414,8 +415,7 @@ private struct MemoryPane: View {
                     FactRow(text: fact.text) { delete(fact) }
                 }
                 HStack(spacing: 10) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .medium))
+                    Icon(.plus, size: DS.IconSize.s)
                         .foregroundStyle(DS.Color.textTertiary)
                     TextField("Add something to remember", text: $newFact)
                         .textFieldStyle(.plain)
@@ -437,6 +437,9 @@ private struct MemoryPane: View {
             }
         }
         .onAppear { facts = (try? chat.db.memoryFacts()) ?? [] }
+        .onReceive(NotificationCenter.default.publisher(for: .memoryDidChange)) { _ in
+            facts = (try? chat.db.memoryFacts()) ?? []
+        }
     }
 
     private func add() {
@@ -466,7 +469,7 @@ private struct FactRow: View {
                 .foregroundStyle(DS.Color.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            IconButton(systemName: "trash", help: "Forget", size: 26, symbolSize: 12, action: onDelete)
+            IconButton(icon: .trash, help: "Forget", size: 26, iconSize: DS.IconSize.s, action: onDelete)
                 .opacity(hovering ? 1 : 0)
                 .animation(DS.Motion.reveal, value: hovering)
         }

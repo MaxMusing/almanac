@@ -7,6 +7,8 @@ struct ChatThread: Identifiable, Hashable, Sendable {
     var updatedAt: Date
     var isPinned: Bool
     var summary: String?
+    /// The user renamed it; generated titles never replace it.
+    var hasCustomTitle = false
 }
 
 struct ChatMessage: Identifiable, Hashable, Sendable {
@@ -19,6 +21,8 @@ struct ChatMessage: Identifiable, Hashable, Sendable {
     var thinkingDuration: TimeInterval?
     var citations: [Citation]
     var isStreaming: Bool
+    /// "Saved to memory" or "Updated memory" when this answer changed what Almanac remembers.
+    var memoryNote: String? = nil
 
     enum Role: String, Sendable { case user, assistant, system }
 }

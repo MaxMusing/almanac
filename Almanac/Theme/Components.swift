@@ -17,7 +17,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(Capsule(style: .continuous).fill(DS.Color.ink))
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.35)
-            .contentShape(Capsule())
+            .contentShape(Capsule(style: .continuous))
             .scaleEffect(configuration.isPressed ? DS.Motion.pressScale : 1)
             .animation(DS.Motion.press, value: configuration.isPressed)
     }
@@ -50,7 +50,7 @@ struct SecondaryButtonStyle: ButtonStyle {
                         .fill(hovering || configuration.isPressed ? DS.Color.hover : .clear)
                 )
                 .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1))
-                .contentShape(Capsule())
+                .contentShape(Capsule(style: .continuous))
                 .opacity(isEnabled ? 1 : 0.4)
                 .pointerHover($hovering)
                 .animation(DS.Motion.hover, value: hovering)
@@ -85,7 +85,7 @@ struct GhostButtonStyle: ButtonStyle {
                     Capsule(style: .continuous)
                         .fill(hovering || configuration.isPressed ? DS.Color.hover : .clear)
                 )
-                .contentShape(Capsule())
+                .contentShape(Capsule(style: .continuous))
                 .pointerHover($hovering)
                 .animation(DS.Motion.hover, value: hovering)
                 .scaleEffect(configuration.isPressed ? DS.Motion.pressScale : 1)
@@ -96,10 +96,10 @@ struct GhostButtonStyle: ButtonStyle {
 
 /// Square icon button with a hover fill, as in ChatGPT's toolbar and message actions.
 struct IconButton: View {
-    let systemName: String
+    let icon: Icon.Name
     var help: String
     var size: CGFloat = 28
-    var symbolSize: CGFloat = 14
+    var iconSize: CGFloat = DS.IconSize.m
     var tint: Color = DS.Color.textSecondary
     let action: () -> Void
     @State private var hovering = false
@@ -107,10 +107,9 @@ struct IconButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                // Symbol swaps (copy → checkmark) blend into one another.
-                Image(systemName: systemName)
-                    .font(.system(size: symbolSize, weight: .regular))
-                    .id(systemName)
+                // Icon swaps (copy → check) blend into one another.
+                Icon(icon, size: iconSize)
+                    .id(icon)
                     .transition(.morph)
             }
             .foregroundStyle(hovering ? DS.Color.textPrimary : tint)
@@ -121,7 +120,7 @@ struct IconButton: View {
             )
             .contentShape(Rectangle())
             .animation(DS.Motion.hover, value: hovering)
-            .animation(DS.Motion.morph, value: systemName)
+            .animation(DS.Motion.morph, value: icon)
         }
         .buttonStyle(PressableButtonStyle(scale: DS.Motion.iconPressScale))
         .help(help)
@@ -238,17 +237,17 @@ struct ThinProgressBar: View {
         GeometryReader { geo in
             let width = geo.size.width
             let fraction = max(min(max(value, 0), 1), width > 0 ? height / width : 0)
-            Capsule()
+            Capsule(style: .continuous)
                 .fill(DS.Color.border)
                 .overlay(alignment: .leading) {
                     // A full-width fill slid into place: progress animates an offset, not a frame.
-                    Capsule()
+                    Capsule(style: .continuous)
                         .fill(DS.Color.ink)
                         .frame(width: width)
                         .offset(x: -width * (1 - fraction))
                         .animation(DS.Motion.progress, value: value)
                 }
-                .clipShape(Capsule())
+                .clipShape(Capsule(style: .continuous))
         }
         .frame(height: height)
     }
@@ -295,7 +294,7 @@ struct Badge: View {
             .foregroundStyle(DS.Color.textSecondary)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(Capsule().fill(DS.Color.bubble))
+            .background(Capsule(style: .continuous).fill(DS.Color.bubble))
     }
 }
 
@@ -394,7 +393,33 @@ struct KeyHint: View {
 }
 
 enum Format {
+    /// Decimal (Finder-style) units with exactly one decimal, so "13.0 GB" never turns into "13 GB".
+    private static let units = ["KB", "MB", "GB", "TB"]
+
     static func bytes(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        let unit = unitIndex(for: bytes)
+        return "\(number(bytes, unit: unit)) \(units[unit])"
+    }
+
+    /// "1.4 GB of 13.0 GB": both sides in the total's unit, so the text keeps its width as it counts up.
+    static func progress(_ done: Int64, of total: Int64) -> String {
+        let unit = unitIndex(for: max(done, total))
+        return "\(number(done, unit: unit)) \(units[unit]) of \(number(total, unit: unit)) \(units[unit])"
+    }
+
+    private static func unitIndex(for bytes: Int64) -> Int {
+        var value = Double(abs(bytes)) / 1000
+        var unit = 0
+        // 999.95 would round up to "1000.0", so it moves to the next unit instead.
+        while value >= 999.95, unit < units.count - 1 {
+            value /= 1000
+            unit += 1
+        }
+        return unit
+    }
+
+    private static func number(_ bytes: Int64, unit: Int) -> String {
+        let value = Double(bytes) / pow(1000, Double(unit + 1))
+        return value.formatted(.number.precision(.fractionLength(1)))
     }
 }

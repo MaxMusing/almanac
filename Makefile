@@ -100,6 +100,7 @@ lint:
 	@echo "==> swift-format lint"
 	@swift-format lint --recursive Almanac AlmanacTests Scripts 2>/dev/null || \
 		find Almanac AlmanacTests -name '*.swift' -print0 | xargs -0 swift-format lint
+	@bash Scripts/check-design.sh
 
 catalog-check:
 	@python3 Scripts/catalog_check.py catalog/catalog.json
