@@ -196,7 +196,7 @@ make test        # unit tests
 make lint        # formatting and design rules
 ```
 
-Architecture, every make target, where data is stored, and the model and Library catalog are covered in **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**. Contributor rules are in [AGENTS.md](AGENTS.md).
+Architecture, every make target, where data is stored, and the model and Library catalog are covered in **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**. Contributor rules are in [AGENTS.md](AGENTS.md). Keeping models, the Library and maps current is in [docs/MAINTAINING.md](docs/MAINTAINING.md).
 
 ## License
 

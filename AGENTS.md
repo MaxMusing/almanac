@@ -32,3 +32,4 @@ make release VERSION=0.1.0   # dist/Almanac.dmg — see docs/RELEASING.md
 - Internal disk only: `~/Library/Application Support/Almanac`.
 - UI terms: Library, Update, Ask anything. No model knobs.
 - Do not download full English Wikipedia (50–127 GB) while testing; use `wikipedia_en_100` or WikiMed mini.
+- Adding a model, Library collection or dependency means crediting it in `THIRD_PARTY_NOTICES.md` (see [docs/MAINTAINING.md](docs/MAINTAINING.md)).
