@@ -284,6 +284,8 @@ struct ZimWebView: NSViewRepresentable {
         state.title = nil
         state.canGoBack = false
         if let url = ZimSchemeHandler.url(archiveID: citation.archiveID, path: citation.path) {
+            context.coordinator.article = (citation.archiveID, citation.path)
+            ArticleLoadMonitor.shared.began(.reader, archiveID: citation.archiveID, path: citation.path)
             wv.load(URLRequest(url: url))
         }
         return wv
@@ -307,6 +309,7 @@ struct ZimWebView: NSViewRepresentable {
         var highlight: String?
         var articleTitle: String?
         var citationID: String?
+        var article: (archiveID: String, path: String)?
 
         init(state: ReaderWebState) { self.state = state }
 
@@ -319,23 +322,27 @@ struct ZimWebView: NSViewRepresentable {
             let query = (highlight ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             highlight = nil
             let js = "window.almanacHighlight && window.almanacHighlight(\(Self.jsString(query)), \(Self.jsString(articleTitle ?? "")));"
-            webView.evaluateJavaScript(js) { [weak self] _, _ in self?.reveal() }
+            webView.evaluateJavaScript(js) { [weak self] _, _ in self?.reveal(.shown) }
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            reveal()
+            reveal(.missing)
         }
 
         func webView(
             _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error
         ) {
-            reveal()
+            reveal(.missing)
         }
 
-        private func reveal() {
+        private func reveal(_ outcome: ArticleLoadMonitor.Outcome) {
             let id = citationID
+            let article = article
             Task { @MainActor in
                 if self.state.readyID != id { self.state.readyID = id }
+                if let article {
+                    ArticleLoadMonitor.shared.ended(.reader, archiveID: article.archiveID, path: article.path, outcome: outcome)
+                }
             }
         }
 

@@ -246,6 +246,7 @@ final class ArticlePageController: NSObject, ObservableObject {
         pendingScrollY = scrollY
         self.scrollY = scrollY
         guard let url = ZimSchemeHandler.url(archiveID: ref.archiveID, path: ref.path) else { return }
+        ArticleLoadMonitor.shared.began(.page, archiveID: ref.archiveID, path: ref.path)
         webView.load(URLRequest(url: url))
     }
 
@@ -327,6 +328,7 @@ final class ArticlePageController: NSObject, ObservableObject {
                     }
                 }
                 self.readyRef = ref
+                ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .shown)
                 let resolved = ArticleRef(archiveID: ref.archiveID, path: ref.path, title: pageTitle)
                 self.onLoaded?(resolved)
             }
@@ -336,6 +338,7 @@ final class ArticlePageController: NSObject, ObservableObject {
     fileprivate func didFail() {
         failed = true
         readyRef = ref
+        if let ref { ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .missing) }
     }
 
     fileprivate func receive(_ body: Any) {

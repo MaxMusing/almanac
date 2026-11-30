@@ -17,8 +17,7 @@ enum WindowSnapshot {
 
     @discardableResult
     static func capture(_ window: NSWindow, to url: URL) -> Bool {
-        let image = windowServerImage(window) ?? cachedDisplayImage(window)
-        guard let image else { return false }
+        guard let image = image(of: window) else { return false }
         let rep = NSBitmapImageRep(cgImage: image)
         guard let png = rep.representation(using: .png, properties: [:]) else { return false }
         do {
@@ -27,6 +26,10 @@ enum WindowSnapshot {
         } catch {
             return false
         }
+    }
+
+    static func image(of window: NSWindow) -> CGImage? {
+        windowServerImage(window) ?? cachedDisplayImage(window)
     }
 
     private static func windowServerImage(_ window: NSWindow) -> CGImage? {
