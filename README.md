@@ -167,7 +167,7 @@ Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. H
 ## FAQ
 
 **Does it really work with no internet?**
-Yes. Once your model and Library are downloaded, you can turn off Wi-Fi and everything keeps working, including maps. When your Library is ready to use without a connection, the sidebar says **Offline**.
+Yes. Once your model and Library are downloaded, you can turn off Wi-Fi and everything keeps working, including maps.
 
 **How accurate are the answers?**
 Almanac answers from your Library and cites it, so you can always check the source. Like any AI, it can make mistakes, so check anything important, especially medical information.

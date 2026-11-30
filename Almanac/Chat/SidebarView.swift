@@ -170,7 +170,6 @@ struct ThreadRow: View {
 struct SidebarFooter: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var downloads: DownloadManager
-    @EnvironmentObject private var library: LibraryService
     @Environment(\.motionReduced) private var reduced
 
     var body: some View {
@@ -179,41 +178,25 @@ struct SidebarFooter: View {
                 DownloadCard(summary: summary)
                     .transition(.nudge(y: 8, reduced: reduced))
             }
-            HStack(spacing: 8) {
-                SettingsLink {
-                    HStack(spacing: 10) {
-                        Icon(.gear, size: DS.IconSize.m)
-                            .frame(width: 18)
-                        Text("Settings")
-                            .font(DS.Font.ui)
-                        Spacer(minLength: 0)
-                    }
-                    .foregroundStyle(DS.Color.textPrimary)
-                    .padding(.horizontal, 10)
-                    .frame(height: DS.Layout.rowHeight)
-                    .contentShape(Rectangle())
+            SettingsLink {
+                HStack(spacing: 10) {
+                    Icon(.gear, size: DS.IconSize.m)
+                        .frame(width: 18)
+                    Text("Settings")
+                        .font(DS.Font.ui)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(RowButtonStyle())
-
-                libraryStatus
-                    .padding(.trailing, 10)
+                .foregroundStyle(DS.Color.textPrimary)
+                .padding(.horizontal, 10)
+                .frame(height: DS.Layout.rowHeight)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(RowButtonStyle())
         }
         .padding(.horizontal, 10)
         .padding(.bottom, 10)
         .padding(.top, 6)
         .animation(DS.Motion.enter, value: downloads.summary != nil)
-    }
-
-    private var libraryStatus: some View {
-        let ready = !library.openItems.isEmpty
-        return HStack(spacing: 6) {
-            StatusDot(tone: ready ? .success : .neutral)
-            Text(ready ? "Offline" : "No Library")
-                .font(DS.Font.caption)
-                .foregroundStyle(DS.Color.textTertiary)
-        }
-        .help(ready ? "Library ready: \(library.openItems.map(\.title).joined(separator: ", "))" : "Add Library items in Settings")
     }
 }
 

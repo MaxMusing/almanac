@@ -212,24 +212,6 @@ struct Hairline: View {
 
 // MARK: - Indicators
 
-struct StatusDot: View {
-    enum Tone { case success, warning, danger, neutral }
-    var tone: Tone
-    var body: some View {
-        Circle()
-            .fill(color)
-            .frame(width: 6, height: 6)
-    }
-    private var color: Color {
-        switch tone {
-        case .success: DS.Color.success
-        case .warning: DS.Color.warning
-        case .danger: DS.Color.danger
-        case .neutral: DS.Color.textTertiary
-        }
-    }
-}
-
 struct ThinProgressBar: View {
     var value: Double
     var height: CGFloat = 4
