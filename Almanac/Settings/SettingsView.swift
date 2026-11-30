@@ -188,27 +188,23 @@ private struct ModelsPane: View {
         let active = prefs.prefs.activeModelID == model.id
         let installed = app.installedDirectory(for: model) != nil
         let group = downloads.group(model.id)
+
         let fit = ModelFit(model)
 
-        if let group, group.state == .running || group.state == .verifying {
-            SettingsRow(
-                title: model.name,
-                subtitle: group.state == .verifying
-                    ? "Verifying…"
-                    : Format.progress(group.downloadedBytes, of: group.totalBytes),
-                progress: group.fraction
-            ) {
-                Text("\(Int(group.fraction * 100))%")
-                    .font(DS.Font.ui.monospacedDigit())
-                    .foregroundStyle(DS.Color.textSecondary)
+        if let group, group.isUnfinished {
+            SettingsRow(title: model.name, subtitle: group.statusText, progress: group.barFraction) {
+                DownloadRowControls(group: group)
             }
         } else if let group, group.state == .failed {
             SettingsRow(
                 title: model.name, subtitle: group.error ?? "The download didn't finish.",
                 subtitleTone: DS.Color.danger
             ) {
-                Button("Retry") { app.retryDownload(model.id) }
-                    .buttonStyle(SecondaryButtonStyle())
+                HStack(spacing: 6) {
+                    Button("Retry") { app.retryDownload(model.id) }
+                        .buttonStyle(SecondaryButtonStyle())
+                    DownloadCancelButton(ids: [group.id])
+                }
             }
         } else if !fit.fits {
             // Too big for this Mac's memory: it would crash while loading.
@@ -362,24 +358,19 @@ private struct LibraryPane: View {
 
     @ViewBuilder private func row(_ item: CatalogLibraryItem) -> some View {
         let group = activeGroup(item)
-        if let group, group.state == .running || group.state == .verifying {
-            SettingsRow(
-                title: item.name,
-                subtitle: group.state == .verifying
-                    ? "Verifying…"
-                    : Format.progress(group.downloadedBytes, of: group.totalBytes),
-                progress: group.fraction
-            ) {
-                Text("\(Int(group.fraction * 100))%")
-                    .font(DS.Font.ui.monospacedDigit())
-                    .foregroundStyle(DS.Color.textSecondary)
+        if let group, group.isUnfinished {
+            SettingsRow(title: item.name, subtitle: group.statusText, progress: group.barFraction) {
+                DownloadRowControls(group: group)
             }
         } else if let group, group.state == .failed {
             SettingsRow(
                 title: item.name, subtitle: group.error ?? "The download didn't finish.", subtitleTone: DS.Color.danger
             ) {
-                Button("Retry") { app.retryDownload(group.id) }
-                    .buttonStyle(SecondaryButtonStyle())
+                HStack(spacing: 6) {
+                    Button("Retry") { app.retryDownload(group.id) }
+                        .buttonStyle(SecondaryButtonStyle())
+                    DownloadCancelButton(ids: [group.id])
+                }
             }
         } else if let open = installed(item) {
             SettingsRow(title: item.name, subtitle: subtitle(for: item, open: open)) {

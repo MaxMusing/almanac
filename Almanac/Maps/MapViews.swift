@@ -199,14 +199,11 @@ struct MapPackStatus {
     let installed: MapPack?
     let group: DownloadGroup?
 
-    var isDownloading: Bool { group?.state == .running || group?.state == .verifying }
+    var isDownloading: Bool { group?.isUnfinished == true }
     var failed: Bool { group?.state == .failed }
 
     var detail: String {
-        if let group, isDownloading {
-            return group.state == .verifying
-                ? "Verifying…" : "\(Format.bytes(group.downloadedBytes)) of \(Format.bytes(group.totalBytes))"
-        }
+        if let group, isDownloading { return group.statusText }
         if let installed { return "On this Mac · \(Format.bytes(installed.bytes))" }
         return [item.description, item.bytes.map(Format.bytes)].compactMap { $0 }.joined(separator: " · ")
     }
@@ -261,12 +258,10 @@ struct MapPackRow: View {
         SettingsRow(
             title: status.item.name, subtitle: status.failed ? (status.group?.error ?? "The download didn't finish.") : status.detail,
             subtitleTone: status.failed ? DS.Color.danger : DS.Color.textSecondary,
-            progress: status.isDownloading ? status.group?.fraction : nil
+            progress: status.isDownloading ? status.group?.barFraction : nil
         ) {
             if status.isDownloading, let group = status.group {
-                Text("\(Int(group.fraction * 100))%")
-                    .font(DS.Font.ui.monospacedDigit())
-                    .foregroundStyle(DS.Color.textSecondary)
+                DownloadRowControls(group: group)
             } else if status.failed, let group = status.group {
                 Button("Retry") { app.retryDownload(group.id) }
                     .buttonStyle(SecondaryButtonStyle())

@@ -216,7 +216,7 @@ struct DownloadCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Icon(
-                    summary.failed ? .warningCircle : .arrowCircleDown, size: DS.IconSize.s,
+                    summary.failed ? .warningCircle : summary.paused ? .pause : .arrowCircleDown, size: DS.IconSize.s,
                     weight: summary.failed ? .fill : .regular
                 )
                 .foregroundStyle(summary.failed ? DS.Color.danger : DS.Color.textSecondary)
@@ -231,9 +231,12 @@ struct DownloadCard: View {
                         .font(DS.Font.captionMedium)
                         .foregroundStyle(DS.Color.textPrimary)
                 } else {
-                    Text("\(Int(summary.fraction * 100))%")
-                        .font(DS.Font.caption.monospacedDigit())
-                        .foregroundStyle(DS.Color.textSecondary)
+                    if !summary.paused {
+                        Text("\(Int(summary.fraction * 100))%")
+                            .font(DS.Font.caption.monospacedDigit())
+                            .foregroundStyle(DS.Color.textSecondary)
+                    }
+                    controls
                 }
             }
             if !summary.failed {
@@ -250,5 +253,22 @@ struct DownloadCard: View {
             RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
                 .fill(DS.Color.hover)
         )
+    }
+
+    /// Pause or Resume, and Cancel, for everything the card sums up.
+    private var controls: some View {
+        HStack(spacing: 0) {
+            if summary.paused {
+                IconButton(icon: .play, help: "Resume", size: 22, iconSize: DS.IconSize.xs) {
+                    for id in summary.groupIDs { app.resumeDownload(id) }
+                }
+            } else {
+                IconButton(icon: .pause, help: "Pause", size: 22, iconSize: DS.IconSize.xs) {
+                    for id in summary.groupIDs { app.pauseDownload(id) }
+                }
+            }
+            DownloadCancelButton(ids: summary.groupIDs, size: 22, iconSize: DS.IconSize.xs)
+        }
+        .padding(.trailing, -4)
     }
 }

@@ -180,6 +180,7 @@ private struct StreamFollower: View {
 struct ModelStatusPill: View {
     @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var app: AppState
+    @EnvironmentObject private var downloads: DownloadManager
     @Environment(\.motionReduced) private var reduced
 
     /// Animates when the kind of status changes, not on every download percent.
@@ -206,10 +207,12 @@ struct ModelStatusPill: View {
                     Text("Getting a few missing files for \(name)…")
                 }
             case .downloading(let name, let fraction):
+                let group = app.activeModel.flatMap { downloads.group($0.id) }
+                let shown = group?.fraction ?? fraction
                 pill {
-                    ProgressRing(value: fraction ?? 0, size: 13)
+                    ProgressRing(value: shown ?? 0, size: 13)
                     Text(
-                        "\(name) is downloading\(fraction.map { " · \(Int($0 * 100))%" } ?? ""). Until it's ready, Almanac searches your Library."
+                        "\(name) \(downloadVerb(group))\(shown.map { " · \(Int($0 * 100))%" } ?? ""). Until it's ready, Almanac searches your Library."
                     )
                 }
             case .failed(let name, let message):
@@ -229,6 +232,14 @@ struct ModelStatusPill: View {
         }
         .transition(.nudge(y: DS.Motion.nudge, reduced: reduced))
         .animation(DS.Motion.enter, value: kind)
+    }
+
+    private func downloadVerb(_ group: DownloadGroup?) -> String {
+        switch group?.state {
+        case .paused?: "is paused"
+        case .waiting?: "is waiting for a connection"
+        default: "is downloading"
+        }
     }
 
     private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
