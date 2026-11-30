@@ -13,9 +13,11 @@ import hashlib
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -205,36 +207,49 @@ MAX_LAT = 85.0511
 ISO_COUNTRY = re.compile(r"^[A-Z]{2}$")
 ISO_SUBDIVISION = re.compile(r"^[A-Z]{2}-[A-Z0-9]{1,3}$")
 LANGUAGE = re.compile(r"^[a-z]{2,3}$")
-MAP_FILL = "run Scripts/mappack-fill.sh on a Mac"
+BUILD = re.compile(r"^\d{8}$")
+# GitHub release assets must be under 2 GiB.
+MAX_MAP_BYTES = 1_950_000_000
+MAP_FILL = "run Scripts/update-maps.sh"
 
 
 def check_map_structure(item: dict, script_names: set[str]) -> list[str]:
-    """Offline: a map pack is pinned (size and index hash), has a sane extract and says where it is."""
+    """Offline: a hosted map pack is pinned (size and sha256), small enough for a release asset,
+    has the recipe it was cut to and says where it is."""
     ident = item.get("id")
     pack = item.get("map") or {}
     errors: list[str] = []
-    if not pack.get("url"):
-        errors.append(f"{ident}: map pack needs map.url")
-    if not isinstance(item.get("bytes"), int) or item["bytes"] <= 0:
+    if not (pack.get("url") or "").startswith("https://"):
+        errors.append(f"{ident}: map pack needs an https map.url")
+    if pack.get("extract"):
+        errors.append(f"{ident}: map packs are hosted whole files now; move extract to map.recipe")
+    size = item.get("bytes")
+    if not isinstance(size, int) or size <= 0:
         errors.append(f"{ident}: map pack needs bytes ({MAP_FILL})")
-    if not SHA256.match(pack.get("indexSha256") or "") and not SHA256.match(pack.get("sha256") or ""):
-        errors.append(f"{ident}: map pack needs indexSha256 ({MAP_FILL})")
+    elif size > MAX_MAP_BYTES:
+        errors.append(f"{ident}: {size} bytes is over the {MAX_MAP_BYTES} limit for release assets")
+    if not SHA256.match(pack.get("sha256") or ""):
+        errors.append(f"{ident}: map pack needs sha256 ({MAP_FILL})")
+    if not BUILD.match(pack.get("sourceBuild") or ""):
+        errors.append(f"{ident}: map pack needs sourceBuild YYYYMMDD ({MAP_FILL})")
     if not item.get("description"):
         errors.append(f"{ident}: map pack needs a description of its detail")
-    extract = pack.get("extract")
-    if extract:
-        bbox = extract.get("bbox") or []
+    recipe = pack.get("recipe")
+    if not recipe:
+        errors.append(f"{ident}: map pack needs map.recipe (bbox, maxzoom)")
+    else:
+        bbox = recipe.get("bbox") or []
         if len(bbox) != 4 or not all(isinstance(v, (int, float)) for v in bbox):
-            errors.append(f"{ident}: bad extract.bbox {bbox}")
+            errors.append(f"{ident}: bad recipe.bbox {bbox}")
         else:
             w, s, e, n = bbox
             if not (-180 <= w < e <= 180):
-                errors.append(f"{ident}: extract.bbox needs -180 <= west < east <= 180 (split packs at 180°): {bbox}")
+                errors.append(f"{ident}: recipe.bbox needs -180 <= west < east <= 180 (split packs at 180°): {bbox}")
             if not (-MAX_LAT <= s < n <= MAX_LAT):
-                errors.append(f"{ident}: extract.bbox needs -{MAX_LAT} <= south < north <= {MAX_LAT}: {bbox}")
-        zoom = extract.get("maxzoom")
+                errors.append(f"{ident}: recipe.bbox needs -{MAX_LAT} <= south < north <= {MAX_LAT}: {bbox}")
+        zoom = recipe.get("maxzoom")
         if not isinstance(zoom, int) or not 0 <= zoom <= 15:
-            errors.append(f"{ident}: extract.maxzoom must be 0–15")
+            errors.append(f"{ident}: recipe.maxzoom must be 0–15")
     region = pack.get("region")
     if region is None:
         if not pack.get("overview"):
@@ -263,8 +278,10 @@ def check_maps_together(maps: list[dict]) -> list[str]:
     errors: list[str] = []
     zones: dict[str, str] = {}
     primaries: dict[str, str] = {}
+    urls: dict[str, str] = {}
     for item in maps:
-        region = (item.get("map") or {}).get("region") or {}
+        pack = item.get("map") or {}
+        region = pack.get("region") or {}
         for tz in region.get("timeZones") or []:
             if tz in zones:
                 errors.append(f"time zone {tz} suggests both {zones[tz]} and {item['id']}")
@@ -274,41 +291,57 @@ def check_maps_together(maps: list[dict]) -> list[str]:
                 if c in primaries:
                     errors.append(f"{c} has two main packs: {primaries[c]} and {item['id']}")
                 primaries[c] = item["id"]
+        if pack.get("url") in urls:
+            errors.append(f"{item['id']} and {urls[pack['url']]} share {pack['url']}")
+        urls[pack.get("url")] = item["id"]
     return errors
 
 
-_sources_checked: dict[tuple[str, str], list[str]] = {}
+class _HeadRedirects(urllib.request.HTTPRedirectHandler):
+    """urllib turns a redirected HEAD into a GET; GitHub assets redirect, and a GET would start a 2 GB body."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            new.method = req.get_method()
+        return new
 
 
-def check_map(item: dict) -> list[str]:
-    """Online: the pinned source build is still there, unchanged (checked once per build). Run
-    Scripts/mappack.sh plan … (or Scripts/mappack-fill.sh) to re-derive bytes and indexSha256."""
-    pack = item.get("map") or {}
-    ident = item.get("id")
-    key = (pack.get("url") or "", pack.get("etag") or "")
-    if key in _sources_checked:
-        return [f"{ident}: {e}" for e in _sources_checked[key]]
-    errors: list[str] = []
-    headers = {"User-Agent": "AlmanacCatalogCheck/0.1", "Range": "bytes=0-126"}
-    if pack.get("etag"):
-        headers["If-Match"] = pack["etag"]
-    try:
-        req = urllib.request.Request(pack["url"], headers=headers)
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            head = resp.read()
-            total = (resp.headers.get("Content-Range") or "").split("/")[-1]
-        if not head.startswith(b"PMTiles"):
-            errors.append("source is not PMTiles")
-        if pack.get("sourceBytes") and total and int(total) != int(pack["sourceBytes"]):
-            errors.append(f"source size {total} != catalog {pack['sourceBytes']}")
-        else:
-            print(f"  ok: {pack['url']} ({total} bytes)")
-    except urllib.error.HTTPError as e:
-        errors.append(f"source {'changed (ETag)' if e.code == 412 else e}")
-    except Exception as e:
-        errors.append(f"source failed: {e}")
-    _sources_checked[key] = errors
-    return [f"{ident}: {e}" for e in errors]
+def head_size(url: str) -> int:
+    opener = urllib.request.build_opener(_HeadRedirects)
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "AlmanacCatalogCheck/0.1"})
+    for attempt in range(3):
+        try:
+            with opener.open(req, timeout=60) as resp:
+                return int(resp.headers.get("Content-Length") or -1)
+        except urllib.error.HTTPError:
+            raise
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(2)
+    return -1
+
+
+def check_map_urls(maps: list[dict]) -> list[str]:
+    """Online: every hosted pack is there, at the catalog's size (HEAD, following redirects)."""
+    pinned = [m for m in maps if isinstance(m.get("bytes"), int) and (m.get("map") or {}).get("url")]
+
+    def check(item: dict) -> str | None:
+        url = item["map"]["url"]
+        try:
+            size = head_size(url)
+        except Exception as e:
+            return f"{item['id']}: {url}: {e}"
+        if size != item["bytes"]:
+            return f"{item['id']}: {url} is {size} bytes, catalog says {item['bytes']}"
+        return None
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        errors = [e for e in pool.map(check, pinned) if e]
+    if pinned and not errors:
+        print(f"  ok: {len(pinned)} map packs hosted at their catalog sizes")
+    return errors
 
 
 def check_map_assets_structure(assets: dict) -> list[str]:
@@ -369,8 +402,6 @@ def main() -> int:
     for lib in data["library"]:
         if lib.get("source") == "pmtiles":
             errors.extend(check_map_structure(lib, script_names))
-            if not offline:
-                errors.extend(check_map(lib))
         elif lib.get("source") == "kiwix":
             print(f"- library {lib.get('id')}")
             errors.extend(check_library_structure(lib))
@@ -378,6 +409,8 @@ def main() -> int:
                 errors.extend(check_library(lib))
     print(f"- {len(maps)} map packs")
     errors.extend(check_maps_together(maps))
+    if not offline:
+        errors.extend(check_map_urls(maps))
     if assets:
         print("- map assets")
         errors.extend(check_map_assets_structure(assets))
@@ -396,7 +429,7 @@ def main() -> int:
                 print(" ", e)
         if missing:
             packs = sorted({e.split(":")[0] for e in missing})
-            print(f"  {len(packs)} map packs are missing bytes or indexSha256 ({MAP_FILL}), e.g. {packs[0]}")
+            print(f"  {len(packs)} map packs aren't built and hosted yet ({MAP_FILL}), e.g. {packs[0]}")
         return 1
     print("\nOK")
     return 0

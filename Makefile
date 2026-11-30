@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: bootstrap gen build run test test-e2e lint format catalog-check mappack-fill release clean help
+.PHONY: bootstrap gen build run test test-e2e lint format catalog-check update-maps release clean help
 
 APP_NAME := Almanac
 BUNDLE_ID := io.github.maxmusing.almanac
@@ -20,7 +20,7 @@ help:
 	@echo "  lint           swift-format lint (strict) + design and accessibility rules"
 	@echo "  format         swift-format in place"
 	@echo "  catalog-check  validate catalog.json"
-	@echo "  mappack-fill   pin new map packs' bytes and indexSha256 in catalog.json"
+	@echo "  update-maps    build map packs, host them on the maps release, pin them in catalog.json"
 	@echo "  release        dist/Almanac.dmg, ad-hoc signed (VERSION=0.1.0 optional;"
 	@echo "                 see docs/RELEASING.md)"
 
@@ -101,8 +101,8 @@ format:
 catalog-check:
 	@python3 Scripts/catalog_check.py catalog/catalog.json
 
-mappack-fill:
-	@bash Scripts/mappack-fill.sh
+update-maps:
+	@bash Scripts/update-maps.sh $(ARGS)
 
 release:
 	@VERSION="$(VERSION)" BUILD="$(BUILD)" bash Scripts/release.sh
