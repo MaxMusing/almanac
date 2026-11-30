@@ -50,6 +50,8 @@ BUILD="${BUILD:-$(git rev-list --count HEAD)}"
 [[ "$BUILD" =~ ^[0-9]+$ ]] || die "BUILD '$BUILD' should be a whole number"
 RELEASE_TAG="${RELEASE_TAG:-v$VERSION}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+# A key piped through `gh variable set` may carry a trailing newline; Sparkle needs bare base64.
+SPARKLE_PUBLIC_ED_KEY="$(printf '%s' "${SPARKLE_PUBLIC_ED_KEY:-}" | tr -d '[:space:]')"
 
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
   developer_id=false

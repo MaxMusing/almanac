@@ -5,7 +5,9 @@ The DMG always has the same download link:
 
 **https://github.com/MaxMusing/almanac/releases/latest/download/Almanac.dmg**
 
-(`/latest` skips prereleases. Each release also gets `Almanac.dmg.sha256`, plus `appcast.xml`
+(`/latest` skips prereleases. Other releases in this repo, such as map packs (`maps-*` tags), must be
+created with `gh release create … --latest=false` so they never become "latest" and break this link;
+app releases pass `--latest` explicitly. Each release also gets `Almanac.dmg.sha256`, plus `appcast.xml`
 when Sparkle signing is set up.)
 
 ## Cut a release

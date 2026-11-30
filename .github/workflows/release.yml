@@ -195,7 +195,13 @@ jobs:
           fi
 
           args=(--title "Almanac $VERSION" --generate-notes --verify-tag)
-          [[ "$TAG" == *-* ]] && args+=(--prerelease)
+          # Pin "latest" explicitly: /releases/latest/download/Almanac.dmg must always point at the
+          # newest app release, never at a prerelease or a non-app release (e.g. maps-* packs).
+          if [[ "$TAG" == *-* ]]; then
+            args+=(--prerelease --latest=false)
+          else
+            args+=(--latest)
+          fi
           if [ "$NOTARIZED" != true ]; then
             cat >"$RUNNER_TEMP/notes.md" <<'EOF'
           > [!WARNING]
