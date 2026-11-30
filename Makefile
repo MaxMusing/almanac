@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: bootstrap gen build run test test-e2e lint catalog-check release clean bench eval help
+.PHONY: bootstrap gen build run test test-e2e lint format catalog-check release clean bench eval help
 
 APP_NAME := Almanac
 BUNDLE_ID := io.github.maxmusing.almanac
@@ -17,7 +17,8 @@ help:
 	@echo "  run            build and launch"
 	@echo "  test           unit tests"
 	@echo "  test-e2e       e2e with fixtures (optional)"
-	@echo "  lint           swift-format lint"
+	@echo "  lint           swift-format lint (strict) + design rules"
+	@echo "  format         swift-format in place"
 	@echo "  catalog-check  validate catalog.json"
 	@echo "  release        unsigned local .app (signing stub)"
 	@echo "  bench / eval   stubs for quality targets"
@@ -29,26 +30,15 @@ bootstrap:
 	@xcrun metal --version
 	@echo "==> Homebrew deps"
 	@command -v brew >/dev/null || (echo "Homebrew required" && exit 1)
-	@brew bundle --no-lock || true
-	@command -v xcodegen >/dev/null || brew install xcodegen
-	@command -v swift-format >/dev/null || brew install swift-format
+	@brew bundle
 	@echo "==> CoreKiwix"
-	@mkdir -p Vendor Support
-	@if [ ! -d Vendor/CoreKiwix.xcframework ]; then \
-		curl -L -o /tmp/libkiwix_xcframework.tar.gz \
-		  https://download.kiwix.org/release/libkiwix/libkiwix_xcframework-14.2.1-2.tar.gz; \
-		tar -xzf /tmp/libkiwix_xcframework.tar.gz -C /tmp; \
-		SRC=$$(find /tmp/libkiwix_xcframework-14.2.1-2 -name 'CoreKiwix.xcframework' -type d | head -1); \
-		cp -R "$$SRC" Vendor/; \
-	fi
-	@for d in Vendor/CoreKiwix.xcframework/*/Headers; do \
-		cp Support/CoreKiwix.modulemap "$$d/module.modulemap"; \
-	done
+	@bash Scripts/fetch-corekiwix.sh
 	@mkdir -p fixtures
 	@if [ ! -f fixtures/wikipedia_en_ray-charles_mini.zim ]; then \
 		echo "==> Downloading tiny ZIM fixture…"; \
-		curl -L --retry 3 -o fixtures/wikipedia_en_ray-charles_mini.zim \
-		  https://download.kiwix.org/zim/wikipedia/wikipedia_en_ray-charles_mini_2026-10.zim; \
+		curl -fL --retry 3 -o fixtures/wikipedia_en_ray-charles_mini.zim.part \
+		  https://download.kiwix.org/zim/wikipedia/wikipedia_en_ray-charles_mini_2026-10.zim && \
+		mv fixtures/wikipedia_en_ray-charles_mini.zim.part fixtures/wikipedia_en_ray-charles_mini.zim; \
 	fi
 	@$(MAKE) gen
 	@echo "Bootstrap complete."
@@ -98,9 +88,11 @@ test-e2e:
 
 lint:
 	@echo "==> swift-format lint"
-	@swift-format lint --recursive Almanac AlmanacTests Scripts 2>/dev/null || \
-		find Almanac AlmanacTests -name '*.swift' -print0 | xargs -0 swift-format lint
+	@xcrun swift-format lint --strict --parallel --recursive Almanac AlmanacTests Scripts
 	@bash Scripts/check-design.sh
+
+format:
+	@xcrun swift-format format --in-place --parallel --recursive Almanac AlmanacTests Scripts
 
 catalog-check:
 	@python3 Scripts/catalog_check.py catalog/catalog.json

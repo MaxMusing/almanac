@@ -2,33 +2,55 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-14
+    # macOS 14 images were retired on 2026-11-02 ("The configuration 'macos-14-…' is not
+    # supported"). The xcode-27 image is macOS 27 with the same Xcode 27.2 used locally.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Install tools
+
+      - name: Toolchain
         run: |
-          brew install xcodegen swift-format || true
+          xcodebuild -version
+          xcrun swift-format --version
+
+      - name: Cache CoreKiwix and test fixture
+        uses: actions/cache@v4
+        with:
+          path: |
+            Vendor/CoreKiwix.xcframework
+            fixtures/*.zim
+          key: kiwix-${{ hashFiles('Scripts/fetch-corekiwix.sh', 'Makefile') }}
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-xcode27.2-${{ hashFiles('project.yml') }}
+          restore-keys: spm-xcode27.2-
+
+      - name: Bootstrap
+        run: make bootstrap
+
+      - name: Lint
+        run: make lint
+
       - name: Catalog check
         run: make catalog-check
-      - name: Bootstrap CoreKiwix (no large fixtures)
-        run: |
-          mkdir -p Vendor Support fixtures
-          curl -L -o /tmp/libkiwix_xcframework.tar.gz \
-            https://download.kiwix.org/release/libkiwix/libkiwix_xcframework-14.2.1-2.tar.gz
-          tar -xzf /tmp/libkiwix_xcframework.tar.gz -C /tmp
-          SRC=$(find /tmp/libkiwix_xcframework-14.2.1-2 -name 'CoreKiwix.xcframework' -type d | head -1)
-          cp -R "$SRC" Vendor/
-          for d in Vendor/CoreKiwix.xcframework/*/Headers; do
-            cp Support/CoreKiwix.modulemap "$d/module.modulemap"
-          done
-          # tiny empty placeholder so gen/build don't need ZIM
-          : > fixtures/.gitkeep
-      - name: Generate + build
+
+      - name: Build
         run: make build
-      - name: Lint
-        run: make lint || true
+
+      - name: Unit tests
+        run: make test
