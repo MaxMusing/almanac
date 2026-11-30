@@ -67,6 +67,19 @@ final class AgentTests: XCTestCase {
         XCTAssertEqual(mixed.text, "The 2022 prize went to Bob Dylan. It was for new poetic expressions.")
     }
 
+    func testSourcesCitedTogetherShareTheSentencesFigures() {
+        var l = SourceLedger()
+        _ = l.add(archiveID: "w", path: "George_III", title: "George III", passage: "George III became king on 25 October 1760.")
+        _ = l.add(
+            archiveID: "w", path: "Declaration", title: "Declaration of Independence",
+            passage: "The Declaration of Independence was adopted on July 4, 1776.")
+        let r = CitationResolver.resolve(
+            "George III became king in October 1760, and the Declaration of Independence was adopted on July 4, 1776 [1][2].",
+            ledger: l, check: SupportCheck(sources: l.sources, useEmbedding: false))
+        XCTAssertTrue(r.checks.allSatisfy { $0.verdict.missingNumbers.isEmpty }, "\(r.dropped)")
+        XCTAssertFalse(r.citations.isEmpty)
+    }
+
     func testClaimStartsAfterAnEarlierMarkerAndComma() {
         let line = "It was ratified in December 1865 [1], and the act was signed in 1965 [2]."
         let m = CitationResolver.markers(in: line)[1]

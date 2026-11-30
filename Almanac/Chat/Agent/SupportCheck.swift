@@ -34,7 +34,9 @@ struct SupportCheck {
         embedding = useEmbedding ? NLEmbedding.sentenceEmbedding(for: .english) : nil
     }
 
-    func verdict(claim: String, source: Source) -> Verdict {
+    /// `alongside` are the other sources cited with this one for the same sentence ("[3][4]");
+    /// together they only need to cover its figures.
+    func verdict(claim: String, source: Source, alongside: [Source] = []) -> Verdict {
         let claimTerms = Set(TextMatch.terms(claim))
         let sentences = source.passages.flatMap(TextMatch.sentences)
         guard !sentences.isEmpty else { return Verdict(overlap: 0, evidence: "", supported: false) }
@@ -44,9 +46,10 @@ struct SupportCheck {
         let ranked = sentences.indices.sorted { scores[$0] > scores[$1] }
         let evidence = sentences[ranked[0]]
 
-        // A year or figure the source doesn't have ("won in 2022" against an article saying
+        // A year or figure the sources don't have ("won in 2022" against an article saying
         // 2016) fails however many other words match. Short numbers are often spelled out.
-        let missing = claimTerms.filter { $0.count >= 3 && $0.allSatisfy(\.isNumber) && !sourceTerms.contains($0) }
+        let groupTerms = alongside.reduce(sourceTerms) { $0.union(TextMatch.terms($1.text)) }
+        let missing = claimTerms.filter { $0.count >= 3 && $0.allSatisfy(\.isNumber) && !groupTerms.contains($0) }
         if !missing.isEmpty {
             return Verdict(overlap: whole, evidence: evidence, supported: false, missingNumbers: missing.sorted())
         }

@@ -34,8 +34,13 @@ enum CitationResolver {
         for line in lines {
             if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") { inCode.toggle() }
             let found = inCode ? [] : markers(in: line)
+            // Markers written together, like "[3][4]", share one sentence.
+            var group: [Int] = []
+            for (i, m) in found.enumerated() {
+                group.append(i > 0 && found[i - 1].range.upperBound == m.range.lowerBound ? group[i - 1] : i)
+            }
             var flags: [Bool] = []
-            for m in found {
+            for (i, m) in found.enumerated() {
                 guard let source = ledger.source(id: m.id) else {
                     dropped.append("[\(m.id)] unknown id")
                     flags.append(false)
@@ -43,7 +48,9 @@ enum CitationResolver {
                 }
                 if let check {
                     let claim = claim(for: m, in: line)
-                    let verdict = check.verdict(claim: claim, source: source)
+                    let alongside = found.indices.filter { $0 != i && group[$0] == group[i] }
+                        .compactMap { ledger.source(id: found[$0].id) }
+                    let verdict = check.verdict(claim: claim, source: source, alongside: alongside)
                     checks.append(Check(id: m.id, title: source.title, claim: claim, verdict: verdict))
                     guard verdict.supported else {
                         dropped.append(

@@ -20,7 +20,7 @@ enum UITour {
     /// True when a screenshot or motion tour drives the app (no engine warm-up, throwaway data).
     static var isActive: Bool {
         outputDirectory != nil || MotionTour.directory != nil || AgentEval.directory != nil
-            || AgentEval.pairsFile != nil
+            || AgentEval.pairsFile != nil || AgentEval.resultsFile != nil
     }
 
     static func path(after flag: String) -> URL? {
@@ -55,9 +55,10 @@ enum UITour {
     private static var started = false
 
     static func startIfRequested(app: AppState) {
-        if let pairs = AgentEval.pairsFile, !started {
+        if !started, AgentEval.pairsFile != nil || AgentEval.resultsFile != nil {
             started = true
-            AgentEval.scorePairs(pairs)
+            if let pairs = AgentEval.pairsFile { AgentEval.scorePairs(pairs) }
+            if let results = AgentEval.resultsFile { AgentEval.resolveResults(results) }
             NSApp.terminate(nil)
             return
         }

@@ -66,6 +66,43 @@ enum AgentEval {
         var grid: [String: Bool]?
     }
 
+    /// `--resolve <results.json>`: resolves each saved raw answer again against a ledger rebuilt
+    /// from its tool results, so a resolver change can be measured on the same model output.
+    /// Writes `<results>.resolved.json`.
+    static var resultsFile: URL? { UITour.path(after: "--resolve") }
+
+    struct Resolved: Codable {
+        var id: String
+        var answer: String
+        var chips: [String]
+        var dropped: [String]
+    }
+
+    static func resolveResults(_ url: URL) {
+        guard let data = try? Data(contentsOf: url), let results = try? JSONDecoder().decode([Result].self, from: data)
+        else { return }
+        let block = try! NSRegularExpression(pattern: #"(?m)^\[(\d+)\] (.+?)(?: \([^)\n]*\))?\n([\s\S]*?)(?=\n\n\[\d+\] |\n\nCite these|\z)"#)
+        let out = results.map { r -> Resolved in
+            var ledger = SourceLedger()
+            for step in r.steps {
+                let result = step.result.replacingOccurrences(
+                    of: #"(?m)^\[\d+\] .*: the same passage as above\.\n*"#, with: "", options: .regularExpression)
+                let text = result as NSString
+                for m in block.matches(in: result, range: NSRange(location: 0, length: text.length)) {
+                    let title = text.substring(with: m.range(at: 2))
+                    ledger.add(archiveID: "eval", path: title, title: title, passage: text.substring(with: m.range(at: 3)))
+                }
+            }
+            let resolution = CitationResolver.resolve(
+                r.rawAnswer, ledger: ledger, check: SupportCheck(sources: ledger.sources))
+            return Resolved(
+                id: r.id, answer: resolution.text, chips: resolution.citations.map(\.title), dropped: resolution.dropped)
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted]
+        try? encoder.encode(out).write(to: url.deletingPathExtension().appendingPathExtension("resolved.json"))
+    }
+
     static func scorePairs(_ url: URL) {
         guard let data = try? Data(contentsOf: url), var pairs = try? JSONDecoder().decode([Pair].self, from: data)
         else { return }
