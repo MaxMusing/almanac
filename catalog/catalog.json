@@ -1076,13 +1076,13 @@
       "name": "World map",
       "required": false,
       "source": "pmtiles",
-      "bytes": 551204561,
+      "bytes": null,
       "description": "Countries, cities and main roads",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-world.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -180,
             -85.0511,
@@ -1091,32 +1091,30 @@
           ],
           "maxzoom": 8
         },
-        "indexSha256": "6130b065fc2c92dd21dcd9d00ee0e281ffe6b076b38fd979e913753957f7cdf1",
         "overview": true
       }
     },
     {
       "id": "map-ontario",
-      "name": "Ontario",
+      "name": "Southern Ontario",
       "required": false,
       "source": "pmtiles",
-      "bytes": 2124561020,
+      "bytes": null,
       "description": "Streets and places",
       "onboarding": false,
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ontario.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
-            -95.16,
+            -84.8,
             41.66,
             -74.32,
-            56.86
+            46.6
           ],
           "maxzoom": 14
         },
-        "indexSha256": "6f9d6701c8b1e69e7ab34e6c5a3e58c0c1ec31fded8b9ca73449f4cf885a54cf",
         "region": {
           "continent": "North America",
           "countries": [
@@ -1124,14 +1122,45 @@
           ],
           "subdivision": "CA-ON",
           "timeZones": [
-            "America/Toronto",
+            "America/Toronto"
+          ],
+          "primary": true
+        }
+      }
+    },
+    {
+      "id": "map-ca-on-north",
+      "name": "Northern Ontario",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-on-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            -95.16,
+            46.0,
+            -78.8,
+            56.86
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "North America",
+          "countries": [
+            "CA"
+          ],
+          "subdivision": "CA-ON",
+          "timeZones": [
             "America/Nipigon",
             "America/Thunder_Bay",
             "America/Rainy_River",
             "America/Atikokan",
             "America/Coral_Harbour"
-          ],
-          "primary": true
+          ]
         }
       }
     },
@@ -1140,14 +1169,14 @@
       "name": "Greater Toronto",
       "required": false,
       "source": "pmtiles",
-      "bytes": 108269841,
+      "bytes": null,
       "description": "Streets and places, in fine detail",
       "onboarding": false,
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-toronto.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -80.0,
             43.3,
@@ -1156,8 +1185,6 @@
           ],
           "maxzoom": 15
         },
-        "sha256": "049e52e73d6237135b3ef7301638368d24fc489e09d4decf6ece1ede1651b002",
-        "indexSha256": "48311bf1018301cdcac54e83653c919919e4db35343791dfc636218c9bed8086",
         "region": {
           "continent": "North America",
           "countries": [
@@ -1175,10 +1202,10 @@
       "bytes": null,
       "description": "Main roads and cities",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-africa.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -26,
             -35,
@@ -1187,7 +1214,6 @@
           ],
           "maxzoom": 10
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": []
@@ -1206,10 +1232,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-dz.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -8.79,
             18.88,
@@ -1218,7 +1244,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1241,10 +1266,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ao.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             11.64,
             -18.12,
@@ -1253,7 +1278,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1273,10 +1297,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bj.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -0.2,
             5.98,
@@ -1285,7 +1309,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1307,10 +1330,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bf.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -5.63,
             9.32,
@@ -1319,7 +1342,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1339,10 +1361,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cm.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             8.43,
             1.57,
@@ -1351,7 +1373,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1371,10 +1392,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-td.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             13.34,
             7.37,
@@ -1383,7 +1404,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1406,10 +1426,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ci.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -8.71,
             4.25,
@@ -1418,7 +1438,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1438,10 +1457,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cd.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             12.11,
             -13.56,
@@ -1450,7 +1469,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1471,10 +1489,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-eg.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             24.6,
             21.89,
@@ -1483,7 +1501,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1506,10 +1523,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-et.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             32.89,
             3.35,
@@ -1518,7 +1535,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1541,10 +1557,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-gh.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -3.35,
             4.66,
@@ -1553,7 +1569,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1573,10 +1588,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-gn.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -15.16,
             7.11,
@@ -1585,7 +1600,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1605,10 +1619,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ke.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             33.79,
             -4.8,
@@ -1617,7 +1631,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1637,10 +1650,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ly.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             9.21,
             19.39,
@@ -1649,7 +1662,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1672,10 +1684,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mg.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             43.15,
             -25.68,
@@ -1684,7 +1696,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1704,10 +1715,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mw.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             32.57,
             -17.24,
@@ -1716,7 +1727,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1736,10 +1746,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ml.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -12.39,
             10.04,
@@ -1748,7 +1758,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1769,10 +1778,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ma.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -17.11,
             21.32,
@@ -1781,7 +1790,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1804,10 +1812,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mz.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             30.12,
             -26.97,
@@ -1816,7 +1824,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1836,10 +1843,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ne.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             0.06,
             11.59,
@@ -1848,7 +1855,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1868,10 +1874,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ng.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             2.58,
             4.17,
@@ -1880,7 +1886,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1900,10 +1905,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-rw.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             28.8,
             -4.51,
@@ -1912,7 +1917,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1934,10 +1938,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sn.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -17.64,
             12.22,
@@ -1946,7 +1950,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -1968,10 +1971,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-so.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             40.86,
             -1.8,
@@ -1980,7 +1983,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2000,10 +2002,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-za.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             16.34,
             -34.89,
@@ -2012,7 +2014,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2036,10 +2037,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ss.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             24.04,
             3.39,
@@ -2048,7 +2049,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2068,10 +2068,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sd.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             21.72,
             8.56,
@@ -2080,7 +2080,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2103,10 +2102,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tz.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             29.22,
             -11.82,
@@ -2115,7 +2114,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2135,10 +2133,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tn.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             7.39,
             30.12,
@@ -2147,7 +2145,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2170,10 +2167,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ug.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             29.46,
             -1.57,
@@ -2182,7 +2179,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2202,10 +2198,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-zm.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             21.87,
             -18.15,
@@ -2214,7 +2210,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2234,10 +2229,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-zw.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             25.12,
             -22.51,
@@ -2246,7 +2241,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Africa",
           "countries": [
@@ -2266,10 +2260,10 @@
       "bytes": null,
       "description": "Main roads and cities",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-asia.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             25,
             -11,
@@ -2278,7 +2272,6 @@
           ],
           "maxzoom": 10
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": []
@@ -2301,10 +2294,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-af.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             60.38,
             29.29,
@@ -2313,7 +2306,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2336,10 +2328,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-am.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             43.33,
             38.76,
@@ -2348,7 +2340,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2371,10 +2362,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-az.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             44.66,
             38.29,
@@ -2383,7 +2374,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2403,10 +2393,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bd.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             87.92,
             20.69,
@@ -2415,7 +2405,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2436,10 +2425,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             97.09,
             34.48,
@@ -2448,7 +2437,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2466,10 +2454,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kh.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             102.21,
             10.31,
@@ -2478,7 +2466,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2498,10 +2485,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-central.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             73.92,
             17.67,
@@ -2510,7 +2497,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2530,10 +2516,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             69.36,
             22.93,
@@ -2542,7 +2528,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2567,10 +2552,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ge.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             39.87,
             40.97,
@@ -2579,7 +2564,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2602,10 +2586,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             104.38,
             18.06,
@@ -2614,7 +2598,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2631,10 +2614,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-hk.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             113.42,
             22.14,
@@ -2643,7 +2626,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2666,10 +2648,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-id.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             94.91,
             -11.03,
@@ -2678,7 +2660,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2703,10 +2684,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ir.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             43.92,
             25.0,
@@ -2715,7 +2696,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2738,10 +2718,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-iq.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             38.67,
             28.96,
@@ -2750,7 +2730,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2773,10 +2752,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-il.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             34.14,
             29.42,
@@ -2785,7 +2764,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2813,10 +2791,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-jp.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             122.83,
             24.15,
@@ -2825,7 +2803,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2845,10 +2822,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-jo.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             34.85,
             29.09,
@@ -2857,7 +2834,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2880,10 +2856,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kz.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             46.5,
             40.5,
@@ -2892,7 +2868,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2918,10 +2893,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-east.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             81.29,
             17.68,
@@ -2930,7 +2905,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2950,10 +2924,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kw.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             46.48,
             28.48,
@@ -2962,7 +2936,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -2985,10 +2958,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kg.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             69.12,
             39.1,
@@ -2997,7 +2970,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3017,10 +2989,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-la.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             100.01,
             13.82,
@@ -3029,7 +3001,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3052,10 +3023,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lb.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             35.05,
             33.02,
@@ -3064,7 +3035,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3087,10 +3057,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-my.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             99.54,
             0.75,
@@ -3099,7 +3069,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3122,10 +3091,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mn.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             87.64,
             41.49,
@@ -3134,7 +3103,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3156,10 +3124,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-west.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             68.04,
             14.78,
@@ -3168,7 +3136,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3188,10 +3155,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mm.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             92.07,
             9.77,
@@ -3200,7 +3167,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3221,10 +3187,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-np.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             79.95,
             26.26,
@@ -3233,7 +3199,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3257,10 +3222,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kp.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             124.24,
             37.61,
@@ -3269,7 +3234,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3289,10 +3253,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-northeast.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             118.74,
             38.62,
@@ -3301,7 +3265,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3318,10 +3281,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-northeast.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             89.55,
             21.85,
@@ -3330,7 +3293,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3350,10 +3312,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-northwest.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             73.5,
             31.43,
@@ -3362,7 +3324,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3383,10 +3344,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-om.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             51.87,
             16.54,
@@ -3395,7 +3356,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3418,10 +3378,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pk.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             60.74,
             23.65,
@@ -3430,7 +3390,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3453,10 +3412,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ph.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             116.86,
             4.96,
@@ -3465,7 +3424,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3485,10 +3443,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-qa.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             50.4,
             24.51,
@@ -3497,7 +3455,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3522,10 +3479,10 @@
       "bytes": null,
       "description": "Most streets and towns",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-fareast.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             105.44,
             42.19,
@@ -3534,7 +3491,6 @@
           ],
           "maxzoom": 13
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3562,10 +3518,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sa.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             34.51,
             16.27,
@@ -3574,7 +3530,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3597,10 +3552,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-east.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             113.45,
             23.47,
@@ -3609,7 +3564,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3630,21 +3584,20 @@
       "required": false,
       "source": "pmtiles",
       "bytes": null,
-      "description": "Most streets and towns",
+      "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-siberia.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             70.28,
             48.97,
             122.24,
             81.39
           ],
-          "maxzoom": 13
+          "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3671,10 +3624,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sg.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             103.6,
             1.21,
@@ -3683,7 +3636,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3703,10 +3655,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             73.99,
             7.97,
@@ -3715,7 +3667,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3735,10 +3686,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kr.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             125.9,
             33.1,
@@ -3747,7 +3698,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3765,21 +3715,20 @@
       "required": false,
       "source": "pmtiles",
       "bytes": null,
-      "description": "Streets and places",
+      "description": "Most streets and towns",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-southwest.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             78.28,
             21.03,
             110.28,
             36.56
           ],
-          "maxzoom": 14
+          "maxzoom": 13
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3796,10 +3745,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lk.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             79.65,
             5.89,
@@ -3808,7 +3757,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3828,10 +3776,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sy.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             35.66,
             32.21,
@@ -3840,7 +3788,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3863,10 +3810,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tw.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             118.18,
             21.82,
@@ -3875,7 +3822,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3895,10 +3841,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tj.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             67.24,
             36.58,
@@ -3907,7 +3853,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3927,10 +3872,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-th.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             97.27,
             5.53,
@@ -3939,7 +3884,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3962,10 +3906,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tr.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             25.56,
             35.73,
@@ -3974,7 +3918,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -3995,10 +3938,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ae.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             51.46,
             22.52,
@@ -4007,7 +3950,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -4030,10 +3972,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-urals.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             57.03,
             51.89,
@@ -4042,7 +3984,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -4062,10 +4003,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-uz.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             55.87,
             37.07,
@@ -4074,7 +4015,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -4095,10 +4035,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-vn.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             102.02,
             8.48,
@@ -4107,7 +4047,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -4128,10 +4067,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ye.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             42.44,
             12.21,
@@ -4140,7 +4079,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Asia",
           "countries": [
@@ -4163,10 +4101,10 @@
       "bytes": null,
       "description": "Main roads and cities",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-europe.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -25,
             34,
@@ -4175,7 +4113,6 @@
           ],
           "maxzoom": 10
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": []
@@ -4190,10 +4127,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-al.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             19.23,
             39.6,
@@ -4202,7 +4139,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4222,10 +4158,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-at.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             9.42,
             46.29,
@@ -4234,7 +4170,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4254,10 +4189,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-by.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             23.07,
             51.16,
@@ -4266,7 +4201,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4286,10 +4220,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-be.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             2.42,
             49.41,
@@ -4298,7 +4232,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4318,10 +4251,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ba.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             15.63,
             42.45,
@@ -4330,7 +4263,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4350,10 +4282,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bg.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             22.24,
             41.14,
@@ -4362,7 +4294,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4382,10 +4313,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-es-canarias.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -18.27,
             27.54,
@@ -4394,7 +4325,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4415,10 +4345,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-hr.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             13.41,
             42.33,
@@ -4427,7 +4357,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4447,10 +4376,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cy.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             32.25,
             34.51,
@@ -4459,7 +4388,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4481,10 +4409,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cz.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             11.98,
             48.47,
@@ -4493,7 +4421,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4513,10 +4440,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-dk.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             8.02,
             54.52,
@@ -4525,7 +4452,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4545,10 +4471,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ee.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             21.75,
             57.42,
@@ -4557,7 +4483,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4577,10 +4502,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fi.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             20.52,
             59.71,
@@ -4589,7 +4514,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4602,33 +4526,91 @@
       }
     },
     {
-      "id": "map-de",
-      "name": "Germany",
+      "id": "map-de-north",
+      "name": "Northern Germany",
       "required": false,
       "source": "pmtiles",
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-de-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             5.75,
-            47.17,
+            52.3,
             15.12,
             55.16
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
             "DE"
           ],
           "timeZones": [
-            "Europe/Berlin",
+            "Europe/Berlin"
+          ],
+          "primary": true
+        }
+      }
+    },
+    {
+      "id": "map-de-central",
+      "name": "Central Germany",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-de-central.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            5.75,
+            49.9,
+            15.12,
+            52.5
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "DE"
+          ]
+        }
+      }
+    },
+    {
+      "id": "map-de-south",
+      "name": "Southern Germany",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-de-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            5.75,
+            47.17,
+            15.12,
+            50.1
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "DE"
+          ],
+          "timeZones": [
             "Europe/Busingen"
           ]
         }
@@ -4642,10 +4624,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-gr.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             19.54,
             34.83,
@@ -4654,7 +4636,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4674,10 +4655,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-hu.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             15.99,
             45.65,
@@ -4686,7 +4667,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4706,10 +4686,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-is.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -24.58,
             63.3,
@@ -4718,7 +4698,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4738,10 +4717,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ie.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -10.5,
             51.37,
@@ -4750,7 +4729,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4763,36 +4741,66 @@
       }
     },
     {
-      "id": "map-it",
-      "name": "Italy",
+      "id": "map-it-north",
+      "name": "Northern Italy",
       "required": false,
       "source": "pmtiles",
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-it-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             6.52,
-            36.58,
-            18.59,
+            43.5,
+            13.95,
             47.19
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
             "IT",
-            "SM",
-            "VA"
+            "SM"
           ],
           "timeZones": [
             "Europe/Rome",
-            "Europe/San_Marino",
+            "Europe/San_Marino"
+          ],
+          "primary": true
+        }
+      }
+    },
+    {
+      "id": "map-it-south",
+      "name": "Rome and Southern Italy",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-it-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            7.9,
+            36.58,
+            18.59,
+            43.9
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "IT",
+            "VA"
+          ],
+          "timeZones": [
             "Europe/Vatican"
           ]
         }
@@ -4806,10 +4814,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-kaliningrad.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             19.5,
             54.24,
@@ -4818,7 +4826,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4839,10 +4846,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-xk.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             19.97,
             41.8,
@@ -4851,7 +4858,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4868,10 +4874,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lv.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             20.91,
             55.56,
@@ -4880,7 +4886,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4900,10 +4905,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lt.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             20.79,
             53.79,
@@ -4912,7 +4917,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4932,10 +4936,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lu.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             5.67,
             49.39,
@@ -4944,7 +4948,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4964,10 +4967,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mt.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             14.13,
             35.77,
@@ -4976,7 +4979,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -4996,10 +4998,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-md.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             26.51,
             45.35,
@@ -5008,7 +5010,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5029,10 +5030,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-me.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             18.38,
             41.81,
@@ -5041,7 +5042,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5061,10 +5061,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-central.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             30.66,
             49.44,
@@ -5073,7 +5073,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5094,10 +5093,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-nl.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             3.25,
             50.65,
@@ -5106,7 +5105,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5126,10 +5124,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mk.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             20.39,
             40.79,
@@ -5138,7 +5136,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5151,26 +5148,25 @@
       }
     },
     {
-      "id": "map-no",
-      "name": "Norway",
+      "id": "map-no-south",
+      "name": "Oslo and Southern Norway",
       "required": false,
       "source": "pmtiles",
       "bytes": null,
-      "description": "Most streets and towns",
+      "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-no-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             4.69,
             57.92,
-            31.07,
-            71.25
+            14.5,
+            64.5
           ],
-          "maxzoom": 13
+          "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5179,6 +5175,35 @@
           "timeZones": [
             "Europe/Oslo",
             "Atlantic/Jan_Mayen"
+          ],
+          "primary": true
+        }
+      }
+    },
+    {
+      "id": "map-no-north",
+      "name": "Northern Norway",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-no-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            10.0,
+            64.3,
+            31.07,
+            71.25
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "NO"
           ]
         }
       }
@@ -5191,19 +5216,18 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fr-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -4.87,
-            46.5,
+            48.3,
             8.29,
             51.2
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5217,26 +5241,81 @@
       }
     },
     {
-      "id": "map-pl",
-      "name": "Poland",
+      "id": "map-fr-central",
+      "name": "Central France",
       "required": false,
       "source": "pmtiles",
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fr-central.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            -4.87,
+            45.6,
+            7.2,
+            48.5
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "FR"
+          ]
+        }
+      }
+    },
+    {
+      "id": "map-pl-north",
+      "name": "Northern Poland",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pl-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             14.02,
-            48.92,
+            51.9,
             24.21,
             54.94
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "PL"
+          ]
+        }
+      }
+    },
+    {
+      "id": "map-pl-south",
+      "name": "Warsaw and Southern Poland",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pl-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            14.02,
+            48.92,
+            24.21,
+            52.4
+          ],
+          "maxzoom": 14
+        },
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5244,7 +5323,8 @@
           ],
           "timeZones": [
             "Europe/Warsaw"
-          ]
+          ],
+          "primary": true
         }
       }
     },
@@ -5256,10 +5336,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pt.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -9.58,
             36.9,
@@ -5268,7 +5348,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5290,10 +5369,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ro.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             20.14,
             43.57,
@@ -5302,7 +5381,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5322,10 +5400,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-rs.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             18.73,
             42.14,
@@ -5334,7 +5412,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5354,10 +5431,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sk.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             16.76,
             47.66,
@@ -5366,7 +5443,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5386,10 +5462,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-si.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             13.27,
             45.32,
@@ -5398,7 +5474,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5418,19 +5493,18 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fr-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -1.9,
             41.28,
             9.66,
-            47.0
+            45.8
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5448,10 +5522,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             36.47,
             41.09,
@@ -5460,7 +5534,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5481,10 +5554,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-es.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -9.34,
             35.92,
@@ -5493,7 +5566,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5516,21 +5588,20 @@
       "required": false,
       "source": "pmtiles",
       "bytes": null,
-      "description": "Streets and places",
+      "description": "Main roads and towns",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-northwest.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             26.84,
             55.47,
             69.14,
             77.12
           ],
-          "maxzoom": 14
+          "maxzoom": 12
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5540,26 +5611,53 @@
       }
     },
     {
-      "id": "map-se",
-      "name": "Sweden",
+      "id": "map-ru-spb",
+      "name": "St Petersburg",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places, in fine detail",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-spb.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            27.6,
+            58.3,
+            35.8,
+            61.4
+          ],
+          "maxzoom": 15
+        },
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "RU"
+          ]
+        }
+      }
+    },
+    {
+      "id": "map-se-south",
+      "name": "Stockholm and Southern Sweden",
       "required": false,
       "source": "pmtiles",
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-se-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             11.04,
             55.24,
-            24.26,
-            69.14
+            20.0,
+            61.0
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5567,6 +5665,35 @@
           ],
           "timeZones": [
             "Europe/Stockholm"
+          ],
+          "primary": true
+        }
+      }
+    },
+    {
+      "id": "map-se-north",
+      "name": "Northern Sweden",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-se-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            11.5,
+            60.8,
+            24.26,
+            69.14
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "SE"
           ]
         }
       }
@@ -5579,10 +5706,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ch.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             5.87,
             45.73,
@@ -5591,7 +5718,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5606,26 +5732,25 @@
       }
     },
     {
-      "id": "map-ua",
-      "name": "Ukraine",
+      "id": "map-ua-west",
+      "name": "Kyiv and Western Ukraine",
       "required": false,
       "source": "pmtiles",
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ua-west.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             22.03,
             45.13,
-            40.23,
+            31.6,
             52.46
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5637,6 +5762,35 @@
             "Europe/Kiev",
             "Europe/Uzhgorod",
             "Europe/Zaporozhye"
+          ],
+          "primary": true
+        }
+      }
+    },
+    {
+      "id": "map-ua-east",
+      "name": "Eastern Ukraine",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ua-east.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            31.4,
+            45.13,
+            40.23,
+            52.46
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "Europe",
+          "countries": [
+            "UA"
           ]
         }
       }
@@ -5649,10 +5803,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-gb.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -8.25,
             49.06,
@@ -5661,7 +5815,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5688,10 +5841,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-volga.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             41.68,
             49.7,
@@ -5700,7 +5853,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "Europe",
           "countries": [
@@ -5723,10 +5875,10 @@
       "bytes": null,
       "description": "Main roads and cities",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-north-america.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -170,
             7,
@@ -5735,7 +5887,6 @@
           ],
           "maxzoom": 10
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": []
@@ -5750,10 +5901,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-al.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -88.59,
             30.12,
@@ -5762,7 +5913,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -5780,10 +5930,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ak.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -179.25,
             51.11,
@@ -5792,7 +5942,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -5820,10 +5969,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-ab.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -120.11,
             48.89,
@@ -5832,7 +5981,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -5853,10 +6001,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-az.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -114.93,
             31.22,
@@ -5865,7 +6013,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -5886,10 +6033,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ar.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -94.72,
             32.91,
@@ -5898,7 +6045,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -5916,10 +6062,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-bc.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -139.17,
             48.2,
@@ -5928,7 +6074,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -5952,10 +6097,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ca.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -124.51,
             32.43,
@@ -5964,7 +6109,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -5986,10 +6130,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-central-america.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -92.34,
             7.12,
@@ -5998,7 +6142,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6030,10 +6173,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-co.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -109.15,
             36.89,
@@ -6042,7 +6185,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6064,10 +6206,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ct.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -73.78,
             40.95,
@@ -6076,7 +6218,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6094,10 +6235,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cu.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -84.99,
             19.75,
@@ -6106,7 +6247,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6126,10 +6266,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-de.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -75.84,
             38.4,
@@ -6138,7 +6278,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6156,10 +6295,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-hispaniola.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -74.58,
             17.53,
@@ -6168,7 +6307,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6190,10 +6328,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-fl.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -87.73,
             24.44,
@@ -6202,7 +6340,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6220,10 +6357,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ga.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -85.71,
             30.26,
@@ -6232,7 +6369,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6250,10 +6386,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-hi.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -162.05,
             18.8,
@@ -6262,7 +6398,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6284,10 +6419,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-id.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -117.32,
             41.89,
@@ -6296,7 +6431,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6317,10 +6451,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-il.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -91.62,
             36.87,
@@ -6329,7 +6463,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6350,10 +6483,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-in.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -88.22,
             37.68,
@@ -6362,7 +6495,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6393,10 +6525,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ia.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -96.74,
             40.27,
@@ -6405,7 +6537,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6423,10 +6554,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-jm.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -78.39,
             17.66,
@@ -6435,7 +6566,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6455,10 +6585,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ks.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -102.16,
             36.89,
@@ -6467,7 +6597,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6485,10 +6614,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ky.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -89.68,
             36.39,
@@ -6497,7 +6626,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6520,10 +6648,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-la.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -94.15,
             28.82,
@@ -6532,7 +6660,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6550,10 +6677,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-me.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -71.19,
             42.98,
@@ -6562,7 +6689,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6580,10 +6706,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-mb.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -102.11,
             48.89,
@@ -6592,7 +6718,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6613,10 +6738,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-md.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -79.59,
             37.83,
@@ -6625,7 +6750,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6643,10 +6767,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ma.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -73.61,
             41.13,
@@ -6655,7 +6779,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6673,10 +6796,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mx.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -118.51,
             14.44,
@@ -6685,7 +6808,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6718,10 +6840,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-mi.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -90.52,
             41.59,
@@ -6730,7 +6852,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6752,10 +6873,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-mn.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -97.33,
             43.4,
@@ -6764,7 +6885,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6782,10 +6902,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ms.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -91.76,
             30.08,
@@ -6794,7 +6914,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6812,10 +6931,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-mo.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -95.88,
             35.88,
@@ -6824,7 +6943,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6842,10 +6960,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-mt.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -116.15,
             44.27,
@@ -6854,7 +6972,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6872,10 +6989,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ne.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -104.16,
             39.9,
@@ -6884,7 +7001,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6902,10 +7018,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nv.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -120.11,
             34.9,
@@ -6914,7 +7030,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6932,10 +7047,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-nb.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -69.17,
             44.5,
@@ -6944,7 +7059,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6965,10 +7079,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nh.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -72.61,
             42.65,
@@ -6977,7 +7091,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -6995,10 +7108,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nj.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -75.61,
             38.87,
@@ -7007,7 +7120,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7025,10 +7137,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nm.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -109.15,
             31.22,
@@ -7037,7 +7149,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7055,10 +7166,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ny.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -79.87,
             40.39,
@@ -7067,7 +7178,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7088,10 +7198,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-nl.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -67.91,
             46.51,
@@ -7100,7 +7210,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7122,10 +7231,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nc.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -84.43,
             33.74,
@@ -7134,7 +7243,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7152,10 +7260,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nd.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -104.15,
             45.84,
@@ -7164,7 +7272,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7187,10 +7294,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-nt.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -136.55,
             59.9,
@@ -7199,7 +7306,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7221,10 +7327,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-ns.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -66.43,
             43.32,
@@ -7233,7 +7339,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7253,21 +7358,20 @@
       "required": false,
       "source": "pmtiles",
       "bytes": null,
-      "description": "Most streets and towns",
+      "description": "Main roads and towns",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-nu.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -120.79,
             51.81,
             -60.98,
             83.22
           ],
-          "maxzoom": 13
+          "maxzoom": 12
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7292,10 +7396,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-oh.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -84.93,
             38.3,
@@ -7304,7 +7408,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7322,10 +7425,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ok.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -103.11,
             33.54,
@@ -7334,7 +7437,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7352,10 +7454,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-or.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -124.67,
             41.89,
@@ -7364,7 +7466,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7382,10 +7483,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-pa.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -80.63,
             39.62,
@@ -7394,7 +7495,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7412,10 +7512,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-pe.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -64.47,
             45.9,
@@ -7424,7 +7524,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7442,10 +7541,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pr.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -67.99,
             17.89,
@@ -7454,7 +7553,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7467,26 +7565,25 @@
       }
     },
     {
-      "id": "map-ca-qc",
-      "name": "Quebec",
+      "id": "map-ca-qc-south",
+      "name": "Southern Quebec",
       "required": false,
       "source": "pmtiles",
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-qc-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -79.87,
             44.89,
-            -57.0,
-            62.7
+            -60.0,
+            49.5
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7501,6 +7598,35 @@
       }
     },
     {
+      "id": "map-ca-qc-north",
+      "name": "Northern Quebec",
+      "required": false,
+      "source": "pmtiles",
+      "bytes": null,
+      "description": "Streets and places",
+      "map": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-qc-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
+          "bbox": [
+            -79.87,
+            49.3,
+            -57.0,
+            62.7
+          ],
+          "maxzoom": 14
+        },
+        "region": {
+          "continent": "North America",
+          "countries": [
+            "CA"
+          ],
+          "subdivision": "CA-QC"
+        }
+      }
+    },
+    {
       "id": "map-us-ri",
       "name": "Rhode Island",
       "required": false,
@@ -7508,10 +7634,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ri.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -71.93,
             41.09,
@@ -7520,7 +7646,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7538,10 +7663,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-sk.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -110.1,
             48.89,
@@ -7550,7 +7675,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7572,10 +7696,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-sc.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -83.46,
             31.93,
@@ -7584,7 +7708,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7602,10 +7725,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-sd.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -104.16,
             42.41,
@@ -7614,7 +7737,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7632,10 +7754,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-tn.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -90.42,
             34.88,
@@ -7644,7 +7766,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7662,10 +7783,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-tx.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -106.77,
             25.74,
@@ -7674,7 +7795,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7692,10 +7812,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ut.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -114.15,
             36.89,
@@ -7704,7 +7824,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7722,10 +7841,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-vt.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -73.49,
             42.67,
@@ -7734,7 +7853,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7752,10 +7870,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-va.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -83.77,
             36.43,
@@ -7764,7 +7882,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7782,10 +7899,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-wa.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -124.84,
             45.46,
@@ -7794,7 +7911,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7812,10 +7928,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-dc.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -77.17,
             38.75,
@@ -7824,7 +7940,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7842,10 +7957,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-wv.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -82.74,
             37.1,
@@ -7854,7 +7969,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7872,10 +7986,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-wi.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -93.01,
             42.39,
@@ -7884,7 +7998,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7902,10 +8015,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-wy.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -111.16,
             40.89,
@@ -7914,7 +8027,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7932,10 +8044,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-yt.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -141.11,
             59.9,
@@ -7944,7 +8056,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "North America",
           "countries": [
@@ -7966,10 +8077,10 @@
       "bytes": null,
       "description": "Main roads and cities",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-oceania.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             112,
             -48,
@@ -7978,7 +8089,6 @@
           ],
           "maxzoom": 10
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": []
@@ -7993,10 +8103,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fj.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             177.13,
             -19.21,
@@ -8005,7 +8115,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8025,10 +8134,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-nsw.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             140.9,
             -37.62,
@@ -8037,7 +8146,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8064,10 +8172,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-nz.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             166.37,
             -47.37,
@@ -8076,7 +8184,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8097,10 +8204,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-nt.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             128.9,
             -26.1,
@@ -8109,7 +8216,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8130,10 +8236,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pg.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             140.76,
             -11.74,
@@ -8142,7 +8248,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8163,10 +8268,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-qld.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             137.9,
             -29.28,
@@ -8175,7 +8280,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8197,10 +8301,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-sa.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             128.9,
             -38.18,
@@ -8209,7 +8313,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8230,10 +8333,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-tas.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             143.73,
             -43.75,
@@ -8242,7 +8345,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8264,10 +8366,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-vic.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             140.86,
             -39.25,
@@ -8276,7 +8378,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8297,10 +8398,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-wa.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             112.81,
             -35.24,
@@ -8309,7 +8410,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "Oceania",
           "countries": [
@@ -8331,10 +8431,10 @@
       "bytes": null,
       "description": "Main roads and cities",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-south-america.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -82,
             -56,
@@ -8343,7 +8443,6 @@
           ],
           "maxzoom": 10
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": []
@@ -8358,10 +8457,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ar.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -73.68,
             -55.14,
@@ -8370,7 +8469,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8404,10 +8502,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bo.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -69.75,
             -23.0,
@@ -8416,7 +8514,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8436,10 +8533,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-centralwest.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -61.72,
             -24.16,
@@ -8448,7 +8545,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8469,10 +8565,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cl.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -75.81,
             -56.0,
@@ -8481,7 +8577,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8504,10 +8599,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-co.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -79.13,
             -4.34,
@@ -8516,7 +8611,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8536,10 +8630,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ec.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -81.07,
             -5.1,
@@ -8548,7 +8642,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8569,10 +8662,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-north.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -74.12,
             -13.77,
@@ -8581,7 +8674,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8609,10 +8701,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-northeast.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -48.85,
             -18.43,
@@ -8621,7 +8713,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8645,10 +8736,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-py.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -62.76,
             -27.66,
@@ -8657,7 +8748,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8677,10 +8767,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pe.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -81.44,
             -18.45,
@@ -8689,7 +8779,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8709,10 +8798,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-south.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -57.72,
             -33.85,
@@ -8721,7 +8810,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8738,10 +8826,10 @@
       "bytes": null,
       "description": "Streets and places",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-southeast.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -53.27,
             -25.41,
@@ -8750,7 +8838,6 @@
           ],
           "maxzoom": 14
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8771,10 +8858,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-uy.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -58.54,
             -35.04,
@@ -8783,7 +8870,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [
@@ -8803,10 +8889,10 @@
       "bytes": null,
       "description": "Streets and places, in fine detail",
       "map": {
-        "url": "https://build.protomaps.com/20260811.pmtiles",
-        "sourceBytes": 137295889397,
-        "etag": "\"e4343a15fa4bf60f81112ba7784a3f73-512\"",
-        "extract": {
+        "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ve.pmtiles",
+        "sha256": null,
+        "sourceBuild": null,
+        "recipe": {
           "bbox": [
             -73.47,
             0.58,
@@ -8815,7 +8901,6 @@
           ],
           "maxzoom": 15
         },
-        "indexSha256": null,
         "region": {
           "continent": "South America",
           "countries": [

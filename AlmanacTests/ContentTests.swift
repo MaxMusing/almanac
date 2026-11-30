@@ -51,7 +51,7 @@ final class ContentTests: XCTestCase {
             "America/Los_Angeles": "map-us-ca",
             "America/New_York": "map-us-ny",
             "Europe/Paris": "map-fr-north",
-            "Europe/Berlin": "map-de",
+            "Europe/Berlin": "map-de-north",
             "Europe/London": "map-gb",
             "Asia/Tokyo": "map-jp",
             "Asia/Kolkata": "map-in-north",
@@ -66,7 +66,7 @@ final class ContentTests: XCTestCase {
     }
 
     func testRegionFallsBackToTheCountrysMainPack() {
-        XCTAssertEqual(ContentSuggestion.mapRegion(in: catalog, timeZone: "Etc/UTC", region: "DE")?.id, "map-de")
+        XCTAssertEqual(ContentSuggestion.mapRegion(in: catalog, timeZone: "Etc/UTC", region: "DE")?.id, "map-de-north")
         XCTAssertEqual(ContentSuggestion.mapRegion(in: catalog, timeZone: "Etc/UTC", region: "us")?.id, "map-us-ca")
         XCTAssertEqual(ContentSuggestion.mapRegion(in: catalog, timeZone: "Etc/UTC", region: "CA")?.id, "map-ontario")
         XCTAssertEqual(ContentSuggestion.mapRegion(in: catalog, timeZone: "Etc/UTC", region: "FR")?.id, "map-fr-north")
@@ -105,7 +105,7 @@ final class ContentTests: XCTestCase {
         for pack in packs {
             let map = try? XCTUnwrap(pack.map)
             XCTAssertTrue(map?.overview == true || map?.region != nil, pack.id)
-            if let bbox = map?.extract?.bbox {
+            if let bbox = map?.recipe?.bbox {
                 XCTAssertLessThan(bbox[0], bbox[2], pack.id)
                 XCTAssertLessThan(bbox[1], bbox[3], pack.id)
             }
@@ -120,13 +120,12 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(english.chooseOne?["images"]?.flavour, "maxi")
         XCTAssertEqual(english.testVariant?.kiwixName, "wikipedia_en_100")
 
+        // Installed packs are found by id (`<id>.pmtiles`), so these ids must stay.
         let ontario = try XCTUnwrap(catalog.library.first { $0.id == "map-ontario" }?.map)
-        XCTAssertEqual(ontario.extract?.bbox, [-95.16, 41.66, -74.32, 56.86])
-        XCTAssertEqual(ontario.extract?.maxzoom, 14)
-        XCTAssertEqual(ontario.indexSha256, "6f9d6701c8b1e69e7ab34e6c5a3e58c0c1ec31fded8b9ca73449f4cf885a54cf")
+        XCTAssertEqual(ontario.region?.subdivision, "CA-ON")
+        XCTAssertTrue(ontario.region?.timeZones?.contains("America/Toronto") == true)
         let world = try XCTUnwrap(catalog.library.first { $0.id == "map-world" }?.map)
         XCTAssertEqual(world.overview, true)
-        XCTAssertEqual(world.indexSha256, "6130b065fc2c92dd21dcd9d00ee0e281ffe6b076b38fd979e913753957f7cdf1")
         XCTAssertNotNil(catalog.library.first { $0.id == "map-toronto" })
     }
 
@@ -151,11 +150,11 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(groups.first?.items.first?.id, "map-europe", "the whole continent leads")
         let states = MapRegions.grouped(packs, matching: "united stat").flatMap(\.items)
         XCTAssertTrue(states.contains { $0.id == "map-us-ca" })
-        XCTAssertFalse(states.contains { $0.id == "map-de" })
+        XCTAssertFalse(states.contains { $0.id == "map-gb" })
         XCTAssertEqual(MapRegions.grouped(packs, matching: "sao paulo").flatMap(\.items).first?.id, "map-br-southeast")
         let ontario = packs.first { $0.id == "map-ontario" }
         XCTAssertEqual(ontario.flatMap(MapRegions.place), "Canada")
-        XCTAssertNil(packs.first { $0.id == "map-de" }.flatMap(MapRegions.place))
+        XCTAssertNil(packs.first { $0.id == "map-gb" }.flatMap(MapRegions.place))
     }
 
     // MARK: A Library in other languages

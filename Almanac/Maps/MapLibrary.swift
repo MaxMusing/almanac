@@ -127,6 +127,10 @@ final class MapLibrary: ObservableObject {
                     item: item, map: map, extract: extract, source: source, staging: staging, groupID: groupID,
                     downloads: downloads)
             } else if let url = URL(string: map.url) {
+                // A whole prebuilt file, verified against its sha256 when it lands. Anything at the
+                // staging path is left from an attempt that didn't finish.
+                try? FileManager.default.removeItem(at: staging)
+                try? FileManager.default.removeItem(at: staging.appendingPathExtension("journal"))
                 _ = try await downloads.download(
                     id: "\(groupID):pack", label: label, group: groupID, from: url, to: staging,
                     expectedBytes: item.bytes, sha256: map.sha256)

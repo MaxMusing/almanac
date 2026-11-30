@@ -84,11 +84,16 @@ extension CatalogLibraryItem {
     }
 }
 
-/// A map pack: a prebuilt PMTiles file at `url`, or, with `extract`, the part of the pinned
-/// remote build at `url` that the app downloads with range requests.
+/// A map pack: a prebuilt PMTiles file at `url` (hosted on Almanac's map release), or, with
+/// `extract`, the part of the pinned remote build at `url` that the app downloads with range requests.
 struct CatalogMapPack: Codable, Sendable {
     var url: String
     var extract: MapExtract?
+    /// The area and zoom a hosted pack was cut to from the Protomaps build `sourceBuild`, for
+    /// Scripts/update-maps.sh. The app downloads the whole file and never reads this.
+    var recipe: MapExtract?
+    /// The Protomaps daily build a hosted pack was cut from, e.g. "20261130".
+    var sourceBuild: String?
     var sourceBytes: Int64?
     var etag: String?
     /// The whole pack, when it has been built and hashed.

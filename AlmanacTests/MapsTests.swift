@@ -139,11 +139,15 @@ final class PMTilesTests: XCTestCase {
         XCTAssertTrue(maps.contains { $0.id == "map-ontario" })
         for item in maps {
             let map = try XCTUnwrap(item.map)
-            XCTAssertNotNil(map.extract, item.id)
-            XCTAssertNotNil(map.indexSha256, item.id)
+            // Hosted whole files: no range extracts from a source build that rotates out.
+            XCTAssertNil(map.extract, item.id)
+            XCTAssertTrue(map.url.hasPrefix("https://github.com/MaxMusing/almanac/releases/download/"), item.id)
+            XCTAssertTrue(map.url.hasSuffix("/\(item.id).pmtiles"), item.id)
+            XCTAssertEqual(map.sha256?.count, 64, item.id)
+            XCTAssertNotNil(map.recipe, item.id)
             let bytes = try XCTUnwrap(item.bytes, item.id)
             XCTAssertGreaterThan(bytes, 0)
-            XCTAssertLessThan(bytes, 5_000_000_000, "\(item.id) is too big to offer")
+            XCTAssertLessThan(bytes, 1_950_000_000, "\(item.id) is too big for a release asset")
         }
         XCTAssertFalse(catalog.mapAssets?.files.isEmpty ?? true)
     }
