@@ -57,7 +57,7 @@ enum ArticleRenderer {
                  background: transparent !important; max-width: none !important; min-width: 0 !important;
                  margin: 0 !important; padding: 0 !important; }
           .vector-header-container, .vector-column-start, .vector-column-end, .vector-page-toolbar,
-          .vector-sticky-header, #mw-head, #mw-panel, #footer, .mw-footer, #contentSub, .mw-indicators,
+          .vector-sticky-header, #mw-head, #mw-panel, #footer, .mw-footer, .zim-footer, #contentSub, .mw-indicators,
           .sidebar, .sidebar-list, table.sidebar { display: none !important; }
           .vector-page-titlebar, .mw-body-header, .mw-heading1 { border: none !important; box-shadow: none !important; }
           html, body, #content, #bodyContent, #mw-content-text, .mw-body, .mw-parser-output, main, article, .content {
@@ -89,7 +89,7 @@ enum ArticleRenderer {
           mark.almanac-cite { background: rgba(255, 214, 10, .40); color: inherit; border-radius: 3px; padding: 1px 1px;
                  box-shadow: 0 0 0 2px rgba(255, 214, 10, .40); }
           footer.almanac-attribution { display: block !important; clear: both; margin: 44px 0 0 !important;
-                 padding: 14px 0 0 !important; border-top: 1px solid rgba(0,0,0,.08); font-size: 12px !important; line-height: 1.5 !important;
+                 padding: 14px 0 96px !important; border-top: 1px solid rgba(0,0,0,.08); font-size: 12px !important; line-height: 1.5 !important;
                  color: #8f8f8f !important; letter-spacing: 0; }
           footer.almanac-attribution a { color: inherit !important; text-decoration: underline !important;
                  text-decoration-color: rgba(0,0,0,.18) !important; text-underline-offset: 2px; }
@@ -196,6 +196,7 @@ enum ArticleRenderer {
           table:not(.infobox) { display: block; overflow-x: auto; max-width: 100%; }
           ul, ol { padding-left: 22px !important; }
           li { margin: 0 0 6px !important; }
+          footer.almanac-attribution { padding-bottom: 120px !important; }
           mark.almanac-find { background: rgba(255, 214, 10, .45); color: inherit; border-radius: 3px;
                box-shadow: 0 0 0 1px rgba(255, 214, 10, .45); }
           mark.almanac-find.current { background: rgba(255, 159, 10, .85); box-shadow: 0 0 0 2px rgba(255, 159, 10, .85); }
