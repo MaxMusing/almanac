@@ -47,7 +47,8 @@ final class AppState: ObservableObject {
             unsupportedDevice = true
         }
         library.refreshFromDisk()
-        if !UITour.isActive {
+        let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        if !UITour.isActive && !isTestHost {
             Task { await warmEngine() }
         }
     }
