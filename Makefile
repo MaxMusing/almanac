@@ -20,7 +20,8 @@ help:
 	@echo "  lint           swift-format lint (strict) + design rules"
 	@echo "  format         swift-format in place"
 	@echo "  catalog-check  validate catalog.json"
-	@echo "  release        unsigned local .app (signing stub)"
+	@echo "  release        dist/Almanac.dmg (VERSION=0.1.0 optional; ad-hoc unless"
+	@echo "                 SIGN_IDENTITY is set — see docs/RELEASING.md)"
 	@echo "  bench / eval   stubs for quality targets"
 
 bootstrap:
@@ -98,15 +99,7 @@ catalog-check:
 	@python3 Scripts/catalog_check.py catalog/catalog.json
 
 release:
-	@echo "==> Unsigned local release (signing/notarize stub — no certificates)"
-	@$(MAKE) build CONFIG=Release
-	@mkdir -p dist
-	@rm -rf "dist/$(APP_NAME).app"
-	@cp -R "$(DERIVED)/Build/Products/Release/$(APP_NAME).app" "dist/$(APP_NAME).app"
-	@echo "Unsigned app at dist/$(APP_NAME).app"
-	@echo "TODO: codesign --deep --force --options runtime --sign \"Developer ID Application: …\""
-	@echo "TODO: xcrun notarytool submit … && xcrun stapler staple"
-	@echo "TODO: create DMG + Sparkle appcast + gh release"
+	@VERSION="$(VERSION)" BUILD="$(BUILD)" bash Scripts/release.sh
 
 bench:
 	@echo "bench: stub — run Scripts/bench.swift once a model is installed"
