@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Validate catalog/catalog.json: structure, Kiwix and map sources, and every model file
 (MLX entries must list the config, tokenizer and chat template, not just the weights),
-each pinned by size and sha256 at the model's Hugging Face revision."""
+each pinned by size and sha256 at the model's Hugging Face revision.
+
+    Scripts/catalog_check.py [catalog.json] [--offline]
+
+--offline checks structure only: no network."""
 
 from __future__ import annotations
 
@@ -114,55 +118,177 @@ def check_model(model: dict) -> list[str]:
     return errors
 
 
-def check_library(item: dict) -> list[str]:
-    errors: list[str] = []
-    if item.get("source") != "kiwix":
-        return errors
-    name = item.get("kiwixName")
+# Kiwix republishes monthly, so sizes drift; a small drift is a warning, a big one an error.
+KIWIX_DRIFT_WARN = 0.0
+KIWIX_DRIFT_FAIL = 0.25
+WARNINGS: list[str] = []
+
+
+def kiwix_variants(item: dict) -> list[tuple[str, str, int | None]]:
+    """(kiwixName, flavour, bytes) for every edition an item can install."""
+    out = []
+    if item.get("kiwixName"):
+        out.append((item["kiwixName"], item.get("flavour") or "", item.get("bytes")))
+    for v in (item.get("chooseOne") or {}).values():
+        if isinstance(v, dict) and v.get("kiwixName"):
+            out.append((v["kiwixName"], v.get("flavour") or "", v.get("bytes")))
+    test = item.get("testVariant") or {}
+    if test.get("kiwixName"):
+        out.append((test["kiwixName"], test.get("flavour") or "", test.get("bytes")))
+    return out
+
+
+def check_library_structure(item: dict) -> list[str]:
+    """Offline: a Kiwix item names what to fetch and how big it is."""
+    ident = item.get("id")
+    errors = [f"{ident}: missing {k}" for k in ("id", "name", "source") if not item.get(k)]
+    variants = kiwix_variants(item)
+    if not variants:
+        errors.append(f"{ident}: kiwix item needs kiwixName or chooseOne")
+    for name, _, size in variants:
+        if not isinstance(size, int) or size <= 0:
+            errors.append(f"{ident}: {name} needs bytes")
     choose = item.get("chooseOne")
-    names = []
-    if name:
-        names.append(name)
-    if choose:
-        for v in choose.values():
-            if isinstance(v, dict) and v.get("kiwixName"):
-                names.append(v["kiwixName"])
-    if item.get("testVariant", {}).get("kiwixName"):
-        names.append(item["testVariant"]["kiwixName"])
-    for n in names:
-        try:
-            url = f"https://opds.library.kiwix.org/catalog/v2/entries?count=5&name={n}"
-            req = urllib.request.Request(url, headers={"User-Agent": "AlmanacCatalogCheck/0.1"})
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                body = resp.read().decode("utf-8", errors="replace")
-            if "<entry>" not in body:
-                errors.append(f"{item.get('id')}: OPDS has no entry for {n}")
-            else:
-                print(f"  ok: OPDS {n}")
-        except urllib.error.HTTPError as e:
-            errors.append(f"{item.get('id')}: OPDS error for {n}: {e}")
-        except Exception as e:
-            errors.append(f"{item.get('id')}: OPDS failed for {n}: {e}")
+    if choose is not None:
+        if not LANGUAGE.match(item.get("language") or ""):
+            errors.append(f"{ident}: a Wikipedia needs a language code")
+        if item.get("default") not in choose:
+            errors.append(f"{ident}: default {item.get('default')!r} is not one of {sorted(choose)}")
+        for key, v in choose.items():
+            if not v.get("label"):
+                errors.append(f"{ident}: chooseOne.{key} needs a label")
     return errors
 
 
-def check_map(item: dict) -> list[str]:
-    """Map packs: the pinned source build is still there, unchanged. Run
-    Scripts/mappack.sh plan … to re-derive bytes and indexSha256."""
+def opds_flavours(name: str) -> dict[str, int]:
+    """Flavour → size of the current file for a Kiwix name."""
+    url = f"https://opds.library.kiwix.org/catalog/v2/entries?count=20&name={urllib.parse.quote(name)}"
+    req = urllib.request.Request(url, headers={"User-Agent": "AlmanacCatalogCheck/0.1"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        body = resp.read().decode("utf-8", errors="replace")
+    out: dict[str, int] = {}
+    for entry in re.findall(r"<entry>(.*?)</entry>", body, re.S):
+        if re.search(r"<name>(.*?)</name>", entry).group(1) != name:
+            continue
+        flavour = (re.search(r"<flavour>(.*?)</flavour>", entry) or [None, ""])[1] or ""
+        size = re.search(r'type="application/x-zim"[^>]*length="(\d+)"', entry)
+        out[flavour] = int(size.group(1)) if size else 0
+    return out
+
+
+def check_library(item: dict) -> list[str]:
+    """Online: every name and flavour is in the Kiwix catalog, at about the catalog's size."""
     errors: list[str] = []
-    pack = item.get("map") or {}
     ident = item.get("id")
-    if not pack.get("url") or not item.get("bytes"):
-        return [f"{ident}: map pack needs map.url and bytes"]
-    if not pack.get("sha256") and not pack.get("indexSha256"):
-        errors.append(f"{ident}: map pack needs sha256 or indexSha256")
+    for name, flavour, size in kiwix_variants(item):
+        try:
+            found = opds_flavours(name)
+        except Exception as e:
+            errors.append(f"{ident}: OPDS failed for {name}: {e}")
+            continue
+        if flavour not in found:
+            errors.append(f"{ident}: OPDS has no {name} {flavour or '(no flavour)'} (has {sorted(found)})")
+            continue
+        current = found[flavour]
+        drift = abs(current - (size or 0)) / max(current, 1)
+        label = f"{name}_{flavour}" if flavour else name
+        if drift > KIWIX_DRIFT_FAIL:
+            errors.append(f"{ident}: {label} is {current} bytes now, catalog says {size}")
+        elif drift > KIWIX_DRIFT_WARN:
+            WARNINGS.append(f"{ident}: {label} is {current} bytes now, catalog says {size} ({drift:.1%})")
+        else:
+            print(f"  ok: OPDS {label}")
+    return errors
+
+
+MAX_LAT = 85.0511
+ISO_COUNTRY = re.compile(r"^[A-Z]{2}$")
+ISO_SUBDIVISION = re.compile(r"^[A-Z]{2}-[A-Z0-9]{1,3}$")
+LANGUAGE = re.compile(r"^[a-z]{2,3}$")
+MAP_FILL = "run Scripts/mappack-fill.sh on a Mac"
+
+
+def check_map_structure(item: dict, script_names: set[str]) -> list[str]:
+    """Offline: a map pack is pinned (size and index hash), has a sane extract and says where it is."""
+    ident = item.get("id")
+    pack = item.get("map") or {}
+    errors: list[str] = []
+    if not pack.get("url"):
+        errors.append(f"{ident}: map pack needs map.url")
+    if not isinstance(item.get("bytes"), int) or item["bytes"] <= 0:
+        errors.append(f"{ident}: map pack needs bytes ({MAP_FILL})")
+    if not SHA256.match(pack.get("indexSha256") or "") and not SHA256.match(pack.get("sha256") or ""):
+        errors.append(f"{ident}: map pack needs indexSha256 ({MAP_FILL})")
+    if not item.get("description"):
+        errors.append(f"{ident}: map pack needs a description of its detail")
     extract = pack.get("extract")
     if extract:
         bbox = extract.get("bbox") or []
-        if len(bbox) != 4 or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]:
+        if len(bbox) != 4 or not all(isinstance(v, (int, float)) for v in bbox):
             errors.append(f"{ident}: bad extract.bbox {bbox}")
-        if not 0 <= int(extract.get("maxzoom", -1)) <= 15:
+        else:
+            w, s, e, n = bbox
+            if not (-180 <= w < e <= 180):
+                errors.append(f"{ident}: extract.bbox needs -180 <= west < east <= 180 (split packs at 180°): {bbox}")
+            if not (-MAX_LAT <= s < n <= MAX_LAT):
+                errors.append(f"{ident}: extract.bbox needs -{MAX_LAT} <= south < north <= {MAX_LAT}: {bbox}")
+        zoom = extract.get("maxzoom")
+        if not isinstance(zoom, int) or not 0 <= zoom <= 15:
             errors.append(f"{ident}: extract.maxzoom must be 0–15")
+    region = pack.get("region")
+    if region is None:
+        if not pack.get("overview"):
+            errors.append(f"{ident}: map pack needs a region (continent, countries)")
+    else:
+        if not region.get("continent"):
+            errors.append(f"{ident}: region needs a continent")
+        countries = region.get("countries")
+        if not isinstance(countries, list) or not all(ISO_COUNTRY.match(c or "") for c in countries):
+            errors.append(f"{ident}: region.countries must be ISO 3166-1 alpha-2 codes: {countries}")
+        if region.get("subdivision") and not ISO_SUBDIVISION.match(region["subdivision"]):
+            errors.append(f"{ident}: bad region.subdivision {region['subdivision']}")
+        if region.get("primary") and not countries:
+            errors.append(f"{ident}: a continent can't be a country's main pack")
+        for tz in region.get("timeZones") or []:
+            if "/" not in tz:
+                errors.append(f"{ident}: bad time zone {tz}")
+    for script in pack.get("scripts") or []:
+        if script not in script_names:
+            errors.append(f"{ident}: no map fonts for script {script}")
+    return errors
+
+
+def check_maps_together(maps: list[dict]) -> list[str]:
+    """Offline: each time zone suggests one pack, and each country with packs has one main pack at most."""
+    errors: list[str] = []
+    zones: dict[str, str] = {}
+    primaries: dict[str, str] = {}
+    for item in maps:
+        region = (item.get("map") or {}).get("region") or {}
+        for tz in region.get("timeZones") or []:
+            if tz in zones:
+                errors.append(f"time zone {tz} suggests both {zones[tz]} and {item['id']}")
+            zones[tz] = item["id"]
+        if region.get("primary"):
+            for c in region.get("countries") or []:
+                if c in primaries:
+                    errors.append(f"{c} has two main packs: {primaries[c]} and {item['id']}")
+                primaries[c] = item["id"]
+    return errors
+
+
+_sources_checked: dict[tuple[str, str], list[str]] = {}
+
+
+def check_map(item: dict) -> list[str]:
+    """Online: the pinned source build is still there, unchanged (checked once per build). Run
+    Scripts/mappack.sh plan … (or Scripts/mappack-fill.sh) to re-derive bytes and indexSha256."""
+    pack = item.get("map") or {}
+    ident = item.get("id")
+    key = (pack.get("url") or "", pack.get("etag") or "")
+    if key in _sources_checked:
+        return [f"{ident}: {e}" for e in _sources_checked[key]]
+    errors: list[str] = []
     headers = {"User-Agent": "AlmanacCatalogCheck/0.1", "Range": "bytes=0-126"}
     if pack.get("etag"):
         headers["If-Match"] = pack["etag"]
@@ -172,15 +298,26 @@ def check_map(item: dict) -> list[str]:
             head = resp.read()
             total = (resp.headers.get("Content-Range") or "").split("/")[-1]
         if not head.startswith(b"PMTiles"):
-            errors.append(f"{ident}: source is not PMTiles")
+            errors.append("source is not PMTiles")
         if pack.get("sourceBytes") and total and int(total) != int(pack["sourceBytes"]):
-            errors.append(f"{ident}: source size {total} != catalog {pack['sourceBytes']}")
+            errors.append(f"source size {total} != catalog {pack['sourceBytes']}")
         else:
             print(f"  ok: {pack['url']} ({total} bytes)")
     except urllib.error.HTTPError as e:
-        errors.append(f"{ident}: source {'changed (ETag)' if e.code == 412 else e}")
+        errors.append(f"source {'changed (ETag)' if e.code == 412 else e}")
     except Exception as e:
-        errors.append(f"{ident}: source failed: {e}")
+        errors.append(f"source failed: {e}")
+    _sources_checked[key] = errors
+    return [f"{ident}: {e}" for e in errors]
+
+
+def check_map_assets_structure(assets: dict) -> list[str]:
+    errors: list[str] = []
+    paths = [f.get("path") for f in assets.get("files") or []]
+    errors += [f"map asset listed twice: {p}" for p in {p for p in paths if paths.count(p) > 1}]
+    for f in assets.get("files") or []:
+        if not isinstance(f.get("bytes"), int) or not SHA256.match(f.get("sha256") or ""):
+            errors.append(f"map asset {f.get('path')} needs bytes and sha256")
     return errors
 
 
@@ -204,7 +341,9 @@ def check_map_assets(assets: dict) -> list[str]:
 
 
 def main() -> int:
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "catalog/catalog.json")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    offline = "--offline" in sys.argv[1:]
+    path = Path(args[0] if args else "catalog/catalog.json")
     data = json.loads(path.read_text())
     errors: list[str] = []
 
@@ -214,22 +353,50 @@ def main() -> int:
         errors.append("no models")
     if not data.get("library"):
         errors.append("no library items")
+    ids = [i.get("id") for i in data.get("models", []) + data.get("library", [])]
+    errors += [f"duplicate id {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
 
-    print(f"Checking {path} (version {data.get('version')})")
+    assets = data.get("mapAssets") or {}
+    script_names = {s for f in assets.get("files") or [] for s in f.get("scripts") or []}
+    maps = [i for i in data["library"] if i.get("source") == "pmtiles"]
+    languages = [i.get("language") for i in data["library"] if i.get("chooseOne")]
+    errors += [f"two Wikipedias in {lang}" for lang in sorted({x for x in languages if languages.count(x) > 1})]
+
+    print(f"Checking {path} (version {data.get('version')}){' offline' if offline else ''}")
     for m in data["models"]:
         print(f"- model {m.get('id')}")
-        errors.extend(check_model(m))
+        errors.extend(check_model_files(m) if offline else check_model(m))
     for lib in data["library"]:
-        print(f"- library {lib.get('id')}")
-        errors.extend(check_map(lib) if lib.get("source") == "pmtiles" else check_library(lib))
-    if data.get("mapAssets"):
+        if lib.get("source") == "pmtiles":
+            errors.extend(check_map_structure(lib, script_names))
+            if not offline:
+                errors.extend(check_map(lib))
+        elif lib.get("source") == "kiwix":
+            print(f"- library {lib.get('id')}")
+            errors.extend(check_library_structure(lib))
+            if not offline:
+                errors.extend(check_library(lib))
+    print(f"- {len(maps)} map packs")
+    errors.extend(check_maps_together(maps))
+    if assets:
         print("- map assets")
-        errors.extend(check_map_assets(data["mapAssets"]))
+        errors.extend(check_map_assets_structure(assets))
+        if not offline:
+            errors.extend(check_map_assets(assets))
 
+    if WARNINGS:
+        print("\nWARN (Kiwix republished; update bytes when convenient):")
+        for w in WARNINGS:
+            print(" ", w)
     if errors:
+        missing = [e for e in errors if MAP_FILL in e]
         print("\nFAIL:")
         for e in errors:
-            print(" ", e)
+            if MAP_FILL not in e:
+                print(" ", e)
+        if missing:
+            packs = sorted({e.split(":")[0] for e in missing})
+            print(f"  {len(packs)} map packs are missing bytes or indexSha256 ({MAP_FILL}), e.g. {packs[0]}")
         return 1
     print("\nOK")
     return 0

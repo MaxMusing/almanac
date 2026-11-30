@@ -44,6 +44,8 @@ struct CatalogFile: Codable, Sendable {
     var sha256: String?
     var bytes: Int64?
     var note: String?
+    /// Map fonts: fetched only with packs that need one of these scripts. Nil means always.
+    var scripts: [String]?
 }
 
 struct CatalogLibraryItem: Codable, Identifiable, Sendable {
@@ -62,6 +64,24 @@ struct CatalogLibraryItem: Codable, Identifiable, Sendable {
     var map: CatalogMapPack?
     /// Offered during onboarding; true when missing.
     var onboarding: Bool?
+    /// The language of a Wikipedia offered in several (ISO 639-1, e.g. "de").
+    var language: String?
+}
+
+extension CatalogLibraryItem {
+    /// A Wikipedia in one language: a choice between text only and with images.
+    var isWikipedia: Bool { source == "kiwix" && chooseOne != nil }
+
+    /// The language of a Wikipedia; the original entry is English.
+    var wikipediaLanguage: String { language ?? "en" }
+
+    /// Every edition this item can install, for spotting one already on disk.
+    var variants: [CatalogZimVariant] {
+        if let chooseOne {
+            return [testVariant].compactMap { $0 } + chooseOne.keys.sorted().compactMap { chooseOne[$0] }
+        }
+        return kiwixName.map { [CatalogZimVariant(kiwixName: $0, flavour: flavour ?? "", bytes: bytes ?? 0)] } ?? []
+    }
 }
 
 /// A map pack: a prebuilt PMTiles file at `url`, or, with `extract`, the part of the pinned
@@ -76,6 +96,22 @@ struct CatalogMapPack: Codable, Sendable {
     /// The pack's header and directories, which pin every tile's size and place.
     var indexSha256: String?
     var overview: Bool?
+    /// Where the pack is, for suggesting one and grouping the list.
+    var region: CatalogMapRegion?
+    /// Label scripts beyond Latin, Greek and Cyrillic whose fonts the pack needs (see `CatalogFile.scripts`).
+    var scripts: [String]?
+}
+
+struct CatalogMapRegion: Codable, Hashable, Sendable {
+    var continent: String
+    /// ISO 3166-1 alpha-2 codes of the countries the pack covers; empty for a whole continent.
+    var countries: [String]
+    /// ISO 3166-2 code, for a pack that covers part of a country.
+    var subdivision: String?
+    /// IANA time zones for which this is the suggested pack.
+    var timeZones: [String]?
+    /// The pack suggested for its country when the time zone doesn't decide.
+    var primary: Bool?
 }
 
 /// Fonts and sprites shared by every map pack, fetched with the first one.
