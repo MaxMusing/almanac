@@ -13,7 +13,8 @@ struct MainChatView: View {
         } detail: {
             ConversationView()
                 .inspector(isPresented: $chat.readerVisible) {
-                    ReaderPanel()
+                    ReaderPanel(enters: chat.readerEnters)
+                        .id(chat.readerSession)
                         .inspectorColumnWidth(
                             min: DS.Layout.readerMin, ideal: DS.Layout.readerIdeal, max: DS.Layout.readerMax)
                 }
@@ -42,11 +43,14 @@ struct MainChatView: View {
                 .toolbarBackground(.hidden, for: .windowToolbar)
         }
         .overlay {
+            // Snaps open and closed, like Raycast: a palette is a power tool.
             if chat.showThreadSearch {
                 SearchPalette()
-                    .transition(.opacity)
             }
         }
-        .animation(DS.Motion.fade, value: chat.showThreadSearch)
+        .task {
+            try? await Task.sleep(for: .seconds(1))
+            ZimWebView.prewarm()
+        }
     }
 }

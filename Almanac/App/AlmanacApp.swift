@@ -14,6 +14,7 @@ struct AlmanacApp: App {
                 .environmentObject(appState.downloads)
                 .environmentObject(appState.library)
                 .frame(minWidth: 760, minHeight: 560)
+                .modifier(MotionEnvironment())
                 .onAppear { UITour.startIfRequested(app: appState) }
         }
         .defaultSize(width: 1180, height: 780)
@@ -27,37 +28,39 @@ struct AlmanacApp: App {
                 .environmentObject(appState.downloads)
                 .environmentObject(appState.library)
                 .environmentObject(appState.chat)
+                .modifier(MotionEnvironment())
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
     }
 }
 
+/// Menu commands snap: shortcuts are repeated all day, and motion makes them feel delayed.
 struct AlmanacCommands: Commands {
     @ObservedObject var chat: ChatController
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Chat") { chat.newChat() }
+            Button("New Chat") { DS.Motion.snap { chat.newChat() } }
                 .keyboardShortcut("n", modifiers: [.command])
         }
         CommandGroup(before: .sidebar) {
-            Button("Search Chats") { chat.showThreadSearch = true }
+            Button("Search Chats") { DS.Motion.snap { chat.showThreadSearch = true } }
                 .keyboardShortcut("k", modifiers: [.command])
             Button("Library") { chat.openLibrary() }
                 .keyboardShortcut("f", modifiers: [.command, .shift])
-            Button(chat.readerVisible ? "Hide Reader" : "Show Reader") { chat.readerVisible.toggle() }
+            Button(chat.readerVisible ? "Hide Reader" : "Show Reader") { chat.toggleReader() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
             Divider()
         }
         CommandMenu("Chat") {
-            Button("Stop Answering") { chat.stop() }
+            Button("Stop Answering") { DS.Motion.snap { chat.stop() } }
                 .keyboardShortcut(".", modifiers: [.command])
                 .disabled(!chat.isGenerating)
-            Button("Regenerate") { chat.regenerate() }
+            Button("Regenerate") { DS.Motion.snap { chat.regenerate() } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(chat.isGenerating || chat.messages.last?.role != .assistant)
-            Button("Copy Last Answer") { chat.copyLastAnswer() }
+            Button("Copy Last Answer") { DS.Motion.snap { chat.copyLastAnswer() } }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(chat.messages.last?.role != .assistant)
             Divider()

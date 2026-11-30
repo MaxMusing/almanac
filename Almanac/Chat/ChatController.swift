@@ -18,6 +18,24 @@ struct ThreadGroup: Identifiable {
     var threads: [ChatThread]
 }
 
+/// The answer being written. Only the streaming row and the scroll follower observe it, so a
+/// token re-renders one row instead of the sidebar and the whole conversation.
+@MainActor
+final class LiveAnswer: ObservableObject {
+    @Published var message: ChatMessage?
+    @Published var statusLine: String?
+
+    /// Never changes; finished answers observe this so every row keeps one identity.
+    static let idle = LiveAnswer()
+}
+
+/// Composer text and focus requests, kept apart so typing re-renders only the composer.
+@MainActor
+final class ComposerModel: ObservableObject {
+    @Published var draft = ""
+    @Published var focusToken = 0
+}
+
 @MainActor
 final class ChatController: ObservableObject {
     @Published var threads: [ChatThread] = []
@@ -25,15 +43,32 @@ final class ChatController: ObservableObject {
     @Published var startedThreadIDs: Set<String> = []
     @Published var selectedThreadID: String?
     @Published var messages: [ChatMessage] = []
-    @Published var draft: String = ""
     @Published var isGenerating = false
-    @Published var statusLine: String?
     @Published var generationError: String?
     @Published var readerCitation: Citation?
     @Published var readerVisible = false
     @Published var showThreadSearch = false
-    @Published var composerFocusToken = 0
     @Published var modelStatus: ModelStatus = .none
+    /// The message whose Copy button shows a checkmark.
+    @Published private(set) var copiedMessageID: String?
+
+    let live = LiveAnswer()
+    let composer = ComposerModel()
+
+    var draft: String {
+        get { composer.draft }
+        set { composer.draft = newValue }
+    }
+
+    var composerFocusToken: Int {
+        get { composer.focusToken }
+        set { composer.focusToken = newValue }
+    }
+
+    var statusLine: String? {
+        get { live.statusLine }
+        set { if live.statusLine != newValue { live.statusLine = newValue } }
+    }
 
     let db = Database.shared
     let library = LibraryService.shared
@@ -45,6 +80,8 @@ final class ChatController: ObservableObject {
     private var generationToken: UUID?
     private var lastFlush = Date.distantPast
     private var pendingFlush: Task<Void, Never>?
+    private var copyReset: Task<Void, Never>?
+    private static let monthFormatter = DateFormatter()
 
     init(engine: InferenceEngine) {
         self.engine = engine
@@ -84,7 +121,7 @@ final class ChatController: ObservableObject {
         let cal = Calendar.current
         var order: [String] = []
         var dict: [String: [ChatThread]] = [:]
-        let monthFormatter = DateFormatter()
+        let monthFormatter = Self.monthFormatter
         monthFormatter.dateFormat = cal.isDate(now, equalTo: now, toGranularity: .year) ? "MMMM yyyy" : "MMMM"
         for t in threads where !t.isPinned && startedThreadIDs.contains(t.id) {
             let key: String
@@ -189,7 +226,11 @@ final class ChatController: ObservableObject {
         generationTask?.cancel()
         generationTask = nil
         generationToken = nil
+        pendingFlush?.cancel()
+        pendingFlush = nil
         if let idx = messages.lastIndex(where: { $0.isStreaming }) {
+            if let live = live.message, live.id == messages[idx].id { messages[idx] = live }
+            live.message = nil
             messages[idx].isStreaming = false
             if messages[idx].content.isEmpty && messages[idx].citations.isEmpty {
                 messages.remove(at: idx)
@@ -294,6 +335,9 @@ final class ChatController: ObservableObject {
         }
         if Task.isCancelled { return }
 
+        pendingFlush?.cancel()
+        pendingFlush = nil
+        live.message = nil
         assistant.isStreaming = false
         assistant.content = Self.strippingSourceList(assistant.content)
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -363,7 +407,7 @@ final class ChatController: ObservableObject {
             pendingFlush?.cancel()
             pendingFlush = nil
             lastFlush = now
-            upsertLocal(message)
+            upsertLocal(message, force: force)
             return
         }
         pendingFlush?.cancel()
@@ -371,7 +415,7 @@ final class ChatController: ObservableObject {
             try? await Task.sleep(for: .milliseconds(34))
             guard !Task.isCancelled, let self else { return }
             self.lastFlush = Date()
-            self.upsertLocal(message)
+            self.upsertLocal(message, force: false)
         }
     }
 
@@ -394,10 +438,17 @@ final class ChatController: ObservableObject {
         }
     }
 
-    private func upsertLocal(_ message: ChatMessage) {
+    /// Streaming updates go to `live`; `messages` changes only when the answer starts, hits a
+    /// tool call, or finishes.
+    private func upsertLocal(_ message: ChatMessage, force: Bool) {
+        if message.isStreaming && !force {
+            live.message = message
+            return
+        }
         if let idx = messages.firstIndex(where: { $0.id == message.id }) {
             messages[idx] = message
         }
+        live.message = message.isStreaming ? message : nil
     }
 
     private func buildMessages(threadID: String) -> [EngineMessage] {
@@ -499,14 +550,42 @@ final class ChatController: ObservableObject {
 
     // MARK: Reader
 
+    /// Whether the reader's content plays its entrance: when a click opens it, not a shortcut.
+    private(set) var readerEnters = false
+    /// Bumped each time the reader opens from closed, so it starts fresh.
+    @Published private(set) var readerSession = 0
+
+    // The reader column snaps open and closed: animating its width would reflow the whole
+    // conversation on every frame. ReaderPanel animates its own content instead.
     func openCitation(_ c: Citation) {
-        readerCitation = c
-        readerVisible = true
+        presentReader(entering: NSApp.currentEvent?.type != .keyDown) { readerCitation = c }
     }
 
     func openLibrary() {
-        readerCitation = nil
-        readerVisible = true
+        presentReader(entering: NSApp.currentEvent?.type != .keyDown) { readerCitation = nil }
+    }
+
+    func closeReader() {
+        DS.Motion.snap { readerVisible = false }
+    }
+
+    func toggleReader() {
+        if readerVisible {
+            closeReader()
+        } else {
+            presentReader(entering: false) {}
+        }
+    }
+
+    private func presentReader(entering: Bool, _ update: () -> Void) {
+        DS.Motion.snap {
+            if !readerVisible {
+                readerEnters = entering
+                readerSession += 1
+            }
+            update()
+            readerVisible = true
+        }
     }
 
     func askAboutArticle() {
@@ -515,9 +594,16 @@ final class ChatController: ObservableObject {
         composerFocusToken += 1
     }
 
+    /// Copies and shows a checkmark on the message for 1.5 s of time spent in Almanac.
     func copy(_ message: ChatMessage) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(message.content, forType: .string)
+        copiedMessageID = message.id
+        copyReset?.cancel()
+        copyReset = Task { [weak self] in
+            do { try await ActiveClock.sleep(1.5) } catch { return }
+            self?.copiedMessageID = nil
+        }
     }
 
     func copyLastAnswer() {

@@ -86,12 +86,6 @@ enum DS {
                 })
         }
     }
-
-    enum Motion {
-        static let spring = Animation.spring(response: 0.35, dampingFraction: 0.86)
-        static let hover = Animation.easeOut(duration: 0.12)
-        static let fade = Animation.easeInOut(duration: 0.2)
-    }
 }
 
 extension NSColor {

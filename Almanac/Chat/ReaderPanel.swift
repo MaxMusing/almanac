@@ -1,10 +1,18 @@
 import SwiftUI
 import WebKit
 
+/// The column itself snaps open (see `ChatController.presentReader`); on a click the content
+/// slides in from the trailing edge, transform and opacity only.
 struct ReaderPanel: View {
     @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var library: LibraryService
+    @Environment(\.motionReduced) private var reduced
     @StateObject private var web = ReaderWebState()
+    @State private var entered: Bool
+
+    init(enters: Bool) {
+        _entered = State(initialValue: !enters)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,6 +22,9 @@ struct ReaderPanel: View {
                 if let c = chat.readerCitation {
                     ZimWebView(citation: c, state: web)
                         .id(c.id)
+                        // Revealed once styled and scrolled to the cited passage.
+                        .opacity(web.readyID == c.id ? 1 : 0)
+                        .animation(DS.Motion.reveal, value: web.readyID)
                     askButton
                         .padding(.bottom, 18)
                 } else {
@@ -22,8 +33,14 @@ struct ReaderPanel: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .opacity(entered ? 1 : 0)
+        .offset(x: entered || reduced ? 0 : 8)
         .background(DS.Color.surface)
         .ignoresSafeArea(.container, edges: .top)
+        .onAppear {
+            guard !entered else { return }
+            withAnimation(DS.Motion.enter) { entered = true }
+        }
     }
 
     private var header: some View {
@@ -48,7 +65,7 @@ struct ReaderPanel: View {
             .padding(.leading, chat.readerCitation == nil ? 8 : 2)
             Spacer(minLength: 8)
             IconButton(systemName: "xmark", help: "Close") {
-                chat.readerVisible = false
+                chat.closeReader()
             }
             .tourAnchor("reader-close")
         }
@@ -85,7 +102,7 @@ struct ReaderPanel: View {
             .shadow(color: .black.opacity(0.10), radius: 12, y: 4)
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 }
 
@@ -94,6 +111,8 @@ struct LibraryBrowseView: View {
     @EnvironmentObject private var library: LibraryService
     @State private var query = ""
     @State private var hits: [LibrarySearchHit] = []
+    /// The query `hits` belong to, so "No articles match" never flashes mid-typing.
+    @State private var searched = ""
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -106,7 +125,6 @@ struct LibraryBrowseView: View {
                     .textFieldStyle(.plain)
                     .font(DS.Font.callout)
                     .focused($focused)
-                    .onChange(of: query) { _, q in hits = library.searchAttributed(q, limit: 30) }
                 if !query.isEmpty {
                     Button { query = "" } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(DS.Color.textTertiary)
@@ -121,14 +139,14 @@ struct LibraryBrowseView: View {
 
             if query.isEmpty {
                 libraryOverview
-            } else if hits.isEmpty {
+            } else if hits.isEmpty && searched == query {
                 emptyResult
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(hits) { hit in
                             Button { open(hit) } label: { resultRow(hit) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(RowButtonStyle(radius: 10))
                         }
                     }
                     .padding(.horizontal, 8)
@@ -137,6 +155,18 @@ struct LibraryBrowseView: View {
             }
         }
         .onAppear { focused = true }
+        // Full-text search takes 30–100 ms on the main thread, so it waits for a pause in typing.
+        .task(id: query) {
+            guard !query.isEmpty else {
+                hits = []
+                searched = ""
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled else { return }
+            hits = library.searchAttributed(query, limit: 30)
+            searched = query
+        }
     }
 
     private func resultRow(_ hit: LibrarySearchHit) -> some View {
@@ -156,7 +186,6 @@ struct LibraryBrowseView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .contentShape(Rectangle())
-        .hoverRow(radius: 10)
     }
 
     private var libraryOverview: some View {
@@ -201,9 +230,8 @@ struct LibraryBrowseView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
                         .contentShape(Rectangle())
-                        .hoverRow(radius: 10)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowButtonStyle(radius: 10))
                 }
             }
             .padding(.horizontal, 8)
@@ -240,6 +268,8 @@ struct LibraryBrowseView: View {
 final class ReaderWebState: ObservableObject {
     @Published var title: String?
     @Published var canGoBack = false
+    /// The citation whose page has loaded, been styled and scrolled to its passage.
+    @Published var readyID: String?
     weak var webView: WKWebView?
 
     func goBack() { webView?.goBack() }
@@ -254,14 +284,16 @@ struct ZimWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(ZimSchemeHandler(), forURLScheme: ZimSchemeHandler.scheme)
+        // At document start, so the page never paints unstyled first.
         config.userContentController.addUserScript(
-            WKUserScript(source: Self.styleScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            WKUserScript(source: Self.styleScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.setValue(false, forKey: "drawsBackground")
         wv.navigationDelegate = context.coordinator
         wv.allowsBackForwardNavigationGestures = true
         context.coordinator.highlight = citation.snippet
         context.coordinator.articleTitle = citation.title
+        context.coordinator.citationID = citation.id
         state.webView = wv
         state.title = nil
         state.canGoBack = false
@@ -273,10 +305,22 @@ struct ZimWebView: NSViewRepresentable {
 
     func updateNSView(_ webView: WKWebView, context: Context) {}
 
+    private static var warmer: WKWebView?
+
+    /// Starts WebKit's helper processes ahead of time, so the first citation doesn't stall
+    /// the main thread while they launch.
+    static func prewarm() {
+        guard warmer == nil else { return }
+        let wv = WKWebView(frame: .zero)
+        wv.loadHTMLString("<html></html>", baseURL: nil)
+        warmer = wv
+    }
+
     final class Coordinator: NSObject, WKNavigationDelegate {
         let state: ReaderWebState
         var highlight: String?
         var articleTitle: String?
+        var citationID: String?
 
         init(state: ReaderWebState) { self.state = state }
 
@@ -289,7 +333,24 @@ struct ZimWebView: NSViewRepresentable {
             let query = (highlight ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             highlight = nil
             let js = "window.almanacHighlight && window.almanacHighlight(\(Self.jsString(query)), \(Self.jsString(articleTitle ?? "")));"
-            webView.evaluateJavaScript(js)
+            webView.evaluateJavaScript(js) { [weak self] _, _ in self?.reveal() }
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            reveal()
+        }
+
+        func webView(
+            _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error
+        ) {
+            reveal()
+        }
+
+        private func reveal() {
+            let id = citationID
+            Task { @MainActor in
+                if self.state.readyID != id { self.state.readyID = id }
+            }
         }
 
         func webView(
@@ -363,7 +424,10 @@ struct ZimWebView: NSViewRepresentable {
             blockquote { color: #b4b4b4; border-color: rgba(255,255,255,.2); }
             mark.almanac-cite { background: rgba(255, 214, 10, .30); box-shadow: 0 0 0 2px rgba(255, 214, 10, .30); }
           }`;
-          var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+          var s = document.createElement('style'); s.textContent = css;
+          (document.head || document.documentElement).appendChild(s);
+          // Move to the end of <head> once parsed so these rules still come after the page's own.
+          document.addEventListener('DOMContentLoaded', function() { if (document.head) document.head.appendChild(s); });
           window.almanacHighlight = function(q, title) {
             var h1 = document.querySelector('h1');
             if (h1 && title && h1.textContent.trim().toLowerCase() === title.trim().toLowerCase()) { h1.style.display = 'none'; }
@@ -378,7 +442,7 @@ struct ZimWebView: NSViewRepresentable {
                 var mark = document.createElement('mark'); mark.className = 'almanac-cite';
                 try { r.surroundContents(mark); node = mark; } catch (e) {}
                 sel.removeAllRanges();
-                node.scrollIntoView({block: 'center'});
+                node.scrollIntoView({block: 'center', behavior: 'instant'});
                 return true;
               }
             }

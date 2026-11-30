@@ -16,9 +16,10 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(height: height)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(Capsule(style: .continuous).fill(DS.Color.ink))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.35)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.35)
             .contentShape(Capsule())
-            .animation(DS.Motion.hover, value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? DS.Motion.pressScale : 1)
+            .animation(DS.Motion.press, value: configuration.isPressed)
     }
 }
 
@@ -51,8 +52,10 @@ struct SecondaryButtonStyle: ButtonStyle {
                 .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1))
                 .contentShape(Capsule())
                 .opacity(isEnabled ? 1 : 0.4)
-                .onHover { hovering = $0 }
+                .pointerHover($hovering)
                 .animation(DS.Motion.hover, value: hovering)
+                .scaleEffect(configuration.isPressed ? DS.Motion.pressScale : 1)
+                .animation(DS.Motion.press, value: configuration.isPressed)
         }
     }
 }
@@ -83,8 +86,10 @@ struct GhostButtonStyle: ButtonStyle {
                         .fill(hovering || configuration.isPressed ? DS.Color.hover : .clear)
                 )
                 .contentShape(Capsule())
-                .onHover { hovering = $0 }
+                .pointerHover($hovering)
                 .animation(DS.Motion.hover, value: hovering)
+                .scaleEffect(configuration.isPressed ? DS.Motion.pressScale : 1)
+                .animation(DS.Motion.press, value: configuration.isPressed)
         }
     }
 }
@@ -101,27 +106,34 @@ struct IconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: symbolSize, weight: .regular))
-                .foregroundStyle(hovering ? DS.Color.textPrimary : tint)
-                .frame(width: size, height: size)
-                .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous)
-                        .fill(hovering ? DS.Color.hover : .clear)
-                )
-                .contentShape(Rectangle())
+            ZStack {
+                // Symbol swaps (copy → checkmark) blend into one another.
+                Image(systemName: systemName)
+                    .font(.system(size: symbolSize, weight: .regular))
+                    .id(systemName)
+                    .transition(.morph)
+            }
+            .foregroundStyle(hovering ? DS.Color.textPrimary : tint)
+            .frame(width: size, height: size)
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous)
+                    .fill(hovering ? DS.Color.hover : .clear)
+            )
+            .contentShape(Rectangle())
+            .animation(DS.Motion.hover, value: hovering)
+            .animation(DS.Motion.morph, value: systemName)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle(scale: DS.Motion.iconPressScale))
         .help(help)
-        .onHover { hovering = $0 }
-        .animation(DS.Motion.hover, value: hovering)
+        .pointerHover($hovering)
         .accessibilityLabel(help)
     }
 }
 
 // MARK: - Rows & surfaces
 
-/// A row with ChatGPT-style hover and selected fills.
+/// A row with ChatGPT-style hover and selected fills. Fills snap: rows are swept past
+/// constantly, and a fade would trail behind the pointer.
 struct HoverRowBackground: ViewModifier {
     var selected: Bool
     var radius: CGFloat = DS.Radius.row
@@ -133,8 +145,35 @@ struct HoverRowBackground: ViewModifier {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(selected ? DS.Color.selected : (hovering ? DS.Color.hover : .clear))
             )
-            .onHover { hovering = $0 }
-            .animation(DS.Motion.hover, value: hovering)
+            .pointerHover($hovering)
+    }
+}
+
+/// List-row button: hover and pressed fills snap, like native Mac lists.
+struct RowButtonStyle: ButtonStyle {
+    var selected = false
+    var radius: CGFloat = DS.Radius.row
+
+    func makeBody(configuration: Configuration) -> some View {
+        RowBody(configuration: configuration, selected: selected, radius: radius)
+    }
+
+    private struct RowBody: View {
+        let configuration: ButtonStyleConfiguration
+        let selected: Bool
+        let radius: CGFloat
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .background(
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(
+                            selected || configuration.isPressed
+                                ? DS.Color.selected : (hovering ? DS.Color.hover : .clear))
+                )
+                .pointerHover($hovering)
+        }
     }
 }
 
@@ -197,15 +236,21 @@ struct ThinProgressBar: View {
     var height: CGFloat = 4
     var body: some View {
         GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(DS.Color.border)
-                Capsule()
-                    .fill(DS.Color.ink)
-                    .frame(width: max(height, geo.size.width * min(max(value, 0), 1)))
-            }
+            let width = geo.size.width
+            let fraction = max(min(max(value, 0), 1), width > 0 ? height / width : 0)
+            Capsule()
+                .fill(DS.Color.border)
+                .overlay(alignment: .leading) {
+                    // A full-width fill slid into place: progress animates an offset, not a frame.
+                    Capsule()
+                        .fill(DS.Color.ink)
+                        .frame(width: width)
+                        .offset(x: -width * (1 - fraction))
+                        .animation(DS.Motion.progress, value: value)
+                }
+                .clipShape(Capsule())
         }
         .frame(height: height)
-        .animation(.easeOut(duration: 0.3), value: value)
     }
 }
 
@@ -222,7 +267,23 @@ struct ProgressRing: View {
                 .rotationEffect(.degrees(-90))
         }
         .frame(width: size, height: size)
-        .animation(.easeOut(duration: 0.3), value: value)
+        .animation(DS.Motion.progress, value: value)
+    }
+}
+
+/// Indeterminate spinner. It turns faster than the system one: a quick loader makes the wait feel shorter.
+struct Spinner: View {
+    var size: CGFloat = 13
+    @State private var turning = false
+
+    var body: some View {
+        Circle()
+            .trim(from: 0, to: 0.72)
+            .stroke(DS.Color.textSecondary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            .frame(width: size, height: size)
+            .rotationEffect(.degrees(turning ? 360 : 0))
+            .animation(DS.Motion.spin, value: turning)
+            .onAppear { turning = true }
     }
 }
 
@@ -239,28 +300,34 @@ struct Badge: View {
 }
 
 /// Moving highlight across text for in-progress labels ("Searching Wikipedia…").
+/// Under Reduce Motion the sweep becomes a gentle opacity pulse.
 struct Shimmer: ViewModifier {
-    @State private var phase: CGFloat = -1
+    @Environment(\.motionReduced) private var reduced
+    @State private var sweeping = false
+
     func body(content: Content) -> some View {
-        content
-            .overlay(
-                GeometryReader { geo in
-                    LinearGradient(
-                        colors: [.clear, DS.Color.surface.opacity(0.85), .clear],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                    .frame(width: geo.size.width * 0.6)
-                    .offset(x: phase * geo.size.width * 1.4)
-                    .blendMode(.normal)
-                }
-                .mask(content)
-                .allowsHitTesting(false)
-            )
-            .onAppear {
-                withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) {
-                    phase = 1
-                }
+        Group {
+            if reduced {
+                content
+                    .opacity(sweeping ? 0.55 : 1)
+                    .animation(DS.Motion.pulse, value: sweeping)
+            } else {
+                content.overlay(
+                    GeometryReader { geo in
+                        LinearGradient(
+                            colors: [.clear, DS.Color.surface.opacity(0.85), .clear],
+                            startPoint: .leading, endPoint: .trailing
+                        )
+                        .frame(width: geo.size.width * 0.6)
+                        .offset(x: (sweeping ? 1 : -1) * geo.size.width * 1.4)
+                        .animation(DS.Motion.shimmer, value: sweeping)
+                    }
+                    .mask(content)
+                    .allowsHitTesting(false)
+                )
             }
+        }
+        .onAppear { sweeping = true }
     }
 }
 
@@ -274,18 +341,16 @@ extension View {
 
 /// Pulsing dot shown while waiting for the first token.
 struct PulsingDot: View {
+    @Environment(\.motionReduced) private var reduced
     @State private var on = false
     var body: some View {
         Circle()
             .fill(DS.Color.ink)
             .frame(width: 10, height: 10)
-            .scaleEffect(on ? 1 : 0.6)
-            .opacity(on ? 1 : 0.5)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) {
-                    on = true
-                }
-            }
+            .scaleEffect(on || reduced ? 1 : 0.75)
+            .opacity(on ? 1 : 0.45)
+            .animation(DS.Motion.pulse, value: on)
+            .onAppear { on = true }
     }
 }
 

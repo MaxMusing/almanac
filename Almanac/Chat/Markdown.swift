@@ -190,11 +190,13 @@ enum MarkdownInline {
         return out
     }
 
+    private static let citationPattern = try! NSRegularExpression(pattern: #" ?\[(\d{1,2})\]"#)
+
     /// Turns "[1]" into a small, quiet superscript marker.
     private static func styleCitationMarkers(_ s: inout AttributedString, baseSize: CGFloat) {
         let plain = String(s.characters)
         guard plain.contains("[") else { return }
-        let pattern = try! NSRegularExpression(pattern: #" ?\[(\d{1,2})\]"#)
+        let pattern = citationPattern
         let matches = pattern.matches(in: plain, range: NSRange(plain.startIndex..., in: plain))
         for match in matches.reversed() {
             guard let r = Range(match.range, in: plain),
@@ -223,8 +225,10 @@ struct MarkdownView: View {
     var body: some View {
         let blocks = MarkdownParser.parse(text)
         VStack(alignment: .leading, spacing: 0) {
+            // While streaming only the last block changes; equatable blocks skip the rest.
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
                 MarkdownBlockView(block: block)
+                    .equatable()
                     .padding(.top, index == 0 ? 0 : spacing(before: block, after: blocks[index - 1]))
             }
         }
@@ -241,7 +245,7 @@ struct MarkdownView: View {
     }
 }
 
-struct MarkdownBlockView: View {
+struct MarkdownBlockView: View, Equatable {
     let block: MarkdownBlock
 
     var body: some View {
@@ -327,13 +331,22 @@ struct CodeBlockView: View {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(code, forType: .string)
                     copied = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                 } label: {
-                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(DS.Font.caption)
-                        .foregroundStyle(DS.Color.textSecondary)
+                    ZStack(alignment: .trailing) {
+                        Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                            .font(DS.Font.caption)
+                            .foregroundStyle(DS.Color.textSecondary)
+                            .id(copied)
+                            .transition(.morph)
+                    }
+                    .animation(DS.Motion.morph, value: copied)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
+                .task(id: copied) {
+                    guard copied else { return }
+                    do { try await ActiveClock.sleep(1.5) } catch { return }
+                    copied = false
+                }
             }
             .padding(.horizontal, 14)
             .frame(height: 34)

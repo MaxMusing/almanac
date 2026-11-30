@@ -1,8 +1,13 @@
 import SwiftUI
 
+/// Sending, switching threads and ⌘N all snap: they happen all day, so the empty state and
+/// the conversation swap in one frame.
 struct ConversationView: View {
     @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var app: AppState
+    @Environment(\.motionReduced) private var reduced
+    /// Auto-scroll follows the answer only while the reader is at the bottom.
+    @State private var following = true
 
     private var isEmpty: Bool { chat.messages.isEmpty && !chat.isGenerating }
 
@@ -16,10 +21,8 @@ struct ConversationView: View {
                     .foregroundStyle(DS.Color.textPrimary)
                     .multilineTextAlignment(.center)
                     .padding(.bottom, 28)
-                    .transition(.opacity)
             } else {
                 messageList
-                    .transition(.opacity)
             }
 
             VStack(spacing: 10) {
@@ -34,7 +37,6 @@ struct ConversationView: View {
                     .frame(maxWidth: DS.Layout.column)
                     .padding(.horizontal, DS.Layout.gutter + 4)
                     .padding(.top, 18)
-                    .transition(.opacity)
                 Spacer(minLength: 24)
             } else {
                 Text("Almanac can make mistakes. Check important information.")
@@ -46,7 +48,6 @@ struct ConversationView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(DS.Color.surface)
-        .animation(DS.Motion.spring, value: isEmpty)
     }
 
     private var greeting: String {
@@ -60,27 +61,30 @@ struct ConversationView: View {
         }
     }
 
+    private var actions: MessageActions {
+        let chat = chat
+        return MessageActions(
+            copy: { chat.copy($0) }, regenerate: { chat.regenerate() }, openCitation: { chat.openCitation($0) })
+    }
+
     private var messageList: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    let count = chat.messages.count
                     ForEach(Array(chat.messages.enumerated()), id: \.element.id) { index, message in
-                        Group {
-                            if message.role == .user {
-                                UserMessageView(message: message)
-                            } else {
-                                AssistantMessageView(
-                                    message: message, isLast: index == chat.messages.count - 1)
-                            }
+                        row(message, isLast: index == count - 1)
+                            .padding(.top, index == 0 ? 0 : spacing(before: message, index: index))
+                            .id(message.id)
+                    }
+                    ZStack {
+                        if let error = chat.generationError, !chat.isGenerating {
+                            GenerationErrorView(message: error) { chat.regenerate() }
+                                .padding(.top, 16)
+                                .transition(.nudge(y: DS.Motion.nudge, reduced: reduced))
                         }
-                        .padding(.top, index == 0 ? 0 : spacing(before: message, index: index))
-                        .id(message.id)
                     }
-                    if let error = chat.generationError, !chat.isGenerating {
-                        GenerationErrorView(message: error) { chat.regenerate() }
-                            .padding(.top, 16)
-                            .id("error")
-                    }
+                    .animation(DS.Motion.enter, value: chat.generationError)
                     Color.clear.frame(height: 28).id("bottom")
                 }
                 .frame(maxWidth: DS.Layout.column)
@@ -89,19 +93,29 @@ struct ConversationView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.automatic)
-            .onAppear { scrollToBottom(proxy) }
+            .modifier(BottomFollowing(following: $following, live: chat.live, proxy: proxy))
+            // A fresh scroll view per thread opens at the bottom on its first frame.
+            .id(chat.selectedThreadID)
+            .onChange(of: chat.selectedThreadID) { _, _ in following = true }
             .onChange(of: chat.messages.count) { _, _ in
-                withAnimation(DS.Motion.spring) { proxy.scrollTo("bottom", anchor: .bottom) }
-            }
-            .onChange(of: chat.messages.last?.content.count ?? 0) { _, _ in
+                following = true
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
-            .onChange(of: chat.selectedThreadID) { _, _ in scrollToBottom(proxy) }
         }
     }
 
-    private func scrollToBottom(_ proxy: ScrollViewProxy) {
-        DispatchQueue.main.async { proxy.scrollTo("bottom", anchor: .bottom) }
+    @ViewBuilder private func row(_ message: ChatMessage, isLast: Bool) -> some View {
+        let copied = chat.copiedMessageID == message.id
+        if message.role == .user {
+            UserMessageView(message: message, copied: copied, actions: actions)
+                .equatable()
+        } else {
+            AssistantMessageView(
+                message: message, isLast: isLast, copied: copied,
+                live: message.isStreaming ? chat.live : LiveAnswer.idle, actions: actions
+            )
+            .equatable()
+        }
     }
 
     private func spacing(before message: ChatMessage, index: Int) -> CGFloat {
@@ -111,17 +125,67 @@ struct ConversationView: View {
     }
 }
 
+/// Keeps the newest text in view while the answer streams, unless the user scrolled up to read.
+private struct BottomFollowing: ViewModifier {
+    @Binding var following: Bool
+    let live: LiveAnswer
+    let proxy: ScrollViewProxy
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content
+                .defaultScrollAnchor(.bottom, for: .initialOffset)
+                // Pinned to the bottom edge while following, so growth scrolls in the same layout pass.
+                .defaultScrollAnchor(following ? .bottom : nil, for: .sizeChanges)
+                .onScrollGeometryChange(for: Bool.self) { geo in
+                    geo.contentOffset.y + geo.containerSize.height >= geo.contentSize.height - 24
+                } action: { _, atBottom in
+                    if following != atBottom { following = atBottom }
+                }
+        } else {
+            content
+                .onAppear { DispatchQueue.main.async { proxy.scrollTo("bottom", anchor: .bottom) } }
+                .background(StreamFollower(live: live, proxy: proxy))
+        }
+    }
+}
+
+/// macOS 14: scrolls with each streamed update. Observes only the live answer, so the
+/// conversation itself doesn't re-render per token.
+private struct StreamFollower: View {
+    @ObservedObject var live: LiveAnswer
+    let proxy: ScrollViewProxy
+
+    var body: some View {
+        Color.clear
+            .onChange(of: live.message?.content.count ?? 0) { _, _ in
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
+    }
+}
+
 /// Quiet line above the composer when the model isn't ready.
 struct ModelStatusPill: View {
     @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var app: AppState
+    @Environment(\.motionReduced) private var reduced
+
+    /// Animates when the kind of status changes, not on every download percent.
+    private var kind: Int {
+        switch chat.modelStatus {
+        case .loading: 1
+        case .downloading: 2
+        case .failed: 3
+        case .none, .ready: 0
+        }
+    }
 
     var body: some View {
         Group {
             switch chat.modelStatus {
             case .loading(let name):
                 pill {
-                    ProgressView().controlSize(.small).scaleEffect(0.7).frame(width: 14, height: 14)
+                    Spinner(size: 12)
                     Text("Loading \(name)…")
                 }
             case .downloading(let name, let fraction):
@@ -146,8 +210,8 @@ struct ModelStatusPill: View {
                 EmptyView()
             }
         }
-        .transition(.opacity.combined(with: .move(edge: .bottom)))
-        .animation(DS.Motion.spring, value: chat.modelStatus)
+        .transition(.nudge(y: DS.Motion.nudge, reduced: reduced))
+        .animation(DS.Motion.enter, value: kind)
     }
 
     private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -189,9 +253,8 @@ struct SuggestionList: View {
                     .padding(.horizontal, 12)
                     .frame(height: 38)
                     .contentShape(Rectangle())
-                    .hoverRow(radius: 10)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowButtonStyle(radius: 10))
             }
         }
     }

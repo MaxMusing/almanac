@@ -1,20 +1,36 @@
 import AppKit
 import SwiftUI
 
+/// Typing, growing and Return-to-send all snap; only the send/stop glyph morphs, and only
+/// when it's clicked or the answer finishes.
 struct ComposerView: View {
     @EnvironmentObject private var chat: ChatController
     @Environment(\.colorScheme) private var scheme
     var placeholder = "Ask anything"
     @State private var textHeight: CGFloat = 22
 
+    var body: some View {
+        ComposerBody(
+            composer: chat.composer, chat: chat, scheme: scheme, placeholder: placeholder,
+            textHeight: $textHeight)
+    }
+}
+
+private struct ComposerBody: View {
+    @ObservedObject var composer: ComposerModel
+    let chat: ChatController
+    let scheme: ColorScheme
+    let placeholder: String
+    @Binding var textHeight: CGFloat
+
     private var canSend: Bool {
-        !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !composer.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 10) {
             ZStack(alignment: .topLeading) {
-                if chat.draft.isEmpty {
+                if composer.draft.isEmpty {
                     Text(placeholder)
                         .font(DS.Font.body)
                         .foregroundStyle(DS.Color.textTertiary)
@@ -22,8 +38,11 @@ struct ComposerView: View {
                         .allowsHitTesting(false)
                 }
                 ComposerTextView(
-                    text: $chat.draft, height: $textHeight, focusToken: chat.composerFocusToken,
-                    onSubmit: { if !chat.isGenerating { chat.send() } }
+                    text: $composer.draft, height: $textHeight, focusToken: composer.focusToken,
+                    onSubmit: {
+                        guard !chat.isGenerating else { return }
+                        DS.Motion.snap { chat.send() }
+                    }
                 )
                 .frame(height: textHeight)
             }
@@ -44,39 +63,38 @@ struct ComposerView: View {
         )
         .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.045), radius: 4, y: 2)
         .shadow(color: .black.opacity(scheme == .dark ? 0.25 : 0.035), radius: 20, y: 6)
-        .animation(DS.Motion.spring, value: textHeight)
         .contentShape(Rectangle())
-        .onTapGesture { chat.composerFocusToken += 1 }
+        .onTapGesture { composer.focusToken += 1 }
     }
 
-    @ViewBuilder private var sendButton: some View {
-        if chat.isGenerating {
-            Button { chat.stop() } label: {
-                Image(systemName: "square.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(DS.Color.onInk)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(DS.Color.ink))
+    /// One circle that stays put; the arrow and the stop square blend into each other.
+    private var sendButton: some View {
+        let generating = chat.isGenerating
+        let active = generating || canSend
+        return Button {
+            if generating { chat.stop() } else { chat.send() }
+        } label: {
+            ZStack {
+                if generating {
+                    Image(systemName: "square.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .transition(.morph)
+                } else {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 14, weight: .bold))
+                        .transition(.morph)
+                }
             }
-            .buttonStyle(.plain)
-            .help("Stop")
-            .keyboardShortcut(".", modifiers: .command)
-            .transition(.scale.combined(with: .opacity))
-        } else {
-            Button { chat.send() } label: {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(canSend ? DS.Color.onInk : DS.Color.onInkDisabled)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(canSend ? DS.Color.ink : DS.Color.inkDisabled))
-                    .animation(DS.Motion.hover, value: canSend)
-            }
-            .buttonStyle(.plain)
-            .disabled(!canSend)
-            .help("Send")
-            .tourAnchor("composer-send")
-            .transition(.scale.combined(with: .opacity))
+            .foregroundStyle(active ? DS.Color.onInk : DS.Color.onInkDisabled)
+            .frame(width: 32, height: 32)
+            .background(Circle().fill(active ? DS.Color.ink : DS.Color.inkDisabled))
+            .contentShape(Circle())
+            .animation(DS.Motion.morph, value: generating)
         }
+        .buttonStyle(PressableButtonStyle(scale: DS.Motion.iconPressScale))
+        .disabled(!active)
+        .help(generating ? "Stop" : "Send")
+        .tourAnchor("composer-send")
     }
 }
 
@@ -127,7 +145,7 @@ struct ComposerTextView: NSViewRepresentable {
         context.coordinator.textView = tv
         DispatchQueue.main.async {
             tv.window?.makeFirstResponder(tv)
-            context.coordinator.recalculateHeight()
+            context.coordinator.recalculateHeight(deferred: true)
         }
         return scroll
     }
@@ -138,7 +156,7 @@ struct ComposerTextView: NSViewRepresentable {
         if tv.string != text {
             tv.string = text
             tv.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
-            context.coordinator.recalculateHeight()
+            context.coordinator.recalculateHeight(deferred: true)
         }
         if context.coordinator.lastFocusToken != focusToken {
             context.coordinator.lastFocusToken = focusToken
@@ -160,17 +178,22 @@ struct ComposerTextView: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let tv = textView else { return }
             parent.text = tv.string
-            recalculateHeight()
+            recalculateHeight(deferred: false)
         }
 
-        func recalculateHeight() {
+        /// Typing resizes in the same pass as the text change, so a new line is never clipped
+        /// for a frame. Calls from inside a SwiftUI update must defer.
+        func recalculateHeight(deferred: Bool) {
             guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
             lm.ensureLayout(for: tc)
             let used = lm.usedRect(for: tc).height
             let h = min(max(ceil(used), parent.minHeight), parent.maxHeight)
-            if abs(h - parent.height) > 0.5 {
-                let binding = parent.$height
+            guard abs(h - parent.height) > 0.5 else { return }
+            let binding = parent.$height
+            if deferred {
                 DispatchQueue.main.async { binding.wrappedValue = h }
+            } else {
+                binding.wrappedValue = h
             }
         }
     }

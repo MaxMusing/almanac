@@ -1,10 +1,14 @@
 import SwiftUI
 
 /// ⌘K: search chats, ChatGPT style. Up/Down to move, Return to open, Esc to close.
+/// It opens, closes and moves its selection with no animation, like Raycast.
 struct SearchPalette: View {
     @EnvironmentObject private var chat: ChatController
     @State private var query = ""
     @State private var selection = 0
+    @State private var threads: [ChatThread] = []
+    /// Hover selects only when the pointer really moves, not when rows scroll under it.
+    @State private var pointer = NSEvent.mouseLocation
     @FocusState private var focused: Bool
 
     private enum Entry: Identifiable {
@@ -19,8 +23,7 @@ struct SearchPalette: View {
     }
 
     private var entries: [Entry] {
-        let threads = chat.searchThreads(query)
-        return (query.isEmpty ? [.newChat] : []) + threads.prefix(40).map { .thread($0) }
+        (query.isEmpty ? [.newChat] : []) + threads.prefix(40).map { .thread($0) }
     }
 
     var body: some View {
@@ -49,7 +52,7 @@ struct SearchPalette: View {
                 let list = entries
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: 1) {
                             if list.isEmpty {
                                 Text("No chats match “\(query)”")
                                     .font(DS.Font.callout)
@@ -59,18 +62,25 @@ struct SearchPalette: View {
                             }
                             ForEach(Array(list.enumerated()), id: \.element.id) { index, entry in
                                 row(entry, selected: index == selection)
-                                    .id(index)
                                     .onTapGesture {
                                         selection = index
                                         openSelected()
                                     }
-                                    .onHover { if $0 { selection = index } }
+                                    .onContinuousHover { phase in
+                                        guard case .active = phase else { return }
+                                        let location = NSEvent.mouseLocation
+                                        guard location != pointer else { return }
+                                        pointer = location
+                                        selection = index
+                                    }
                             }
                         }
                         .padding(8)
                     }
                     .frame(maxHeight: 380)
-                    .onChange(of: selection) { _, s in proxy.scrollTo(s) }
+                    .onChange(of: selection) { _, s in
+                        if list.indices.contains(s) { proxy.scrollTo(list[s].id) }
+                    }
                 }
             }
             .frame(width: 600)
@@ -94,9 +104,16 @@ struct SearchPalette: View {
         .onAppear {
             query = ""
             selection = 0
-            focused = true
+            threads = chat.searchThreads("")
+            pointer = NSEvent.mouseLocation
+            // The field isn't in the window yet during onAppear; focusing now would leave
+            // typing in the composer behind the palette.
+            DispatchQueue.main.async { focused = true }
         }
-        .onChange(of: query) { _, _ in selection = 0 }
+        .onChange(of: query) { _, q in
+            threads = chat.searchThreads(q)
+            selection = 0
+        }
         .onKeyPress(.downArrow) {
             selection = min(selection + 1, max(entries.count - 1, 0))
             return .handled
@@ -154,7 +171,7 @@ struct SearchPalette: View {
     }
 
     private func close() {
-        withAnimation(DS.Motion.fade) { chat.showThreadSearch = false }
+        DS.Motion.snap { chat.showThreadSearch = false }
         chat.composerFocusToken += 1
     }
 

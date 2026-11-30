@@ -70,9 +70,8 @@ private struct PaneRow: View {
             .padding(.horizontal, 10)
             .frame(height: DS.Layout.rowHeight)
             .contentShape(Rectangle())
-            .hoverRow(selected: selected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowButtonStyle(selected: selected))
     }
 }
 
@@ -469,12 +468,13 @@ private struct FactRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             IconButton(systemName: "trash", help: "Forget", size: 26, symbolSize: 12, action: onDelete)
                 .opacity(hovering ? 1 : 0)
+                .animation(DS.Motion.reveal, value: hovering)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
-        .onHover { hovering = $0 }
+        .pointerHover($hovering)
     }
 }
 
@@ -501,6 +501,8 @@ private struct TitlebarHider: NSViewRepresentable {
             window.titlebarAppearsTransparent = true
             window.titlebarSeparatorStyle = .none
             window.styleMask.insert(.fullSizeContentView)
+            // ⌘, should open Settings at once, without the window zoom.
+            window.animationBehavior = .none
         }
     }
 }

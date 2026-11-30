@@ -11,11 +11,12 @@ struct RootView: View {
                 UnsupportedView()
             } else if !prefs.prefs.onboardingComplete {
                 OnboardingView()
+                    .transition(.opacity)
             } else {
                 MainChatView()
+                    .transition(.opacity)
             }
         }
-        .animation(DS.Motion.fade, value: prefs.prefs.onboardingComplete)
         .onAppear { UITour.openSettings = { openSettings() } }
     }
 }

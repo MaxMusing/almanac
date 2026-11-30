@@ -13,7 +13,7 @@ struct SidebarView: View {
                         chat.newChat()
                     }
                     SidebarActionRow(icon: "magnifyingglass", title: "Search chats", shortcut: "⌘K") {
-                        chat.showThreadSearch = true
+                        DS.Motion.snap { chat.showThreadSearch = true }
                     }
                     SidebarActionRow(
                         icon: "books.vertical", title: "Library", shortcut: "⇧⌘F",
@@ -77,17 +77,15 @@ struct SidebarActionRow: View {
                     .foregroundStyle(DS.Color.textPrimary)
                 Spacer(minLength: 4)
                 if let shortcut, hovering {
-                    KeyHint(keys: shortcut).transition(.opacity)
+                    KeyHint(keys: shortcut)
                 }
             }
             .padding(.horizontal, 10)
             .frame(height: DS.Layout.rowHeight)
             .contentShape(Rectangle())
-            .hoverRow(selected: selected)
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(DS.Motion.hover, value: hovering)
+        .buttonStyle(RowButtonStyle(selected: selected))
+        .pointerHover($hovering)
     }
 }
 
@@ -135,7 +133,7 @@ struct ThreadRow: View {
         .hoverRow(selected: selected)
         .tourAnchor("thread-\(thread.title)")
         .onTapGesture { chat.selectThread(thread.id) }
-        .onHover { hovering = $0 }
+        .pointerHover($hovering)
         .contextMenu { menuItems }
     }
 
@@ -174,12 +172,13 @@ struct SidebarFooter: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var library: LibraryService
+    @Environment(\.motionReduced) private var reduced
 
     var body: some View {
         VStack(spacing: 8) {
             if let summary = downloads.summary {
                 DownloadCard(summary: summary)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .transition(.nudge(y: 8, reduced: reduced))
             }
             HStack(spacing: 8) {
                 SettingsLink {
@@ -195,9 +194,8 @@ struct SidebarFooter: View {
                     .padding(.horizontal, 10)
                     .frame(height: DS.Layout.rowHeight)
                     .contentShape(Rectangle())
-                    .hoverRow()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowButtonStyle())
 
                 libraryStatus
                     .padding(.trailing, 10)
@@ -206,7 +204,7 @@ struct SidebarFooter: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 10)
         .padding(.top, 6)
-        .animation(DS.Motion.spring, value: downloads.summary != nil)
+        .animation(DS.Motion.enter, value: downloads.summary != nil)
     }
 
     private var libraryStatus: some View {

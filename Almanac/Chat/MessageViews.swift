@@ -1,9 +1,22 @@
 import SwiftUI
 
-struct UserMessageView: View {
-    @EnvironmentObject private var chat: ChatController
+/// What a message row can do. Rows take closures instead of observing `ChatController`, so
+/// they re-render only when their own message changes.
+struct MessageActions {
+    var copy: (ChatMessage) -> Void
+    var regenerate: () -> Void
+    var openCitation: (Citation) -> Void
+}
+
+struct UserMessageView: View, Equatable {
     let message: ChatMessage
+    let copied: Bool
+    let actions: MessageActions
     @State private var hovering = false
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.message == b.message && a.copied == b.copied
+    }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
@@ -21,84 +34,105 @@ struct UserMessageView: View {
                 )
                 .frame(maxWidth: 560, alignment: .trailing)
             HStack(spacing: 2) {
-                IconButton(systemName: "doc.on.doc", help: "Copy", size: 26, symbolSize: 12) {
-                    chat.copy(message)
+                IconButton(
+                    systemName: copied ? "checkmark" : "doc.on.doc", help: "Copy", size: 26, symbolSize: 12
+                ) {
+                    actions.copy(message)
                 }
             }
-            .opacity(hovering ? 1 : 0)
+            .opacity(hovering || copied ? 1 : 0)
+            .animation(DS.Motion.reveal, value: hovering)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.leading, 64)
         .contentShape(Rectangle())
-        .onHover { hovering = $0 }
-        .animation(DS.Motion.hover, value: hovering)
+        .pointerHover($hovering)
     }
 }
 
-struct AssistantMessageView: View {
-    @EnvironmentObject private var chat: ChatController
+/// An answer. While it streams, `live` is the controller's `LiveAnswer` and the text comes
+/// from there; afterwards it's `LiveAnswer.idle`, so the row keeps its identity and the
+/// chips and actions can fade in when the answer completes.
+struct AssistantMessageView: View, Equatable {
     let message: ChatMessage
     let isLast: Bool
+    let copied: Bool
+    @ObservedObject var live: LiveAnswer
+    let actions: MessageActions
+    @Environment(\.motionReduced) private var reduced
     @State private var hovering = false
     @State private var showThinking = false
-    @State private var copied = false
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let thinking = message.thinking, !thinking.isEmpty {
-                thinkingDisclosure(thinking)
-            }
-            if message.content.isEmpty && message.isStreaming {
-                StreamingStatusView(text: chat.statusLine)
-            } else {
-                MarkdownView(text: message.content)
-            }
-            if !message.citations.isEmpty && !(message.isStreaming && message.content.isEmpty) {
-                CitationChips(citations: message.citations) { chat.openCitation($0) }
-                    .padding(.top, 2)
-                    .transition(.opacity)
-            }
-            if !message.isStreaming {
-                actions
-                    .opacity(isLast || hovering ? 1 : 0)
-                    .padding(.leading, -6)
-                    .padding(.top, -4)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
-        .animation(DS.Motion.hover, value: hovering)
+    /// `live` and `actions` are left out: `live` only swaps when `message.isStreaming` flips,
+    /// and the action closures are rebuilt every render without changing behaviour.
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.message == b.message && a.isLast == b.isLast && a.copied == b.copied
     }
 
-    private var actions: some View {
+    private var shown: ChatMessage {
+        if let streaming = live.message, streaming.id == message.id { return streaming }
+        return message
+    }
+
+    var body: some View {
+        let shown = shown
+        VStack(alignment: .leading, spacing: 12) {
+            if let thinking = shown.thinking, !thinking.isEmpty {
+                thinkingDisclosure(thinking, message: shown)
+            }
+            if shown.content.isEmpty && shown.isStreaming {
+                StreamingStatusView(text: live.statusLine)
+            } else {
+                MarkdownView(text: shown.content)
+            }
+            if !shown.isStreaming {
+                Group {
+                    if !shown.citations.isEmpty {
+                        CitationChips(citations: shown.citations, onTap: actions.openCitation)
+                            .padding(.top, 2)
+                    }
+                    actions(for: shown)
+                        .opacity(isLast || hovering || copied ? 1 : 0)
+                        .animation(DS.Motion.reveal, value: hovering)
+                        .padding(.leading, -6)
+                        .padding(.top, -4)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(DS.Motion.enter, value: shown.isStreaming)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .pointerHover($hovering)
+    }
+
+    private func actions(for message: ChatMessage) -> some View {
         HStack(spacing: 0) {
             IconButton(
                 systemName: copied ? "checkmark" : "doc.on.doc", help: "Copy", size: 28, symbolSize: 13
             ) {
-                chat.copy(message)
-                copied = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                actions.copy(message)
             }
             if isLast {
                 IconButton(systemName: "arrow.clockwise", help: "Regenerate", size: 28, symbolSize: 13) {
-                    chat.regenerate()
+                    actions.regenerate()
                 }
             }
         }
     }
 
-    private func thinkingDisclosure(_ thinking: String) -> some View {
+    private func thinkingDisclosure(_ thinking: String, message: ChatMessage) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
-                withAnimation(DS.Motion.spring) { showThinking.toggle() }
+                DS.Motion.perform(DS.Motion.disclose) { showThinking.toggle() }
             } label: {
                 HStack(spacing: 4) {
-                    Text(thinkingLabel)
+                    Text(thinkingLabel(message))
                         .font(DS.Font.ui)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .rotationEffect(.degrees(showThinking ? 90 : 0))
+                        .animation(DS.Motion.inOut(DS.Motion.Duration.disclose), value: showThinking)
                 }
                 .foregroundStyle(DS.Color.textSecondary)
                 .contentShape(Rectangle())
@@ -116,12 +150,12 @@ struct AssistantMessageView: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.nudge(y: -DS.Motion.nudge, reduced: reduced))
             }
         }
     }
 
-    private var thinkingLabel: String {
+    private func thinkingLabel(_ message: ChatMessage) -> String {
         if let d = message.thinkingDuration, !(message.isStreaming && message.content.isEmpty) {
             return "Thought for \(max(1, Int(d.rounded())))s"
         }
@@ -129,26 +163,39 @@ struct AssistantMessageView: View {
     }
 }
 
+/// "Searching Wikipedia…", "Reading…", "Writing…": each step blends into the next.
 struct StreamingStatusView: View {
     let text: String?
+
+    private var label: String? {
+        guard let text, text != "Thinking" else { return nil }
+        return text
+    }
+
     var body: some View {
-        if let text, text != "Thinking" {
-            HStack(spacing: 8) {
-                Image(systemName: text.hasPrefix("Search") ? "magnifyingglass" : (text.hasPrefix("Read") ? "book" : "pencil.line"))
+        ZStack(alignment: .leading) {
+            if let label {
+                HStack(spacing: 8) {
+                    Image(
+                        systemName: label.hasPrefix("Search")
+                            ? "magnifyingglass" : (label.hasPrefix("Read") ? "book" : "pencil.line")
+                    )
                     .font(.system(size: 13))
-                Text(text + "…")
-                    .font(DS.Font.callout)
-                    .lineLimit(1)
+                    Text(label + "…")
+                        .font(DS.Font.callout)
+                        .lineLimit(1)
+                }
+                .foregroundStyle(DS.Color.textSecondary)
+                .shimmer()
+                .id(label)
+                .transition(.morph)
+            } else {
+                PulsingDot()
+                    .transition(.morph)
             }
-            .foregroundStyle(DS.Color.textSecondary)
-            .shimmer()
-            .frame(height: 22)
-            .transition(.opacity)
-        } else {
-            PulsingDot()
-                .frame(height: 22)
-                .transition(.opacity)
         }
+        .frame(height: 22)
+        .animation(DS.Motion.morph, value: label)
     }
 }
 
@@ -190,12 +237,12 @@ struct CitationChip: View {
             .background(Capsule().fill(hovering ? DS.Color.hover : DS.Color.surface))
             .overlay(Capsule().strokeBorder(DS.Color.border, lineWidth: 1))
             .contentShape(Capsule())
+            .animation(DS.Motion.hover, value: hovering)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .tourAnchor("citation-\(citation.index)")
         .help("Open “\(citation.title)”")
-        .onHover { hovering = $0 }
-        .animation(DS.Motion.hover, value: hovering)
+        .pointerHover($hovering)
     }
 }
 

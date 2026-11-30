@@ -6,6 +6,7 @@ struct OnboardingView: View {
     @State private var showOtherModels = false
     @State private var wikipediaKey = "test"
     @State private var selectedExtras: Set<String> = []
+    @Environment(\.motionReduced) private var reduced
 
     private var memory: Int { SystemMemory.totalGB }
     private var freeBytes: Int64 { SystemMemory.freeDiskBytes }
@@ -26,10 +27,7 @@ struct OnboardingView: View {
                         if step == 1 { modelStep } else { libraryStep }
                     }
                     .id(step)
-                    .transition(
-                        .asymmetric(
-                            insertion: .opacity.combined(with: .offset(x: step == 1 ? -24 : 24)),
-                            removal: .opacity))
+                    .transition(stepTransition)
                     Spacer(minLength: 40)
                 }
                 .frame(maxWidth: 480)
@@ -39,9 +37,20 @@ struct OnboardingView: View {
             .scrollBounceBehavior(.basedOnSize)
             }
         }
-        .animation(DS.Motion.spring, value: step)
         .toolbar(.hidden, for: .windowToolbar)
         .onAppear(perform: preselect)
+    }
+
+    /// The old step leaves fast so the two never sit on top of each other; the new one blends
+    /// in from the side it comes from (forward from the right, back from the left).
+    private var stepTransition: AnyTransition {
+        .asymmetric(
+            insertion: .morph.combined(with: .offset(x: reduced ? 0 : step == 1 ? -12 : 12)),
+            removal: AnyTransition.morph.animation(DS.Motion.out(0.12)))
+    }
+
+    private func go(to newStep: Int) {
+        DS.Motion.perform(DS.Motion.page) { app.onboardingStep = newStep }
     }
 
     // MARK: Step 1
@@ -63,18 +72,19 @@ struct OnboardingView: View {
                 if showOtherModels {
                     ForEach(others) { m in
                         modelCard(m, recommended: m.id == recommended.id)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .transition(.nudge(y: -DS.Motion.nudge, reduced: reduced))
                     }
                 }
             }
             Button {
-                withAnimation(DS.Motion.spring) { showOtherModels.toggle() }
+                DS.Motion.perform(DS.Motion.disclose) { showOtherModels.toggle() }
             } label: {
                 HStack(spacing: 4) {
                     Text(showOtherModels ? "Fewer options" : "Other models")
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .semibold))
                         .rotationEffect(.degrees(showOtherModels ? 180 : 0))
+                        .animation(DS.Motion.inOut(DS.Motion.Duration.disclose), value: showOtherModels)
                 }
             }
             .buttonStyle(GhostButtonStyle())
@@ -82,7 +92,7 @@ struct OnboardingView: View {
             .padding(.top, 10)
 
             Button("Continue") {
-                app.onboardingStep = 2
+                go(to: 2)
             }
             .buttonStyle(PrimaryButtonStyle(height: 44, fullWidth: true))
             .keyboardShortcut(.defaultAction)
@@ -191,7 +201,7 @@ struct OnboardingView: View {
             .padding(.top, 16)
 
             HStack(spacing: 10) {
-                Button("Back") { app.onboardingStep = 1 }
+                Button("Back") { go(to: 1) }
                     .buttonStyle(GhostButtonStyle(height: 44))
                     .tourAnchor("onboarding-back")
                 Button("Start chatting", action: finish)
@@ -289,7 +299,9 @@ struct OnboardingView: View {
         let variant = wiki.flatMap { w in wikipediaOptions(w).first { $0.key == wikipediaKey }?.variant }
         let extras = app.catalog.library.filter { selectedExtras.contains($0.id) }
         app.prefs.prefs.wikipediaChoice = wikipediaKey
-        app.completeOnboarding(model: model, wikipedia: variant, extras: extras)
+        DS.Motion.perform(DS.Motion.enter) {
+            app.completeOnboarding(model: model, wikipedia: variant, extras: extras)
+        }
     }
 }
 
@@ -321,10 +333,11 @@ struct CheckRow<Content: View>: View {
             .padding(.vertical, 11)
             .background(hovering ? DS.Color.hover : DS.Color.surface)
             .contentShape(Rectangle())
+            .animation(DS.Motion.hover, value: hovering)
+            .animation(DS.Motion.out(0.15), value: selected)
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(DS.Motion.hover, value: hovering)
+        .pointerHover($hovering)
     }
 }
 
@@ -339,7 +352,6 @@ struct StepPills: View {
                     .frame(width: i == current ? 22 : 8, height: 4)
             }
         }
-        .animation(DS.Motion.spring, value: current)
     }
 }
 
@@ -369,11 +381,11 @@ struct OptionCard<Content: View>: View {
                     .strokeBorder(selected ? DS.Color.ink : DS.Color.border, lineWidth: selected ? 1.5 : 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card))
+            .animation(DS.Motion.hover, value: hovering)
+            .animation(DS.Motion.out(0.15), value: selected)
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(DS.Motion.hover, value: hovering)
-        .animation(DS.Motion.hover, value: selected)
+        .buttonStyle(PressableButtonStyle(scale: DS.Motion.cardPressScale))
+        .pointerHover($hovering)
     }
 
     @ViewBuilder private var indicator: some View {
