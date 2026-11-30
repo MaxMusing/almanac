@@ -58,7 +58,7 @@ final class MapController: NSObject, ObservableObject {
     init(library: MapLibrary) {
         self.library = library
         super.init()
-        if let saved = UserDefaults.standard.array(forKey: "map.view") as? [Double], saved.count == 3 {
+        if !UITour.isActive, let saved = UserDefaults.standard.array(forKey: "map.view") as? [Double], saved.count == 3 {
             view = (saved[0], saved[1], saved[2])
         }
     }
@@ -244,7 +244,7 @@ final class MapController: NSObject, ObservableObject {
             guard let lon = num("lon"), let lat = num("lat"), let z = num("zoom") else { return }
             view = (lon, lat, z)
             zoom = z
-            UserDefaults.standard.set([lon, lat, z], forKey: "map.view")
+            if !UITour.isActive { UserDefaults.standard.set([lon, lat, z], forKey: "map.view") }
         case "place":
             guard let name = dict["name"] as? String, let lon = num("lon"), let lat = num("lat") else { return }
             let kind = dict["kind"] as? String ?? "place"

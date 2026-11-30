@@ -117,8 +117,7 @@ struct LibrarySearchResultsView: View {
             browser.openArticle(ArticleRef(archiveID: hit.archiveID, path: hit.path, title: hit.title))
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Image(systemName: LibraryIcon.article.name)
-                    .font(.system(size: 13))
+                Icon(.fileText, size: DS.IconSize.s)
                     .foregroundStyle(DS.Color.textTertiary)
                     .frame(width: 16)
                     .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 4 }

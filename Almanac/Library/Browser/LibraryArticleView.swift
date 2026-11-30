@@ -138,7 +138,7 @@ struct ArticleContentsMenu: View {
                 Button((heading.level > 2 ? "    " : "") + heading.text) { page.scrollTo(heading) }
             }
         } label: {
-            Image(systemName: LibraryIcon.contents.name)
+            Image(icon: .listBullets)
         }
         .menuIndicator(.hidden)
         .help("Contents")
@@ -155,8 +155,7 @@ struct FindInArticleBar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: LibraryIcon.search.name)
-                .font(.system(size: 12))
+            Icon(.magnifyingGlass, size: DS.IconSize.xs, weight: .bold)
                 .foregroundStyle(DS.Color.textTertiary)
             TextField("Find in article", text: $text)
                 .textFieldStyle(.plain)
@@ -175,23 +174,23 @@ struct FindInArticleBar: View {
                 .font(DS.Font.caption.monospacedDigit())
                 .foregroundStyle(DS.Color.textTertiary)
                 .frame(minWidth: 52, alignment: .trailing)
-            IconButton(systemName: LibraryIcon.findPrevious.name, help: "Previous (⇧⌘G)", size: 24, symbolSize: 11) {
+            IconButton(icon: .caretUp, help: "Previous (⇧⌘G)", size: 24, iconSize: DS.IconSize.s) {
                 page.findPrevious()
             }
             .disabled(page.findCount == 0)
-            IconButton(systemName: LibraryIcon.findNext.name, help: "Next (⌘G)", size: 24, symbolSize: 11) {
+            IconButton(icon: .caretDown, help: "Next (⌘G)", size: 24, iconSize: DS.IconSize.s) {
                 page.findNext()
             }
             .disabled(page.findCount == 0)
-            IconButton(systemName: LibraryIcon.close.name, help: "Done", size: 24, symbolSize: 11) {
+            IconButton(icon: .x, help: "Done", size: 24, iconSize: DS.IconSize.s) {
                 page.closeFind()
             }
         }
         .padding(.leading, 12)
         .padding(.trailing, 6)
         .frame(height: 36)
-        .background(Capsule().fill(DS.Color.composer))
-        .overlay(Capsule().strokeBorder(DS.Color.border, lineWidth: 1))
+        .background(Capsule(style: .continuous).fill(DS.Color.composer))
+        .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1))
         .shadow(color: .black.opacity(0.08), radius: 10, y: 3)
         .onAppear {
             text = page.findQuery

@@ -42,17 +42,17 @@ struct LibraryDestinationView: View {
         ToolbarItemGroup(placement: .navigation) {
             if showsNewChat {
                 Button { chat.newChat() } label: {
-                    Image(systemName: "square.and.pencil")
+                    Image(icon: .notePencil)
                 }
                 .help("New chat (⌘N)")
             }
             Button { browser.back() } label: {
-                Image(systemName: LibraryIcon.back.name)
+                Image(icon: .caretLeft)
             }
             .help("Back (⌘[)")
             .disabled(!browser.canGoBack)
             Button { browser.forward() } label: {
-                Image(systemName: LibraryIcon.forward.name)
+                Image(icon: .caretRight)
             }
             .help("Forward (⌘])")
             .disabled(!browser.canGoForward)
@@ -64,17 +64,17 @@ struct LibraryDestinationView: View {
             if case .article = browser.route {
                 ArticleContentsMenu(page: browser.page)
                 Button { DS.Motion.snap { browser.page.showFind() } } label: {
-                    Image(systemName: LibraryIcon.find.name)
+                    Image(icon: .magnifyingGlass)
                 }
                 .help("Find in article (⌘F)")
             }
             Button { browser.open(.home) } label: {
-                Image(systemName: LibraryIcon.library.name)
+                Image(icon: .books)
             }
             .help("Library home")
             .disabled(browser.route == .home)
             Button { browser.open(.map) } label: {
-                Image(systemName: LibraryIcon.map.name)
+                Image(icon: .mapTrifold)
             }
             .help(maps.hasPacks ? "Map" : "Map (download in Settings)")
             .disabled(browser.route == .map)
@@ -95,8 +95,7 @@ private struct LibrarySearchField: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: LibraryIcon.search.name)
-                .font(.system(size: 12))
+            Icon(.magnifyingGlass, size: DS.IconSize.xs, weight: .bold)
                 .foregroundStyle(DS.Color.textTertiary)
             TextField(onMap ? "Search places" : "Search the Library", text: $text)
                 .textFieldStyle(.plain)
@@ -115,8 +114,7 @@ private struct LibrarySearchField: View {
                     text = ""
                     focused = true
                 } label: {
-                    Image(systemName: LibraryIcon.clear.name)
-                        .font(.system(size: 12))
+                    Icon(.xCircle, size: DS.IconSize.s, weight: .fill)
                         .foregroundStyle(DS.Color.textTertiary)
                 }
                 .buttonStyle(.plain)

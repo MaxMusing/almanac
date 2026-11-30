@@ -63,11 +63,10 @@ struct ArticleChip: View {
 
     var body: some View {
         HStack(spacing: 9) {
-            Image(systemName: LibraryIcon.article.name)
-                .font(.system(size: 13))
+            Icon(.fileText, size: DS.IconSize.s)
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(DS.Color.accent))
+                .background(RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).fill(DS.Color.accent))
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(DS.Font.uiMedium)
@@ -79,8 +78,7 @@ struct ArticleChip: View {
             }
             if let onRemove {
                 Button(action: onRemove) {
-                    Image(systemName: LibraryIcon.close.name)
-                        .font(.system(size: 9, weight: .bold))
+                    Icon(.x, size: 10, weight: .bold)
                         .foregroundStyle(DS.Color.textSecondary)
                         .frame(width: 18, height: 18)
                         .background(Circle().fill(DS.Color.hover))
@@ -117,18 +115,17 @@ struct AskAboutArticleButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                Image(systemName: LibraryIcon.ask.name)
-                    .font(.system(size: 13))
+                Icon(.chatText, size: DS.IconSize.m)
                 Text("Ask about this article")
                     .font(DS.Font.uiMedium)
             }
             .foregroundStyle(DS.Color.textPrimary)
             .padding(.horizontal, 16)
             .frame(height: 36)
-            .background(Capsule().fill(DS.Color.composer))
-            .overlay(Capsule().strokeBorder(DS.Color.border, lineWidth: 1))
+            .background(Capsule(style: .continuous).fill(DS.Color.composer))
+            .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1))
             .shadow(color: .black.opacity(0.10), radius: 12, y: 4)
-            .contentShape(Capsule())
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(PressableButtonStyle())
     }

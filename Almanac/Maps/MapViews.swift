@@ -101,14 +101,13 @@ private struct MapResultsPanel: View {
     }
 
     private func row(_ result: MapSearchResult) -> some View {
-        let (icon, title, subtitle): (LibraryIcon, String, String) =
+        let (icon, title, subtitle): (Icon.Name, String, String) =
             switch result {
-            case .place(let p): (.place, p.name, p.kindLabel)
-            case .article(let a): (.article, a.title, LibraryService.shared.displayName(archiveID: a.archiveID))
+            case .place(let p): (.mapPin, p.name, p.kindLabel)
+            case .article(let a): (.fileText, a.title, LibraryService.shared.displayName(archiveID: a.archiveID))
             }
         return HStack(spacing: 10) {
-            Image(systemName: icon.name)
-                .font(.system(size: 13))
+            Icon(icon, size: DS.IconSize.s)
                 .foregroundStyle(DS.Color.textTertiary)
                 .frame(width: 18)
             Text(title)
@@ -146,7 +145,7 @@ private struct PlaceCard: View {
                         .foregroundStyle(DS.Color.textTertiary)
                 }
                 Spacer(minLength: 0)
-                IconButton(systemName: LibraryIcon.close.name, help: "Close", size: 24, symbolSize: 11) {
+                IconButton(icon: .x, help: "Close", size: 24, iconSize: DS.IconSize.s) {
                     map.clearSelection()
                 }
             }
@@ -180,9 +179,9 @@ private struct MapZoomControls: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            IconButton(systemName: LibraryIcon.zoomIn.name, help: "Zoom in", size: 32, symbolSize: 13) { map.zoom(by: 1) }
+            IconButton(icon: .plus, help: "Zoom in", size: 32) { map.zoom(by: 1) }
             Rectangle().fill(DS.Color.borderLight).frame(width: 20, height: 1)
-            IconButton(systemName: LibraryIcon.zoomOut.name, help: "Zoom out", size: 32, symbolSize: 13) { map.zoom(by: -1) }
+            IconButton(icon: .minus, help: "Zoom out", size: 32) { map.zoom(by: -1) }
         }
         .padding(2)
         .modifier(FloatingPanel())
@@ -273,7 +272,7 @@ struct MapPackRow: View {
                 Menu {
                     Button("Remove from This Mac", role: .destructive) { maps.remove(installed.id) }
                 } label: {
-                    Image(systemName: "ellipsis")
+                    Icon(.dotsThree)
                         .foregroundStyle(DS.Color.textSecondary)
                         .frame(width: 26, height: 26)
                         .contentShape(Rectangle())
@@ -319,7 +318,7 @@ struct MapCollectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                CollectionIcon(data: nil, fallback: .map)
+                CollectionIcon(data: nil, fallback: .mapTrifold)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Map")
                         .font(DS.Font.headline)

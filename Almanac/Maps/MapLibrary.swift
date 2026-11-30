@@ -148,11 +148,8 @@ final class MapLibrary: ObservableObject {
         if let index = map.indexSha256, plan.indexSHA256 != index { throw PMTilesExtractor.Failure.sourceChanged }
         let journal = staging.appendingPathExtension("journal")
         let indexBytes = Int64(plan.index.count)
-        let progress = ExtractProgress()
         try await extractor.run(plan, output: staging, journal: journal) { written in
-            Task { @MainActor in
-                progress.report(indexBytes + written, group: groupID, downloads: downloads)
-            }
+            Task { @MainActor in downloads.setInFlight(indexBytes + written, group: groupID) }
         }
         if let sha = map.sha256 {
             downloads.setGroupState(groupID, .verifying)
@@ -182,31 +179,19 @@ final class MapLibrary: ObservableObject {
     }
 }
 
-/// Feeds extraction progress into the download group, with a smoothed speed for "time left".
-@MainActor
-private final class ExtractProgress {
-    private var sample: (date: Date, bytes: Int64)?
-
-    func report(_ bytes: Int64, group: String, downloads: DownloadManager) {
-        guard let i = downloads.groups.firstIndex(where: { $0.id == group }) else { return }
-        downloads.groups[i].inFlightBytes = bytes
-        downloads.groups[i].state = .running
-        let now = Date()
-        if let sample, now.timeIntervalSince(sample.date) >= 1 {
-            let speed = Double(bytes - sample.bytes) / now.timeIntervalSince(sample.date)
-            let old = downloads.groups[i].bytesPerSecond
-            if speed > 0 { downloads.groups[i].bytesPerSecond = old == 0 ? speed : old * 0.7 + speed * 0.3 }
-            self.sample = (now, bytes)
-        } else if sample == nil {
-            sample = (now, bytes)
-        }
-    }
-}
-
 extension DownloadManager {
     func setGroupState(_ id: String, _ state: DownloadGroup.State) {
         guard let i = groups.firstIndex(where: { $0.id == id }) else { return }
         groups[i].state = state
+        refreshTimeLeft()
+    }
+
+    /// Progress from work the manager doesn't run itself, like building a map pack.
+    func setInFlight(_ bytes: Int64, group id: String) {
+        guard let i = groups.firstIndex(where: { $0.id == id }) else { return }
+        groups[i].inFlightBytes = bytes
+        groups[i].state = .running
+        refreshTimeLeft()
     }
 }
 

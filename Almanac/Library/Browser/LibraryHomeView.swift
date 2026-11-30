@@ -47,8 +47,7 @@ struct LibraryHomeView: View {
                     .font(DS.Font.display)
                     .foregroundStyle(DS.Color.textPrimary)
                 HStack(spacing: 5) {
-                    Image(systemName: LibraryIcon.offline.name)
-                        .font(.system(size: 10, weight: .semibold))
+                    Icon(.wifiSlash, size: DS.IconSize.xs, weight: .bold)
                     Text(subtitle)
                 }
                 .font(DS.Font.ui)
@@ -59,7 +58,10 @@ struct LibraryHomeView: View {
                 Button {
                     browser.openRandom()
                 } label: {
-                    Label("Random article", systemImage: LibraryIcon.random.name)
+                    HStack(spacing: 6) {
+                        Icon(.shuffle, size: DS.IconSize.s)
+                        Text("Random article")
+                    }
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 .tourAnchor("library-random")
@@ -169,7 +171,7 @@ private struct FeaturedArticleCard: View {
                             if browser.loadingFeatured {
                                 Spinner(size: 11)
                             } else {
-                                Image(systemName: LibraryIcon.random.name).font(.system(size: 11, weight: .medium))
+                                Icon(.shuffle, size: DS.IconSize.xs, weight: .bold)
                             }
                             Text("Another")
                         }
@@ -225,8 +227,7 @@ private struct RecentArticleRow: View {
             browser.openArticle(recent.ref)
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: LibraryIcon.article.name)
-                    .font(.system(size: 13))
+                Icon(.fileText, size: DS.IconSize.s)
                     .foregroundStyle(DS.Color.textTertiary)
                     .frame(width: 18)
                 Text(recent.ref.title)
@@ -262,7 +263,7 @@ private struct CollectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                CollectionIcon(data: info.illustration, fallback: LibraryIcon.archive)
+                CollectionIcon(data: info.illustration, fallback: .books)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(info.name)
                         .font(DS.Font.headline)
@@ -286,7 +287,7 @@ private struct CollectionCard: View {
                 Button {
                     browser.openRandom(archiveID: info.id)
                 } label: {
-                    Image(systemName: LibraryIcon.random.name)
+                    Icon(.shuffle, size: DS.IconSize.s)
                 }
                 .buttonStyle(GhostButtonStyle(height: 26))
                 .help("Random article")
@@ -313,7 +314,7 @@ private struct CollectionCard: View {
 
 struct CollectionIcon: View {
     var data: Data?
-    var fallback: LibraryIcon
+    var fallback: Icon.Name
 
     var body: some View {
         Group {
@@ -324,14 +325,13 @@ struct CollectionIcon: View {
                     .aspectRatio(contentMode: .fit)
                     .padding(4)
             } else {
-                Image(systemName: fallback.name)
-                    .font(.system(size: 16))
+                Icon(fallback, size: DS.IconSize.l)
                     .foregroundStyle(DS.Color.textSecondary)
             }
         }
         .frame(width: 38, height: 38)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(DS.Color.surface))
+        .background(RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).fill(DS.Color.surface))
         .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(DS.Color.borderLight, lineWidth: 1))
+            RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).strokeBorder(DS.Color.borderLight, lineWidth: 1))
     }
 }
