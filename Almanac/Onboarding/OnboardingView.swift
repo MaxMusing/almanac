@@ -98,10 +98,16 @@ struct OnboardingView: View {
             .tourAnchor("onboarding-continue")
             .padding(.top, 24)
 
-            Text("You can switch models any time in Settings.")
-                .font(DS.Font.caption)
-                .foregroundStyle(DS.Color.textTertiary)
-                .padding(.top, 14)
+            VStack(spacing: 4) {
+                Text("You can switch models any time in Settings.")
+                Text(AboutAlmanac.privacyShort)
+            }
+            .font(DS.Font.caption)
+            .foregroundStyle(DS.Color.textTertiary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 14)
+            .tourAnchor("onboarding-privacy")
         }
     }
 
@@ -210,14 +216,6 @@ struct OnboardingView: View {
                     .keyboardShortcut(.defaultAction)
             }
             .padding(.top, 22)
-
-            Text(AboutAlmanac.privacyShort)
-                .font(DS.Font.caption)
-                .foregroundStyle(DS.Color.textTertiary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 16)
-                .tourAnchor("onboarding-privacy")
         }
     }
 

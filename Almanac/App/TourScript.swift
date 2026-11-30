@@ -158,7 +158,7 @@ enum TourScript {
             .init(name: "53-onboarding-privacy", settle: 1.0) { app in
                 app.chat.readerVisible = false
                 app.prefs.prefs.onboardingComplete = false
-                app.onboardingStep = 2
+                app.onboardingStep = 1
             },
         ]
     }

@@ -11,10 +11,12 @@ enum AboutAlmanac {
     /// The privacy promise, in one place for onboarding, About and Acknowledgements.
     static let privacy =
         "Nothing you ask leaves your Mac. Almanac goes online only to download models from Hugging Face, "
-        + "Library collections from Kiwix and maps from GitHub, and to check for updates. No analytics."
+        + "Library collections from Kiwix and maps from GitHub, and to check for updates, which you can turn off in Settings. "
+        + "No analytics."
 
-    /// The short form, for onboarding.
-    static let privacyShort = "Nothing you ask leaves your Mac. Almanac goes online only for the downloads you choose and to check for updates."
+    /// The short form, under the onboarding subtitle that already says nothing you ask leaves the Mac.
+    static let privacyShort =
+        "Almanac goes online only for the downloads you choose and to check for updates, which you can turn off in Settings. No analytics."
 
     static var noticesMarkdown: String {
         guard let url = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md") else { return "" }
