@@ -1,0 +1,35 @@
+import Foundation
+
+struct AppPreferences: Codable, Sendable {
+    var onboardingComplete: Bool = false
+    var activeModelID: String? = nil
+    var activeModelPath: String? = nil
+    var wikipediaChoice: String = "text"  // text | images | test
+    var autoUpdateLibrary: Bool = true
+    var useTestWikipedia: Bool = false
+}
+
+@MainActor
+final class PreferencesStore: ObservableObject {
+    static let shared = PreferencesStore()
+
+    @Published var prefs: AppPreferences {
+        didSet { save() }
+    }
+
+    init() {
+        if let data = try? Data(contentsOf: AppPaths.preferences),
+            let decoded = try? JSONDecoder().decode(AppPreferences.self, from: data)
+        {
+            prefs = decoded
+        } else {
+            prefs = AppPreferences()
+        }
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(prefs) {
+            try? data.write(to: AppPaths.preferences, options: .atomic)
+        }
+    }
+}

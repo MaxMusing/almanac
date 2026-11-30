@@ -1,0 +1,233 @@
+#import "AlmanacZimBridge.h"
+
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdocumentation"
+#include "zim/archive.h"
+#include "zim/entry.h"
+#include "zim/item.h"
+#include "zim/search.h"
+#include "zim/suggestion.h"
+#include "zim/error.h"
+#pragma clang diagnostic pop
+
+#include <unordered_map>
+#include <string>
+#include <vector>
+
+@implementation AlmanacZimHit
+@end
+
+@implementation AlmanacZimContent
+@end
+
+@interface AlmanacZimArchive () {
+    zim::Archive *_archive;
+}
+@property (nonatomic, copy) NSString *filePath;
+@end
+
+@implementation AlmanacZimArchive
+
+- (nullable instancetype)initWithPath:(NSString *)path error:(NSError **)error {
+    self = [super init];
+    if (!self) return nil;
+    try {
+        _archive = new zim::Archive(path.fileSystemRepresentation);
+        self.filePath = path;
+    } catch (const std::exception &ex) {
+        if (error) {
+            *error = [NSError errorWithDomain:@"AlmanacZim" code:1
+                                     userInfo:@{NSLocalizedDescriptionKey: @(ex.what())}];
+        }
+        return nil;
+    }
+    return self;
+}
+
+- (void)dealloc {
+    delete _archive;
+    _archive = nullptr;
+}
+
+- (zim::Archive *)cxxArchive {
+    return _archive;
+}
+
+- (NSString *)title {
+    try {
+        auto meta = _archive->getMetadata("Title");
+        if (!meta.empty()) {
+            return [NSString stringWithUTF8String:meta.c_str()];
+        }
+    } catch (...) {}
+    return self.filePath.lastPathComponent ?: @"Library";
+}
+
+- (NSString *)uuidString {
+    try {
+        auto uuid = _archive->getUuid();
+        NSUUID *ns = [[NSUUID alloc] initWithUUIDBytes:(const unsigned char *)uuid.data];
+        return ns.UUIDString.lowercaseString;
+    } catch (...) {
+        return [[NSUUID UUID] UUIDString].lowercaseString;
+    }
+}
+
+- (BOOL)hasFullTextIndex {
+    try { return _archive->hasFulltextIndex(); } catch (...) { return NO; }
+}
+
+- (NSArray<AlmanacZimHit *> *)search:(NSString *)query limit:(NSInteger)limit {
+    NSMutableArray<AlmanacZimHit *> *hits = [NSMutableArray array];
+    if (query.length == 0 || limit <= 0) return hits;
+    std::string q = query.UTF8String ?: "";
+    try {
+        if (_archive->hasFulltextIndex()) {
+            std::vector<zim::Archive> archives = {*_archive};
+            zim::Searcher searcher(archives);
+            auto resultSet = searcher.search(zim::Query(q)).getResults(0, (int)limit);
+            for (auto it = resultSet.begin(); it != resultSet.end(); ++it) {
+                AlmanacZimHit *hit = [AlmanacZimHit new];
+                try {
+                    zim::Item item = it->getItem(it->isRedirect());
+                    hit.path = [NSString stringWithUTF8String:item.getPath().c_str()] ?: @"";
+                    hit.title = [NSString stringWithUTF8String:item.getTitle().c_str()] ?: hit.path;
+                    hit.score = it.getScore() / 100.f;
+                    try {
+                        auto snip = it.getSnippet();
+                        if (!snip.empty()) {
+                            hit.snippet = [NSString stringWithUTF8String:snip.c_str()];
+                        }
+                    } catch (...) {}
+                    [hits addObject:hit];
+                } catch (...) {}
+            }
+        }
+        if (hits.count < (NSUInteger)limit) {
+            zim::SuggestionSearcher sugg(*_archive);
+            auto sres = sugg.suggest(q).getResults(0, (int)limit);
+            for (auto it = sres.begin(); it != sres.end() && hits.count < (NSUInteger)limit; ++it) {
+                NSString *path = [NSString stringWithUTF8String:it->getPath().c_str()] ?: @"";
+                BOOL dup = NO;
+                for (AlmanacZimHit *h in hits) {
+                    if ([h.path isEqualToString:path]) { dup = YES; break; }
+                }
+                if (dup) continue;
+                AlmanacZimHit *hit = [AlmanacZimHit new];
+                hit.path = path;
+                hit.title = [NSString stringWithUTF8String:it->getTitle().c_str()] ?: path;
+                hit.score = 0.5f;
+                [hits addObject:hit];
+            }
+        }
+    } catch (const std::exception &ex) {
+        NSLog(@"Almanac ZIM search error: %s", ex.what());
+    }
+    return hits;
+}
+
+- (nullable AlmanacZimContent *)contentAtPath:(NSString *)path {
+    if (path.length == 0) return nil;
+    NSArray<NSString *> *candidates = @[
+        path,
+        [path hasPrefix:@"/"] ? [path substringFromIndex:1] : [@"/" stringByAppendingString:path]
+    ];
+    for (NSString *candidate in candidates) {
+        try {
+            zim::Entry entry = _archive->getEntryByPath(std::string(candidate.UTF8String));
+            zim::Item item = entry.getItem(true);
+            AlmanacZimContent *c = [AlmanacZimContent new];
+            c.path = candidate;
+            c.title = [NSString stringWithUTF8String:item.getTitle().c_str()] ?: candidate;
+            c.mimeType = [NSString stringWithUTF8String:item.getMimetype().c_str()] ?: @"application/octet-stream";
+            auto blob = item.getData();
+            c.data = [NSData dataWithBytes:blob.data() length:blob.size()];
+            return c;
+        } catch (...) {
+            continue;
+        }
+    }
+    return nil;
+}
+
+- (nullable NSString *)mainPagePath {
+    try {
+        auto entry = _archive->getMainEntry();
+        return [NSString stringWithUTF8String:entry.getPath().c_str()];
+    } catch (...) { return nil; }
+}
+
+- (nullable NSString *)plainTextAtPath:(NSString *)path maxChars:(NSInteger)maxChars {
+    AlmanacZimContent *c = [self contentAtPath:path];
+    if (!c) return nil;
+    NSString *html = [[NSString alloc] initWithData:c.data encoding:NSUTF8StringEncoding];
+    if (!html) return nil;
+    NSError *err = nil;
+    NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:@"<[^>]+>"
+                                                                       options:0 error:&err];
+    NSString *text = [re stringByReplacingMatchesInString:html options:0 range:NSMakeRange(0, html.length) withTemplate:@" "];
+    text = [text stringByReplacingOccurrencesOfString:@"\\s+" withString:@" " options:NSRegularExpressionSearch range:NSMakeRange(0, text.length)];
+    text = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (maxChars > 0 && (NSInteger)text.length > maxChars) {
+        text = [text substringToIndex:(NSUInteger)maxChars];
+    }
+    return text;
+}
+
+@end
+
+@interface AlmanacZimLibrary ()
+@property (nonatomic, strong) NSMutableDictionary<NSString *, AlmanacZimArchive *> *archives;
+@end
+
+@implementation AlmanacZimLibrary
+
++ (instancetype)shared {
+    static AlmanacZimLibrary *inst;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ inst = [AlmanacZimLibrary new]; });
+    return inst;
+}
+
+- (instancetype)init {
+    self = [super init];
+    if (self) { _archives = [NSMutableDictionary dictionary]; }
+    return self;
+}
+
+- (BOOL)openPath:(NSString *)path archiveID:(NSString *)archiveID error:(NSError **)error {
+    AlmanacZimArchive *a = [[AlmanacZimArchive alloc] initWithPath:path error:error];
+    if (!a) return NO;
+    @synchronized (self) {
+        self.archives[archiveID] = a;
+    }
+    return YES;
+}
+
+- (void)closeArchiveID:(NSString *)archiveID {
+    @synchronized (self) { [self.archives removeObjectForKey:archiveID]; }
+}
+
+- (NSArray<NSString *> *)openArchiveIDs {
+    @synchronized (self) { return self.archives.allKeys; }
+}
+
+- (nullable AlmanacZimArchive *)archiveWithID:(NSString *)archiveID {
+    @synchronized (self) { return self.archives[archiveID]; }
+}
+
+- (NSArray<AlmanacZimHit *> *)searchAll:(NSString *)query limit:(NSInteger)limit {
+    NSMutableArray<AlmanacZimHit *> *all = [NSMutableArray array];
+    NSArray<AlmanacZimArchive *> *list;
+    @synchronized (self) { list = self.archives.allValues; }
+    NSInteger per = MAX(1, limit);
+    for (AlmanacZimArchive *a in list) {
+        [all addObjectsFromArray:[a search:query limit:per]];
+    }
+    if ((NSInteger)all.count > limit) {
+        return [all subarrayWithRange:NSMakeRange(0, (NSUInteger)limit)];
+    }
+    return all;
+}
+
+@end

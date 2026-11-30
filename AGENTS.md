@@ -1,0 +1,34 @@
+# Almanac — agent notes
+
+Offline AI chat for Apple Silicon Macs. SwiftUI + MLX + Kiwix ZIM library.
+
+## Commands
+
+```bash
+make bootstrap      # Xcode/Metal check, brew deps, CoreKiwix, fixtures
+make gen            # project.yml → Almanac.xcodeproj
+make build          # Debug .app
+make run            # build + launch
+make test           # unit tests
+make test-e2e       # tiny model + WikiMed mini ZIM (needs fixtures)
+make lint           # swift-format --lint
+make catalog-check  # validate catalog/catalog.json
+make release VERSION=0.1.0   # unsigned local .app for now (signing stub)
+```
+
+## Layout
+
+- `Almanac/` — app sources
+- `catalog/catalog.json` — pinned models + library items (edit by hand)
+- `Vendor/CoreKiwix.xcframework` — fetched by bootstrap (gitignored)
+- `fixtures/` — small ZIMs for tests
+- Bundle ID: `io.github.maxmusing.almanac`
+- License: GPL-3.0
+
+## Rules
+
+- Never open the Xcode GUI; always `xcodegen` + `xcodebuild`.
+- Apple Silicon only, 16 GB minimum.
+- Internal disk only: `~/Library/Application Support/Almanac`.
+- UI terms: Library, Update, Ask anything. No model knobs.
+- Do not download full English Wikipedia (50–127 GB) during overnight work; use `wikipedia_en_100` or WikiMed mini.

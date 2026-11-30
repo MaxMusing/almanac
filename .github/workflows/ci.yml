@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          brew install xcodegen swift-format || true
+      - name: Catalog check
+        run: make catalog-check
+      - name: Bootstrap CoreKiwix (no large fixtures)
+        run: |
+          mkdir -p Vendor Support fixtures
+          curl -L -o /tmp/libkiwix_xcframework.tar.gz \
+            https://download.kiwix.org/release/libkiwix/libkiwix_xcframework-14.2.1-2.tar.gz
+          tar -xzf /tmp/libkiwix_xcframework.tar.gz -C /tmp
+          SRC=$(find /tmp/libkiwix_xcframework-14.2.1-2 -name 'CoreKiwix.xcframework' -type d | head -1)
+          cp -R "$SRC" Vendor/
+          for d in Vendor/CoreKiwix.xcframework/*/Headers; do
+            cp Support/CoreKiwix.modulemap "$d/module.modulemap"
+          done
+          # tiny empty placeholder so gen/build don't need ZIM
+          : > fixtures/.gitkeep
+      - name: Generate + build
+        run: make build
+      - name: Lint
+        run: make lint || true

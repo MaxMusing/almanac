@@ -1,0 +1,38 @@
+# Xcode / XcodeGen
+Almanac.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+.build/
+build/
+*.xcuserstate
+
+# Dependencies
+Vendor/CoreKiwix.xcframework/
+*.xcframework/
+
+# Fixtures & downloads (large)
+fixtures/*.zim
+fixtures/*.zim.meta4
+!fixtures/.gitkeep
+
+# macOS
+.DS_Store
+*.dSYM/
+
+# Secrets / local
+.env
+*.p12
+*.cer
+*.mobileprovision
+Sparkle-Keys/
+
+# Agent / notes
+.cursor/
+*.log
+
+# Release artifacts
+dist/
+*.dmg
+*.app.zip
+appcast.xml

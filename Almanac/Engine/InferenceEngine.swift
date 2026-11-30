@@ -1,0 +1,43 @@
+import Foundation
+
+struct EngineMessage: Sendable {
+    enum Role: String, Sendable { case system, user, assistant, tool }
+    var role: Role
+    var content: String
+    var toolCallID: String? = nil
+    var name: String? = nil
+}
+
+struct EngineToolCall: Sendable, Identifiable {
+    var id: String
+    var name: String
+    var argumentsJSON: String
+}
+
+struct EngineStreamEvent: Sendable {
+    enum Kind: Sendable {
+        case thinking(String)
+        case text(String)
+        case toolCalls([EngineToolCall])
+        case finished
+        case error(String)
+    }
+    var kind: Kind
+}
+
+protocol InferenceEngine: AnyObject {
+    var isReady: Bool { get }
+    var modelName: String? { get }
+    func load(modelDirectory: URL, modelID: String) async throws
+    func unload() async
+    func stream(
+        messages: [EngineMessage],
+        tools: [EngineToolSpec]
+    ) -> AsyncThrowingStream<EngineStreamEvent, Error>
+}
+
+struct EngineToolSpec: @unchecked Sendable {
+    var name: String
+    var description: String
+    var parametersJSONSchema: [String: Any]
+}

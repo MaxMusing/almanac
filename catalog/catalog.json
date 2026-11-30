@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "minMemoryGB": 16,
+  "models": [
+    {
+      "id": "qwen3.5-9b",
+      "name": "Qwen3.5 9B",
+      "engine": "mlx",
+      "recommendedFor": [
+        16
+      ],
+      "bytes": 5977073303,
+      "hf": {
+        "repo": "mlx-community/Qwen3.5-9B-4bit",
+        "revision": "8b2b98c00a6b4d291155e4890773ca8f769aee53"
+      },
+      "files": [
+        {
+          "path": "model-00001-of-00002.safetensors",
+          "sha256": "a68b87558c6ef43f74c2bd63ce7e9092ceddc3101f3def0030774bae5f42aadd",
+          "bytes": 5349771222
+        },
+        {
+          "path": "model-00002-of-00002.safetensors",
+          "sha256": "b0a770bf8469c7f3f18756a0e0283f1c1174344a83e059a4e483f6af4907352d",
+          "bytes": 600449850,
+          "note": "sha256 filled by catalog-check from HF LFS when available"
+        },
+        {
+          "path": "config.json",
+          "bytes": 3331
+        },
+        {
+          "path": "tokenizer.json",
+          "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+          "bytes": 19989343
+        },
+        {
+          "path": "tokenizer_config.json",
+          "bytes": 1139
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "bytes": 123592
+        }
+      ]
+    },
+    {
+      "id": "gemma-4-12b",
+      "name": "Gemma 4 12B",
+      "engine": "mlx",
+      "recommendedFor": [
+        16
+      ],
+      "alternativeFor": [
+        16
+      ],
+      "bytes": 6773372848,
+      "hf": {
+        "repo": "mlx-community/gemma-4-12B-it-4bit",
+        "revision": "73bcf09092aa277861d5a191b989b666f7f32e8f"
+      },
+      "files": [
+        {
+          "path": "model-00001-of-00002.safetensors",
+          "sha256": "0d58feed0c98a69c07317b4481aeae5ab2785f12a496ea96ab24c4842808de78",
+          "bytes": 5351756584
+        },
+        {
+          "path": "model-00002-of-00002.safetensors",
+          "sha256": "5b00a1bcb596ce6e827b4cdea6ecf2a0f35bb01306eb87c1ea4b3bcde36c7755",
+          "bytes": 1389282927
+        },
+        {
+          "path": "config.json",
+          "bytes": 5415
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 32169626,
+          "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"
+        }
+      ]
+    },
+    {
+      "id": "gemma-4-26b-a4b",
+      "name": "Gemma 4 26B A4B",
+      "engine": "mlx",
+      "recommendedFor": [
+        24
+      ],
+      "bytes": 15373588575,
+      "hf": {
+        "repo": "mlx-community/gemma-4-26b-a4b-it-4bit",
+        "revision": "0d77464eeb233a2da68ebf9d7dc4edaac7db956d"
+      },
+      "files": [
+        {
+          "path": "model-00001-of-00003.safetensors",
+          "bytes": 5320218487,
+          "sha256": "683f420ee09550b8027bf0335c4202e196b37eb520b60a4bcbe8690b9e388c07"
+        },
+        {
+          "path": "model-00002-of-00003.safetensors",
+          "bytes": 5363328422,
+          "sha256": "feab2873c2976fb7ed666f8462549564a29409364388e0c8f6b015729d165e15"
+        },
+        {
+          "path": "model-00003-of-00003.safetensors",
+          "bytes": 4657658867,
+          "sha256": "bc607486deb1de5bc7e459932fda5c776a4f816b368feaa661bab8cfbb47e567"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.6-35b-a3b",
+      "name": "Qwen3.6 35B-A3B",
+      "engine": "mlx",
+      "recommendedFor": [
+        32
+      ],
+      "bytes": 20429169263,
+      "hf": {
+        "repo": "mlx-community/Qwen3.6-35B-A3B-4bit",
+        "revision": "38740b847e4cb78f352aba30aa41c76e08e6eb46"
+      },
+      "files": [
+        {
+          "path": "model-00001-of-00004.safetensors",
+          "bytes": 5288196018,
+          "sha256": "09f3e6ecb0b7af6e6a38bc8169a134c821b0924c2679b2bb8f4426ad38d032b8"
+        },
+        {
+          "path": "model-00002-of-00004.safetensors",
+          "bytes": 5368472749,
+          "sha256": "31dcdb1c49eebdb1505bd14e3cb33f9cf900bd2546b638f2464694ae763a033f"
+        },
+        {
+          "path": "model-00003-of-00004.safetensors",
+          "bytes": 5368324139,
+          "sha256": "3e66de06a1f03dade16a612a368cfce4a4c9caa4efd7d28185454384082cec03"
+        },
+        {
+          "path": "model-00004-of-00004.safetensors",
+          "bytes": 4377211365,
+          "sha256": "a5d0cf03519c26f8b506df6b0ba60526e5c08c8cea22d0c21ce92950e58a5422"
+        }
+      ]
+    }
+  ],
+  "library": [
+    {
+      "id": "wikipedia",
+      "name": "Wikipedia",
+      "required": true,
+      "source": "kiwix",
+      "chooseOne": {
+        "text": {
+          "kiwixName": "wikipedia_en_all",
+          "flavour": "nopic",
+          "bytes": 52690707456,
+          "label": "Text only"
+        },
+        "images": {
+          "kiwixName": "wikipedia_en_all",
+          "flavour": "maxi",
+          "bytes": 127418088448,
+          "label": "With images"
+        }
+      },
+      "default": "text",
+      "testVariant": {
+        "kiwixName": "wikipedia_en_100",
+        "flavour": "full",
+        "bytes": 364603392,
+        "label": "Wikipedia 100 (test)"
+      }
+    },
+    {
+      "id": "wikimed",
+      "name": "WikiMed",
+      "required": false,
+      "source": "kiwix",
+      "kiwixName": "wikipedia_en_medicine",
+      "flavour": "mini",
+      "bytes": 174351360,
+      "description": "Medicine"
+    },
+    {
+      "id": "ifixit",
+      "name": "iFixit repair guides",
+      "required": false,
+      "source": "kiwix",
+      "kiwixName": "ifixit_en_all",
+      "flavour": "",
+      "bytes": 3570696192,
+      "description": "Repair guides"
+    },
+    {
+      "id": "wikivoyage",
+      "name": "Wikivoyage",
+      "required": false,
+      "source": "kiwix",
+      "kiwixName": "wikivoyage_en_all",
+      "flavour": "maxi",
+      "bytes": 0,
+      "description": "Travel guide"
+    }
+  ]
+}
