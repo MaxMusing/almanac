@@ -24,7 +24,7 @@ struct ArticleAttribution: Equatable, Sendable {
 
     /// `metadata` holds the item's metadata by name ("Title", "Creator", "License", "Date");
     /// `fallbackName` is what the app calls the item when its metadata says nothing useful.
-    nonisolated static func make(metadata: [String: String], fallbackName: String) -> ArticleAttribution {
+    static func make(metadata: [String: String], fallbackName: String) -> ArticleAttribution {
         func value(_ key: String) -> String? {
             let v = metadata[key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return v.isEmpty ? nil : v
@@ -56,7 +56,7 @@ struct ArticleAttribution: Equatable, Sendable {
     }
 
     /// "CC BY-SA 4.0" → https://creativecommons.org/licenses/by-sa/4.0/
-    nonisolated static func creativeCommonsURL(_ license: String) -> URL? {
+    static func creativeCommonsURL(_ license: String) -> URL? {
         let parts = license.uppercased().replacingOccurrences(of: "-", with: " ").split(separator: " ")
         guard parts.count >= 3, parts.first == "CC", let version = parts.last, Double(version) != nil else { return nil }
         let terms = parts.dropFirst().dropLast().map { $0.lowercased() }
@@ -65,7 +65,7 @@ struct ArticleAttribution: Equatable, Sendable {
     }
 
     /// ZIM dates are "2026-11-01" → "November 2026 edition".
-    nonisolated static func edition(fromDate date: String) -> String? {
+    static func edition(fromDate date: String) -> String? {
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.timeZone = TimeZone(identifier: "UTC")

@@ -32,8 +32,7 @@ enum OfflineContentRules {
         guard compiled == nil, !compiling else { return }
         compiling = true
         Task { @MainActor in
-            let store = WKContentRuleListStore.default()
-            let list: WKContentRuleList? = try? await store.compileContentRuleList(
+            let list: WKContentRuleList? = try? await WKContentRuleListStore.default().compileContentRuleList(
                 forIdentifier: identifier, encodedContentRuleList: json)
             compiling = false
             guard let list else {

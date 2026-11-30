@@ -22,12 +22,11 @@ final class OfflineTests: XCTestCase {
     }
 
     func testRulesCompile() async throws {
-        let store = WKContentRuleListStore.default()
         let id = "io.github.maxmusing.almanac.tests.offline"
-        let list: WKContentRuleList? = try await store.compileContentRuleList(
+        let list: WKContentRuleList? = try await WKContentRuleListStore.default().compileContentRuleList(
             forIdentifier: id, encodedContentRuleList: OfflineContentRules.json)
         XCTAssertEqual(list?.identifier, id)
-        try? await store.removeContentRuleList(forIdentifier: id)
+        try? await WKContentRuleListStore.default().removeContentRuleList(forIdentifier: id)
     }
 
     /// The map's style, glyphs, sprites and tiles all come through the app's own scheme.
