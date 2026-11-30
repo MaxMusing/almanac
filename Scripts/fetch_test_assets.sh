@@ -20,7 +20,7 @@ fetch() {
     fi
   fi
   echo "GET $(basename "$dest")…"
-  curl -L --fail --retry 30 --retry-delay 5 -C - -o "${dest}.partial" "$url"
+  curl -L --retry 50 --retry-delay 5 -C - -o "${dest}.partial" "$url"
   mv "${dest}.partial" "$dest"
   echo "OK $(basename "$dest") ($(stat -f%z "$dest"))"
 }
