@@ -302,7 +302,7 @@ private struct LibraryPane: View {
                         title: "Check for updates automatically",
                         subtitle: "Look for a new version of Almanac once a day."
                     ) {
-                        Toggle("", isOn: $updater.automaticallyChecksForUpdates)
+                        Toggle("Check for updates automatically", isOn: $updater.automaticallyChecksForUpdates)
                             .toggleStyle(.switch)
                             .controlSize(.small)
                             .labelsHidden()
