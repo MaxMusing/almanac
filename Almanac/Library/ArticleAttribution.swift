@@ -38,7 +38,8 @@ struct ArticleAttribution: Equatable, Sendable {
         let source: String
         if project == "wikipedia" {
             source = "From Wikipedia, the free encyclopedia"
-        } else if let creator, project != nil {
+        } else if let creator, project != nil || title.lowercased().hasPrefix(creator.lowercased()) {
+            // "iFixit in English" by iFixit reads better as just "iFixit".
             source = "From \(creator)"
         } else {
             source = "From \(title)"

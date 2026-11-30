@@ -10,6 +10,16 @@ final class AttributionTests: XCTestCase {
         XCTAssertEqual(a.licenseURL?.absoluteString, "https://creativecommons.org/licenses/by-sa/4.0/")
     }
 
+    /// Metadata as Kiwix ships it: no License key, Creator "Wikipedia", a dated edition.
+    func testRealWikipediaMetadata() {
+        let top100 = ArticleAttribution.make(
+            metadata: ["Title": "Wikipedia 100", "Creator": "Wikipedia", "Date": "2026-11-18"], fallbackName: "Wikipedia")
+        XCTAssertEqual(top100.text, "From Wikipedia, the free encyclopedia · CC BY-SA 4.0 · November 2026 edition")
+        let mini = ArticleAttribution.make(
+            metadata: ["Title": "Ray Charles", "Creator": "Wikipedia", "Date": "2026-10-31"], fallbackName: "Ray Charles")
+        XCTAssertEqual(mini.text, "From Wikipedia, the free encyclopedia · CC BY-SA 4.0 · October 2026 edition")
+    }
+
     func testCollectionsCutFromWikipediaCreditWikipedia() {
         let a = ArticleAttribution.make(
             metadata: ["Title": "WikiMed Medical Encyclopedia", "Creator": "Wikipedia", "Date": "2026-10-15"],
@@ -24,8 +34,8 @@ final class AttributionTests: XCTestCase {
 
     func testKnownCollectionWithoutLicenseMetadata() {
         let a = ArticleAttribution.make(
-            metadata: ["Title": "iFixit", "Creator": "iFixit", "Date": "2025-04-09"], fallbackName: "iFixit")
-        XCTAssertEqual(a.text, "From iFixit · CC BY-NC-SA 3.0 · April 2025 edition")
+            metadata: ["Title": "iFixit in English", "Creator": "iFixit", "Date": "2025-12-21"], fallbackName: "iFixit")
+        XCTAssertEqual(a.text, "From iFixit · CC BY-NC-SA 3.0 · December 2025 edition")
         XCTAssertEqual(a.licenseURL?.absoluteString, "https://creativecommons.org/licenses/by-nc-sa/3.0/")
     }
 
