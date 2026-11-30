@@ -185,7 +185,7 @@ final class LibraryBrowser: ObservableObject {
         entries = [Entry(route: .home)]
         position = 0
         query = ""
-        page.closeFind()
+        page.forget()
     }
 }
 
@@ -247,6 +247,13 @@ final class ArticlePageController: NSObject, ObservableObject {
         self.scrollY = scrollY
         guard let url = ZimSchemeHandler.url(archiveID: ref.archiveID, path: ref.path) else { return }
         webView.load(URLRequest(url: url))
+    }
+
+    /// Drops the loaded page so the next `show` loads it again.
+    func forget() {
+        closeFind()
+        ref = nil
+        readyRef = nil
     }
 
     func scrollTo(_ heading: Heading) {

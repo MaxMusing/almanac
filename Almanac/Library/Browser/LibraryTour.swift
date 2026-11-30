@@ -14,14 +14,18 @@ enum LibraryTour {
             .init(name: "31-library-search", settle: 1.4) { app in
                 app.browser.search("water")
             },
-            .init(name: "32-library-article", settle: 2.0) { app in
+            .init(name: "32-library-article", settle: 1.5) { app in
                 let ref =
                     app.browser.featured?.ref
                     ?? app.library.reader.article(titled: "Earth", preferring: app.library.primaryArchiveID)
                 if let ref { app.browser.openArticle(ref) }
+                let started = Date()
+                while app.browser.page.readyRef == nil, Date().timeIntervalSince(started) < 10 {
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
             },
             .init(name: "33-library-find", settle: 1.0) { app in
-                app.browser.page.find("ocean")
+                app.browser.page.find("the")
                 app.browser.page.showFind()
             },
             .init(name: "34-library-ask", settle: 1.0) { app in
