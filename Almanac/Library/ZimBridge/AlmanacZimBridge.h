@@ -16,6 +16,14 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong) NSData *data;
 @end
 
+/// An article with coordinates, found by scanning article HTML.
+@interface AlmanacZimGeoArticle : NSObject
+@property (nonatomic, copy) NSString *path;
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, assign) double latitude;
+@property (nonatomic, assign) double longitude;
+@end
+
 @interface AlmanacZimArchive : NSObject
 
 - (nullable instancetype)initWithPath:(NSString *)path error:(NSError **)error;
@@ -26,6 +34,18 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable AlmanacZimContent *)contentAtPath:(NSString *)path;
 - (nullable NSString *)mainPagePath;
 - (nullable NSString *)plainTextAtPath:(NSString *)path maxChars:(NSInteger)maxChars;
+
+/// Title suggestions only (no full-text pass), for search-as-you-type.
+- (NSArray<AlmanacZimHit *> *)suggest:(NSString *)query limit:(NSInteger)limit;
+/// A random HTML article path, skipping category and file pages.
+- (nullable NSString *)randomArticlePath;
+/// ZIM metadata such as "Description", "Date", "Language"; nil when missing.
+- (nullable NSString *)metadataNamed:(NSString *)name;
+/// The archive's square illustration (usually 48 px PNG).
+- (nullable NSData *)illustrationPNG;
+- (NSInteger)articleCount;
+/// Articles whose HTML carries coordinates. Stops after `maxArticles` HTML entries.
+- (NSArray<AlmanacZimGeoArticle *> *)geoArticlesScanningAtMost:(NSInteger)maxArticles;
 
 @end
 
