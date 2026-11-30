@@ -20,9 +20,9 @@ for d in models library; do
 done
 rm -f "$OUT/tour.log"
 
-# Saved window state is shared per bundle ID; a run that ended windowless must not start the
-# next one without a window. It goes first: AppKit reads "-key value" pairs, so a trailing bare
-# flag would swallow it.
+# AppKit reads "-key value" pairs and treats any leftover word as a file to open, and then
+# SwiftUI opens no window and the tour never starts. So a bare flag must come last, and this
+# option goes first; it also keeps tours out of the real window state.
 ALMANAC_DATA_ROOT="$TOUR_ROOT" "$APP" -ApplePersistenceIgnoreState YES --ui-tour "$OUT" "$@" &
 PID=$!
 for _ in $(seq 1 $(( ${TOUR_TIMEOUT:-120} * 2 ))); do
