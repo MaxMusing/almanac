@@ -50,9 +50,6 @@ struct LibraryDestinationView: View {
         }
     }
 
-    /// On macOS 26 the window toolbar draws each item as Liquid Glass: New chat and Home get
-    /// their own circles, and Back and Forward share one capsule with a divider between them.
-    /// Fixed spacers keep those shapes apart; earlier systems show the same plain buttons.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if showsNewChat {
             ToolbarItem(placement: .navigation) {
@@ -64,42 +61,18 @@ struct LibraryDestinationView: View {
                 .help("New chat (⌘N)")
                 .accessibilityLabel("New chat")
             }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .navigation)
-            }
         }
-        ToolbarItem(placement: .navigation) {
-            Button {
-                browser.open(.home)
-            } label: {
-                Image(icon: .home)
-            }
-            .help("Library home (⇧⌘H)")
-            .accessibilityLabel("Home")
-            .disabled(browser.route == .home)
-        }
+        // The system would wrap Home, Back and Forward in one shared capsule; they draw
+        // their own glass instead.
         if #available(macOS 26.0, *) {
-            ToolbarSpacer(.fixed, placement: .navigation)
-        }
-        ToolbarItemGroup(placement: .navigation) {
-            Button {
-                browser.back()
-            } label: {
-                Image(icon: .caretLeft)
-                    .fontWeight(.medium)
+            ToolbarItem(placement: .navigation) {
+                LibraryNavControls()
             }
-            .help("Back (⌘[)")
-            .accessibilityLabel("Back")
-            .disabled(!browser.canGoBack)
-            Button {
-                browser.forward()
-            } label: {
-                Image(icon: .caretRight)
-                    .fontWeight(.medium)
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .navigation) {
+                LibraryNavControls()
             }
-            .help("Forward (⌘])")
-            .accessibilityLabel("Forward")
-            .disabled(!browser.canGoForward)
         }
         ToolbarItem(placement: .principal) {
             LibrarySearchField()
@@ -114,6 +87,96 @@ struct LibraryDestinationView: View {
                 .help("Find in article (⌘F)")
             }
         }
+    }
+}
+
+/// Home in a glass circle, then Back and Forward sharing a glass capsule split by a hairline,
+/// sized like the system toolbar buttons beside them.
+private struct LibraryNavControls: View {
+    @EnvironmentObject private var browser: LibraryBrowser
+    @Environment(\.displayScale) private var displayScale
+
+    static let height: CGFloat = 36
+
+    var body: some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    home
+                        .glassEffect(.regular.interactive(), in: .circle)
+                    arrows
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                home
+                    .background(Circle().fill(.regularMaterial))
+                    .overlay(Circle().strokeBorder(DS.Color.border, lineWidth: 1 / displayScale))
+                arrows
+                    .background(Capsule(style: .continuous).fill(.regularMaterial))
+                    .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1 / displayScale))
+            }
+        }
+    }
+
+    private var home: some View {
+        LibraryNavButton(icon: .home, label: "Home", help: "Library home (⇧⌘H)", width: Self.height) {
+            browser.open(.home)
+        }
+        .disabled(browser.route == .home)
+    }
+
+    private var arrows: some View {
+        HStack(spacing: 0) {
+            LibraryNavButton(icon: .caretLeft, label: "Back", help: "Back (⌘[)", width: 40) {
+                browser.back()
+            }
+            .disabled(!browser.canGoBack)
+            Rectangle()
+                .fill(DS.Color.border)
+                .frame(width: 1 / displayScale, height: 17)
+                .accessibilityHidden(true)
+            LibraryNavButton(icon: .caretRight, label: "Forward", help: "Forward (⌘])", width: 40) {
+                browser.forward()
+            }
+            .disabled(!browser.canGoForward)
+        }
+    }
+}
+
+private struct LibraryNavButton: View {
+    let icon: Icon.Name
+    let label: String
+    let help: String
+    let width: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(icon: icon)
+                .font(.system(size: 15, weight: .medium))
+                .frame(width: width, height: LibraryNavControls.height)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(LibraryNavButtonStyle())
+        .help(help)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Primary-colored symbol that dips while pressed and dims when disabled.
+private struct LibraryNavButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.motionReduced) private var reduced
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(DS.Color.textPrimary)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.35)
+            .scaleEffect(configuration.isPressed && !reduced ? DS.Motion.iconPressScale : 1)
+            .animation(DS.Motion.press, value: configuration.isPressed)
+            .allowsHitTesting(isEnabled)
     }
 }
 
