@@ -19,6 +19,7 @@ struct AlmanacApp: App {
                 }
                 .onAppear {
                     ScreenshotExport.runIfRequested(appState: appState)
+                    UITour.startIfRequested(app: appState)
                 }
         }
         .defaultSize(width: 1180, height: 760)

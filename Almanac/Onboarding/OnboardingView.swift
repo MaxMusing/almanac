@@ -3,7 +3,10 @@ import SwiftUI
 struct OnboardingView: View {
     @EnvironmentObject private var app: AppState
     var initialStep: Int = 1
-    @State private var step: Int
+    private var step: Int {
+        get { app.onboardingStep }
+        nonmutating set { app.onboardingStep = newValue }
+    }
     @State private var selectedModelID: String
     @State private var showOtherModels = false
     @State private var wikipediaChoice = "text"
@@ -15,7 +18,6 @@ struct OnboardingView: View {
 
     init(initialStep: Int = 1) {
         self.initialStep = initialStep
-        _step = State(initialValue: initialStep)
         let rec = CatalogStore.recommendedModel(
             forMemoryGB: SystemMemory.totalGB, catalog: CatalogStore.bundled())
         _selectedModelID = State(initialValue: rec.id)

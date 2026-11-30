@@ -9,6 +9,7 @@ final class AppState: ObservableObject {
     let catalog: Catalog
 
     @Published var showSettings = false
+    @Published var onboardingStep = 1
     @Published var unsupportedDevice = false
     @Published var engineReady = false
     @Published var bootMessage: String?

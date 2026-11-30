@@ -2,12 +2,13 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var app: AppState
+    @EnvironmentObject private var prefs: PreferencesStore
 
     var body: some View {
         Group {
             if app.unsupportedDevice {
                 UnsupportedView()
-            } else if !app.prefs.prefs.onboardingComplete {
+            } else if !prefs.prefs.onboardingComplete {
                 OnboardingView()
             } else {
                 MainChatView()
