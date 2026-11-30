@@ -16,7 +16,7 @@ final class LibraryService: ObservableObject {
     @Published private(set) var openItems: [(id: String, title: String, path: URL)] = []
     @Published var isSearching = false
 
-    private let zim = AlmanacZimLibrary.shared()
+    let zim = AlmanacZimLibrary.shared()
 
     func refreshFromDisk() {
         let fm = FileManager.default
@@ -47,11 +47,53 @@ final class LibraryService: ObservableObject {
         }
     }
 
+    func close(id: String, deleteFile: Bool) {
+        guard let item = openItems.first(where: { $0.id == id }) else { return }
+        zim.closeArchiveID(id)
+        openItems.removeAll { $0.id == id }
+        if deleteFile { try? FileManager.default.removeItem(at: item.path) }
+    }
+
+    /// Open Library file for a Kiwix name, e.g. "wikipedia_en_100".
+    func item(kiwixName: String, flavour: String = "") -> (id: String, title: String, path: URL)? {
+        let prefix = flavour.isEmpty ? "\(kiwixName)_" : "\(kiwixName)_\(flavour)_"
+        return openItems.first { $0.path.lastPathComponent.hasPrefix(prefix) }
+    }
+
+    func displayName(archiveID: String) -> String {
+        let title = openItems.first { $0.id == archiveID }?.title ?? "Library"
+        return title.lowercased().hasPrefix("wikipedia") ? "Wikipedia" : title
+    }
+
+    /// "November 2026 edition" from a Kiwix file name like `…_2026-11.zim`.
+    func edition(archiveID: String) -> String {
+        guard let item = openItems.first(where: { $0.id == archiveID }) else { return "" }
+        let name = item.path.deletingPathExtension().lastPathComponent
+        let size = (try? item.path.resourceValues(forKeys: [.fileSizeKey]).fileSize).map {
+            Format.bytes(Int64($0))
+        }
+        var parts: [String] = []
+        if let range = name.range(of: #"\d{4}-\d{2}$"#, options: .regularExpression) {
+            let f = DateFormatter()
+            f.dateFormat = "yyyy-MM"
+            if let date = f.date(from: String(name[range])) {
+                f.dateFormat = "MMMM yyyy"
+                parts.append("\(f.string(from: date)) edition")
+            }
+        }
+        if let size { parts.append(size) }
+        return parts.joined(separator: " · ")
+    }
+
+    func mainPage(archiveID: String) -> String? {
+        zim.archive(withID: archiveID)?.mainPagePath()
+    }
+
     func search(_ query: String, limit: Int = 8) -> [LibrarySearchHit] {
         isSearching = true
         defer { isSearching = false }
-        let hits = zim.searchAll(query, limit: limit)
-        return hits.map {
+        let hits = zim.searchAll(query, limit: limit).filter { Self.isArticle(title: $0.title, path: $0.path) }
+        return hits.prefix(limit).map {
             LibrarySearchHit(
                 archiveID: openItems.first?.id ?? "lib",
                 title: $0.title,
@@ -63,13 +105,12 @@ final class LibraryService: ObservableObject {
     }
 
     func searchAttributed(_ query: String, limit: Int = 8) -> [LibrarySearchHit] {
-        isSearching = true
-        defer { isSearching = false }
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
         var results: [LibrarySearchHit] = []
         for item in openItems {
             guard let archive = zim.archive(withID: item.id) else { continue }
             let hits = archive.search(query, limit: limit)
-            for h in hits {
+            for h in hits where Self.isArticle(title: h.title, path: h.path) {
                 results.append(
                     LibrarySearchHit(
                         archiveID: item.id, title: h.title, path: h.path, snippet: h.snippet,
@@ -77,6 +118,16 @@ final class LibraryService: ObservableObject {
             }
         }
         return Array(results.sorted { $0.score > $1.score }.prefix(limit))
+    }
+
+    private static let nonArticlePrefixes = [
+        "Category:", "File:", "Template:", "Wikipedia:", "Help:", "Portal:", "Module:", "Draft:", "Special:",
+    ]
+
+    /// Search should only cite real articles, not category or file pages.
+    static func isArticle(title: String, path: String) -> Bool {
+        let name = path.split(separator: "/").last.map(String.init) ?? path
+        return !nonArticlePrefixes.contains { title.hasPrefix($0) || name.hasPrefix($0) }
     }
 
     func readPlain(archiveID: String, path: String, maxChars: Int = 4000) -> String? {

@@ -1,0 +1,391 @@
+import AppKit
+import SwiftUI
+
+// MARK: - Parser
+
+enum MarkdownBlock: Equatable {
+    case heading(level: Int, text: String)
+    case paragraph(String)
+    case listItem(level: Int, marker: String, text: String)
+    case code(language: String, text: String)
+    case quote(String)
+    case table(header: [String], rows: [[String]])
+    case rule
+}
+
+/// Small block-level markdown parser for streamed answers. Tolerates unfinished input
+/// (an unclosed code fence renders as code until it closes).
+enum MarkdownParser {
+    static func parse(_ source: String) -> [MarkdownBlock] {
+        let lines = source.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+        var blocks: [MarkdownBlock] = []
+        var paragraph: [String] = []
+        var i = 0
+
+        func flushParagraph() {
+            let text = paragraph.joined(separator: "\n").trimmingCharacters(in: .whitespaces)
+            if !text.isEmpty { blocks.append(.paragraph(text)) }
+            paragraph = []
+        }
+
+        while i < lines.count {
+            let line = lines[i]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+
+            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+                flushParagraph()
+                let fence = String(trimmed.prefix(3))
+                let language = trimmed.dropFirst(3).trimmingCharacters(in: .whitespaces)
+                var code: [String] = []
+                i += 1
+                while i < lines.count, !lines[i].trimmingCharacters(in: .whitespaces).hasPrefix(fence) {
+                    code.append(lines[i])
+                    i += 1
+                }
+                i += 1
+                blocks.append(.code(language: language, text: code.joined(separator: "\n")))
+                continue
+            }
+
+            if trimmed.isEmpty {
+                flushParagraph()
+                i += 1
+                continue
+            }
+
+            if let heading = headingMatch(trimmed) {
+                flushParagraph()
+                blocks.append(.heading(level: heading.0, text: heading.1))
+                i += 1
+                continue
+            }
+
+            if isRule(trimmed) {
+                flushParagraph()
+                blocks.append(.rule)
+                i += 1
+                continue
+            }
+
+            if trimmed.contains("|"), i + 1 < lines.count, isTableSeparator(lines[i + 1]) {
+                flushParagraph()
+                let header = tableCells(trimmed)
+                var rows: [[String]] = []
+                i += 2
+                while i < lines.count {
+                    let row = lines[i].trimmingCharacters(in: .whitespaces)
+                    guard row.contains("|"), !row.isEmpty else { break }
+                    var cells = tableCells(row)
+                    if cells.count < header.count {
+                        cells += Array(repeating: "", count: header.count - cells.count)
+                    }
+                    rows.append(Array(cells.prefix(header.count)))
+                    i += 1
+                }
+                blocks.append(.table(header: header, rows: rows))
+                continue
+            }
+
+            if trimmed.hasPrefix(">") {
+                flushParagraph()
+                var quote: [String] = []
+                while i < lines.count {
+                    let q = lines[i].trimmingCharacters(in: .whitespaces)
+                    guard q.hasPrefix(">") else { break }
+                    quote.append(String(q.dropFirst()).trimmingCharacters(in: .whitespaces))
+                    i += 1
+                }
+                blocks.append(.quote(quote.joined(separator: "\n")))
+                continue
+            }
+
+            if let item = listItemMatch(line) {
+                flushParagraph()
+                var text = item.text
+                i += 1
+                while i < lines.count {
+                    let next = lines[i]
+                    let nextTrimmed = next.trimmingCharacters(in: .whitespaces)
+                    if nextTrimmed.isEmpty || listItemMatch(next) != nil { break }
+                    guard next.hasPrefix("  ") || next.hasPrefix("\t") else { break }
+                    text += "\n" + nextTrimmed
+                    i += 1
+                }
+                blocks.append(.listItem(level: item.level, marker: item.marker, text: text))
+                continue
+            }
+
+            paragraph.append(line)
+            i += 1
+        }
+        flushParagraph()
+        return blocks
+    }
+
+    private static func headingMatch(_ line: String) -> (Int, String)? {
+        var level = 0
+        for ch in line {
+            if ch == "#" { level += 1 } else { break }
+        }
+        guard (1...6).contains(level) else { return nil }
+        let rest = line.dropFirst(level)
+        guard rest.first == " " else { return nil }
+        return (level, rest.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "#")).trimmingCharacters(in: .whitespaces))
+    }
+
+    private static func isRule(_ line: String) -> Bool {
+        let compact = line.replacingOccurrences(of: " ", with: "")
+        guard compact.count >= 3, let first = compact.first, "-*_".contains(first) else { return false }
+        return compact.allSatisfy { $0 == first }
+    }
+
+    static func isTableSeparator(_ line: String) -> Bool {
+        let t = line.trimmingCharacters(in: .whitespaces)
+        guard t.contains("-"), t.contains("|") || t.hasPrefix(":") || t.hasPrefix("-") else { return false }
+        return t.allSatisfy { "|-: ".contains($0) }
+    }
+
+    private static func tableCells(_ line: String) -> [String] {
+        var t = line.trimmingCharacters(in: .whitespaces)
+        if t.hasPrefix("|") { t.removeFirst() }
+        if t.hasSuffix("|") { t.removeLast() }
+        return t.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    private static func listItemMatch(_ line: String) -> (level: Int, marker: String, text: String)? {
+        let indent = line.prefix { $0 == " " || $0 == "\t" }
+        let width = indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+        let rest = line.dropFirst(indent.count)
+        if let first = rest.first, "-*+".contains(first), rest.dropFirst().first == " " {
+            return (width / 2, "•", String(rest.dropFirst(2)))
+        }
+        let digits = rest.prefix { $0.isNumber }
+        guard !digits.isEmpty, digits.count <= 3 else { return nil }
+        let after = rest.dropFirst(digits.count)
+        guard let punct = after.first, punct == "." || punct == ")", after.dropFirst().first == " " else {
+            return nil
+        }
+        return (width / 2, "\(digits).", String(after.dropFirst(2)))
+    }
+}
+
+// MARK: - Inline
+
+enum MarkdownInline {
+    static func attributed(_ text: String, baseSize: CGFloat = 15) -> AttributedString {
+        var out =
+            (try? AttributedString(
+                markdown: text,
+                options: .init(
+                    allowsExtendedAttributes: true,
+                    interpretedSyntax: .inlineOnlyPreservingWhitespace,
+                    failurePolicy: .returnPartiallyParsedIfPossible))) ?? AttributedString(text)
+
+        for run in out.runs {
+            guard let intent = run.inlinePresentationIntent, intent.contains(.code) else { continue }
+            out[run.range].font = .system(size: baseSize - 1.5, design: .monospaced)
+            out[run.range].backgroundColor = DS.Color.hover
+        }
+        styleCitationMarkers(&out, baseSize: baseSize)
+        return out
+    }
+
+    /// Turns "[1]" into a small, quiet superscript marker.
+    private static func styleCitationMarkers(_ s: inout AttributedString, baseSize: CGFloat) {
+        let plain = String(s.characters)
+        guard plain.contains("[") else { return }
+        let pattern = try! NSRegularExpression(pattern: #"\[(\d{1,2})\]"#)
+        let matches = pattern.matches(in: plain, range: NSRange(plain.startIndex..., in: plain))
+        for match in matches.reversed() {
+            guard let r = Range(match.range, in: plain),
+                let numberRange = Range(match.range(at: 1), in: plain),
+                let lower = AttributedString.Index(r.lowerBound, within: s),
+                let upper = AttributedString.Index(r.upperBound, within: s)
+            else { continue }
+            var marker = AttributedString("\u{2009}\(plain[numberRange])\u{2009}")
+            marker.font = .system(size: baseSize - 4, weight: .semibold)
+            marker.foregroundColor = DS.Color.textSecondary
+            marker.backgroundColor = DS.Color.bubble
+            marker.baselineOffset = 3
+            s.replaceSubrange(lower..<upper, with: marker)
+        }
+    }
+}
+
+// MARK: - Views
+
+struct MarkdownView: View {
+    let text: String
+
+    var body: some View {
+        let blocks = MarkdownParser.parse(text)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                MarkdownBlockView(block: block)
+                    .padding(.top, index == 0 ? 0 : spacing(before: block, after: blocks[index - 1]))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func spacing(before block: MarkdownBlock, after previous: MarkdownBlock) -> CGFloat {
+        switch (previous, block) {
+        case (.listItem, .listItem): return 6
+        case (_, .heading): return 22
+        case (.heading, _): return 8
+        default: return 14
+        }
+    }
+}
+
+struct MarkdownBlockView: View {
+    let block: MarkdownBlock
+
+    var body: some View {
+        switch block {
+        case .heading(let level, let text):
+            Text(MarkdownInline.attributed(text, baseSize: headingSize(level)))
+                .font(.system(size: headingSize(level), weight: .semibold))
+                .foregroundStyle(DS.Color.textPrimary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+
+        case .paragraph(let text):
+            bodyText(text)
+
+        case .listItem(let level, let marker, let text):
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(marker)
+                    .font(marker == "•" ? .system(size: 15, weight: .bold) : DS.Font.body.monospacedDigit())
+                    .foregroundStyle(marker == "•" ? DS.Color.textSecondary : DS.Color.textPrimary)
+                    .frame(minWidth: 14, alignment: .trailing)
+                bodyText(text)
+            }
+            .padding(.leading, CGFloat(level) * 22 + 2)
+
+        case .code(let language, let text):
+            CodeBlockView(language: language, code: text)
+
+        case .quote(let text):
+            HStack(alignment: .top, spacing: 12) {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(DS.Color.borderHeavy)
+                    .frame(width: 3)
+                Text(MarkdownInline.attributed(text))
+                    .font(DS.Font.body)
+                    .lineSpacing(DS.Font.bodyLineSpacing)
+                    .foregroundStyle(DS.Color.textSecondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+
+        case .table(let header, let rows):
+            MarkdownTableView(header: header, rows: rows)
+
+        case .rule:
+            Hairline().padding(.vertical, 6)
+        }
+    }
+
+    private func bodyText(_ text: String) -> some View {
+        Text(MarkdownInline.attributed(text))
+            .font(DS.Font.body)
+            .lineSpacing(DS.Font.bodyLineSpacing)
+            .foregroundStyle(DS.Color.textPrimary)
+            .tint(DS.Color.textPrimary)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func headingSize(_ level: Int) -> CGFloat {
+        switch level {
+        case 1: 22
+        case 2: 19
+        case 3: 17
+        default: 15
+        }
+    }
+}
+
+struct CodeBlockView: View {
+    let language: String
+    let code: String
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(language.isEmpty ? "text" : language)
+                    .font(DS.Font.caption)
+                    .foregroundStyle(DS.Color.textSecondary)
+                Spacer()
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(code, forType: .string)
+                    copied = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                } label: {
+                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .font(DS.Font.caption)
+                        .foregroundStyle(DS.Color.textSecondary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            Hairline()
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(code)
+                    .font(DS.Font.mono)
+                    .lineSpacing(3)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: true, vertical: true)
+                    .padding(14)
+            }
+        }
+        .cardSurface()
+    }
+}
+
+struct MarkdownTableView: View {
+    let header: [String]
+    let rows: [[String]]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                GridRow {
+                    ForEach(Array(header.enumerated()), id: \.offset) { _, cell in
+                        cellText(cell, header: true)
+                    }
+                }
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    Hairline().gridCellUnsizedAxes(.horizontal)
+                    GridRow {
+                        ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
+                            cellText(cell, header: false)
+                        }
+                    }
+                }
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                    .strokeBorder(DS.Color.border, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+        }
+    }
+
+    private func cellText(_ text: String, header: Bool) -> some View {
+        Text(MarkdownInline.attributed(text, baseSize: 14))
+            .font(header ? DS.Font.calloutMedium : DS.Font.callout)
+            .foregroundStyle(DS.Color.textPrimary)
+            .textSelection(.enabled)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .frame(minWidth: 90, maxWidth: 320, alignment: .leading)
+            .background(header ? DS.Color.surfaceSecondary : Color.clear)
+    }
+}

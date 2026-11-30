@@ -4,125 +4,411 @@ import WebKit
 struct ReaderPanel: View {
     @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var library: LibraryService
-    @Environment(\.almanacScreenshotting) private var screenshotting
+    @StateObject private var web = ReaderWebState()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(chat.readerCitation?.title ?? "Library")
-                        .font(.headline)
-                        .lineLimit(2)
-                    Text("Wikipedia · offline")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            header
+            Hairline()
+            ZStack(alignment: .bottom) {
+                if let c = chat.readerCitation {
+                    ZimWebView(citation: c, state: web)
+                        .id(c.id)
+                    askButton
+                        .padding(.bottom, 18)
+                } else {
+                    LibraryBrowseView()
                 }
-                Spacer()
-                Button {
-                    chat.readerVisible = false
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(.plain)
             }
-            .padding(14)
-
-            Divider()
-
-            if let c = chat.readerCitation,
-                let content = library.readHTML(archiveID: c.archiveID, path: c.path)
-            {
-                ZimWebView(
-                    html: content.html, mime: content.mime, basePath: c.path, archiveID: c.archiveID)
-            } else if let c = chat.readerCitation, screenshotting {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(c.title).font(.title3.weight(.semibold))
-                        Text(
-                            c.snippet
-                                ?? "Chlorine is commonly used to disinfect drinking water. Typical household bleach guidance for clear water is a few drops per litre, with contact time before drinking."
-                        )
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(14)
-                }
-            } else {
-                VStack(spacing: 12) {
-                    Text("Open a citation chip to read the article.")
-                        .foregroundStyle(.secondary)
-                        .font(.callout)
-                    if !screenshotting {
-                        TextField("Search Library", text: browseBinding)
-                            .textFieldStyle(.roundedBorder)
-                            .onSubmit(runBrowse)
-                    }
-                    List(browseHits, id: \.id) { hit in
-                        Button(hit.title) {
-                            chat.openCitation(
-                                Citation(
-                                    id: UUID().uuidString, index: 1, title: hit.title,
-                                    path: hit.path, archiveID: hit.archiveID, snippet: hit.snippet))
-                        }
-                    }
-                }
-                .padding(14)
-            }
-
-            Divider()
-            Button("Ask about this article") {
-                chat.askAboutArticle()
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .padding(14)
-            .disabled(chat.readerCitation == nil)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color.primary.opacity(0.015))
+        .background(DS.Color.surface)
+        .ignoresSafeArea(.container, edges: .top)
     }
 
-    @State private var browseQuery = ""
-    @State private var browseHits: [LibrarySearchHit] = []
-
-    private var browseBinding: Binding<String> {
-        Binding(get: { browseQuery }, set: { browseQuery = $0 })
+    private var header: some View {
+        HStack(alignment: .center, spacing: 4) {
+            if chat.readerCitation != nil {
+                IconButton(systemName: "chevron.left", help: web.canGoBack ? "Back" : "Library") {
+                    if web.canGoBack { web.goBack() } else { chat.readerCitation = nil }
+                }
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(chat.readerCitation.map { web.title ?? $0.title } ?? "Library")
+                    .font(DS.Font.headline)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Image(systemName: "wifi.slash").font(.system(size: 9, weight: .semibold))
+                    Text(sourceLine)
+                }
+                .font(DS.Font.caption)
+                .foregroundStyle(DS.Color.textTertiary)
+            }
+            .padding(.leading, chat.readerCitation == nil ? 8 : 2)
+            Spacer(minLength: 8)
+            IconButton(systemName: "xmark", help: "Close") {
+                chat.readerVisible = false
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 52)
     }
 
-    private func runBrowse() {
-        browseHits = library.searchAttributed(browseQuery, limit: 20)
+    private var sourceLine: String {
+        guard let c = chat.readerCitation else {
+            return library.openItems.isEmpty ? "Nothing downloaded yet" : "\(library.openItems.count) on this Mac · Offline"
+        }
+        return "\(library.displayName(archiveID: c.archiveID)) · Offline"
+    }
+
+    private var askButton: some View {
+        Button {
+            if let title = web.title, var c = chat.readerCitation {
+                c.title = title
+                chat.readerCitation = c
+            }
+            chat.askAboutArticle()
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "text.bubble")
+                    .font(.system(size: 13))
+                Text("Ask about this article")
+                    .font(DS.Font.uiMedium)
+            }
+            .foregroundStyle(DS.Color.textPrimary)
+            .padding(.horizontal, 16)
+            .frame(height: 36)
+            .background(Capsule().fill(DS.Color.composer))
+            .overlay(Capsule().strokeBorder(DS.Color.border, lineWidth: 1))
+            .shadow(color: .black.opacity(0.10), radius: 12, y: 4)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 
+struct LibraryBrowseView: View {
+    @EnvironmentObject private var chat: ChatController
+    @EnvironmentObject private var library: LibraryService
+    @State private var query = ""
+    @State private var hits: [LibrarySearchHit] = []
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 13))
+                    .foregroundStyle(DS.Color.textTertiary)
+                TextField("Search your Library", text: $query)
+                    .textFieldStyle(.plain)
+                    .font(DS.Font.callout)
+                    .focused($focused)
+                    .onChange(of: query) { _, q in hits = library.searchAttributed(q, limit: 30) }
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(DS.Color.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DS.Color.bubble))
+            .padding(12)
+
+            if query.isEmpty {
+                libraryOverview
+            } else if hits.isEmpty {
+                emptyResult
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(hits) { hit in
+                            Button { open(hit) } label: { resultRow(hit) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 16)
+                }
+            }
+        }
+        .onAppear { focused = true }
+    }
+
+    private func resultRow(_ hit: LibrarySearchHit) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(hit.title)
+                .font(DS.Font.calloutMedium)
+                .foregroundStyle(DS.Color.textPrimary)
+                .lineLimit(1)
+            if let snippet = hit.snippet, !snippet.isEmpty {
+                Text(snippet.replacingOccurrences(of: "\n", with: " "))
+                    .font(DS.Font.caption)
+                    .foregroundStyle(DS.Color.textSecondary)
+                    .lineLimit(2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .contentShape(Rectangle())
+        .hoverRow(radius: 10)
+    }
+
+    private var libraryOverview: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                SectionHeader(title: "On this Mac")
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
+                if library.openItems.isEmpty {
+                    Text("Your Library is empty. Add Wikipedia and more in Settings.")
+                        .font(DS.Font.callout)
+                        .foregroundStyle(DS.Color.textSecondary)
+                        .padding(12)
+                }
+                ForEach(library.openItems, id: \.id) { item in
+                    Button {
+                        if let main = library.mainPage(archiveID: item.id) {
+                            chat.openCitation(
+                                Citation(id: UUID().uuidString, index: 0, title: item.title, path: main, archiveID: item.id, snippet: nil))
+                        }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "book.closed")
+                                .font(.system(size: 15))
+                                .foregroundStyle(DS.Color.textSecondary)
+                                .frame(width: 32, height: 32)
+                                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(DS.Color.bubble))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.title)
+                                    .font(DS.Font.calloutMedium)
+                                    .foregroundStyle(DS.Color.textPrimary)
+                                    .lineLimit(1)
+                                Text(library.edition(archiveID: item.id))
+                                    .font(DS.Font.caption)
+                                    .foregroundStyle(DS.Color.textTertiary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(DS.Color.textTertiary)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
+                        .hoverRow(radius: 10)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 4)
+        }
+    }
+
+    private var emptyResult: some View {
+        VStack(spacing: 6) {
+            Spacer()
+            Text("No articles match “\(query)”")
+                .font(DS.Font.calloutMedium)
+                .foregroundStyle(DS.Color.textPrimary)
+            Text("Try fewer or different words.")
+                .font(DS.Font.caption)
+                .foregroundStyle(DS.Color.textSecondary)
+            Spacer()
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func open(_ hit: LibrarySearchHit) {
+        chat.openCitation(
+            Citation(
+                id: UUID().uuidString, index: 0, title: hit.title, path: hit.path,
+                archiveID: hit.archiveID, snippet: nil))
+    }
+}
+
+// MARK: - Web view
+
+@MainActor
+final class ReaderWebState: ObservableObject {
+    @Published var title: String?
+    @Published var canGoBack = false
+    weak var webView: WKWebView?
+
+    func goBack() { webView?.goBack() }
+}
+
 struct ZimWebView: NSViewRepresentable {
-    let html: Data
-    let mime: String
-    let basePath: String
-    let archiveID: String
+    let citation: Citation
+    @ObservedObject var state: ReaderWebState
+
+    func makeCoordinator() -> Coordinator { Coordinator(state: state) }
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(ZimSchemeHandler(), forURLScheme: ZimSchemeHandler.scheme)
+        config.userContentController.addUserScript(
+            WKUserScript(source: Self.styleScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.setValue(false, forKey: "drawsBackground")
+        wv.navigationDelegate = context.coordinator
+        wv.allowsBackForwardNavigationGestures = true
+        context.coordinator.highlight = citation.snippet
+        context.coordinator.articleTitle = citation.title
+        state.webView = wv
+        state.title = nil
+        state.canGoBack = false
+        if let url = ZimSchemeHandler.url(archiveID: citation.archiveID, path: citation.path) {
+            wv.load(URLRequest(url: url))
+        }
         return wv
     }
 
-    func updateNSView(_ webView: WKWebView, context: Context) {
-        let css = """
-        <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'New York', serif;
-               padding: 12px 16px; line-height: 1.55; color: CanvasText; background: transparent;
-               max-width: 100%; }
-        img { max-width: 100%; height: auto; }
-        a { color: #b85c38; }
-        mark, .searchmatch { background: rgba(255, 214, 10, 0.35); }
-        </style>
-        """
-        var page = String(data: html, encoding: .utf8) ?? ""
-        if page.lowercased().contains("<head>") {
-            page = page.replacingOccurrences(of: "<head>", with: "<head>" + css, options: .caseInsensitive)
-        } else {
-            page = css + page
+    func updateNSView(_ webView: WKWebView, context: Context) {}
+
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        let state: ReaderWebState
+        var highlight: String?
+        var articleTitle: String?
+
+        init(state: ReaderWebState) { self.state = state }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            let title = webView.title
+            Task { @MainActor in
+                self.state.title = (title?.isEmpty == false) ? title : nil
+                self.state.canGoBack = webView.canGoBack
+            }
+            let query = (highlight ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            highlight = nil
+            let js = "window.almanacHighlight && window.almanacHighlight(\(Self.jsString(query)), \(Self.jsString(articleTitle ?? "")));"
+            webView.evaluateJavaScript(js)
         }
-        webView.loadHTMLString(page, baseURL: URL(string: "zim://\(archiveID)/"))
+
+        func webView(
+            _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+            decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
+        ) {
+            if let url = action.request.url, ["http", "https"].contains(url.scheme ?? "") {
+                NSWorkspace.shared.open(url)
+                decisionHandler(.cancel)
+                return
+            }
+            decisionHandler(.allow)
+        }
+
+        static func jsString(_ s: String) -> String {
+            let data = (try? JSONSerialization.data(withJSONObject: [s])) ?? Data("[\"\"]".utf8)
+            let arr = String(data: data, encoding: .utf8) ?? "[\"\"]"
+            return String(arr.dropFirst().dropLast())
+        }
     }
+
+    static let styleScript = """
+        (function(){
+          var css = `
+          :root { color-scheme: light dark; }
+          html, body, #content, #bodyContent, #mw-content-text, .mw-body, .mw-parser-output, main, article, .content {
+                 background: transparent !important; }
+          #content, .mw-body, main, article { max-width: none !important; margin: 0 !important; border: none !important;
+                 padding-left: 0 !important; padding-right: 0 !important; box-shadow: none !important; }
+          a.external, a[rel~="nofollow"] { background-image: none !important; padding-right: 0 !important; }
+          a.external::after { content: none !important; }
+          .sistersitebox, .side-box, .portalbox, .catlinks, #catlinks, .hatnote, .shortdescription, .reflist .mw-cite-backlink { display: none !important; }
+          body { font: 15px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important;
+                 color: #0d0d0d !important; margin: 0 !important; padding: 20px 26px 110px !important;
+                 max-width: none !important; -webkit-font-smoothing: antialiased; }
+          p, li, dd, td, th, span, div { font-family: inherit !important; }
+          h1, h2, h3, h4 { font-family: -apple-system, BlinkMacSystemFont, sans-serif !important; font-weight: 600 !important;
+                 letter-spacing: -0.01em; line-height: 1.25 !important; border: none !important; color: inherit !important; }
+          h1 { font-size: 24px !important; margin: 4px 0 12px !important; }
+          h2 { font-size: 19px !important; margin: 30px 0 8px !important; }
+          h3 { font-size: 16px !important; margin: 22px 0 6px !important; }
+          a { color: #1d5fbf !important; text-decoration: none !important; }
+          a:hover { text-decoration: underline !important; }
+          img { max-width: 100% !important; height: auto !important; border-radius: 6px; }
+          table { border-collapse: collapse !important; font-size: 13px !important; }
+          th, td { border-color: rgba(0,0,0,.08) !important; padding: 6px 8px !important; }
+          .infobox, table.infobox, .sidebar { float: none !important; width: 100% !important; max-width: 100% !important;
+                 margin: 14px 0 18px !important; background: rgba(0,0,0,.025) !important;
+                 border: 1px solid rgba(0,0,0,.08) !important; border-radius: 12px; overflow: hidden; }
+          .mw-editsection, .noprint, .navbox, .metadata, .mbox-small, .ambox { display: none !important; }
+          blockquote { border-left: 3px solid rgba(0,0,0,.15); margin-left: 0; padding-left: 14px; color: #5d5d5d; }
+          mark.almanac-cite { background: rgba(255, 214, 10, .40); color: inherit; border-radius: 3px; padding: 1px 1px;
+                 box-shadow: 0 0 0 2px rgba(255, 214, 10, .40); }
+          @media (prefers-color-scheme: dark) {
+            body, p, li, dd, dt, td, th, div, span, h1, h2, h3, h4, h5, h6, caption { color: #ececec !important; }
+            a { color: #8ab4f8 !important; }
+            th, td { border-color: rgba(255,255,255,.12) !important; }
+            .infobox, table.infobox, .sidebar { background: rgba(255,255,255,.04) !important; border-color: rgba(255,255,255,.10) !important; color: inherit !important; }
+            table, tr, th, td { background-color: transparent !important; color: inherit !important; }
+            blockquote { color: #b4b4b4; border-color: rgba(255,255,255,.2); }
+            mark.almanac-cite { background: rgba(255, 214, 10, .30); box-shadow: 0 0 0 2px rgba(255, 214, 10, .30); }
+          }`;
+          var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+          window.almanacHighlight = function(q, title) {
+            var h1 = document.querySelector('h1');
+            if (h1 && title && h1.textContent.trim().toLowerCase() === title.trim().toLowerCase()) { h1.style.display = 'none'; }
+            if (!q) return false;
+            var tries = [q.slice(0, 90), q.slice(0, 50), q.slice(0, 28)];
+            for (var i = 0; i < tries.length; i++) {
+              var t = tries[i].trim(); if (t.length < 12) continue;
+              var sel = window.getSelection(); sel.removeAllRanges();
+              if (window.find(t, false, false, true, false, false, false)) {
+                var r = sel.getRangeAt(0); var node = r.startContainer.parentElement;
+                var mark = document.createElement('mark'); mark.className = 'almanac-cite';
+                try { r.surroundContents(mark); node = mark; } catch (e) {}
+                sel.removeAllRanges();
+                node.scrollIntoView({block: 'center'});
+                return true;
+              }
+            }
+            return false;
+          };
+        })();
+        """
+}
+
+/// Serves Library content to the reader at `zim://content/<archiveID>/<path>`.
+final class ZimSchemeHandler: NSObject, WKURLSchemeHandler {
+    static let scheme = "zim"
+
+    static func url(archiveID: String, path: String) -> URL? {
+        var c = URLComponents()
+        c.scheme = scheme
+        c.host = "content"
+        c.path = "/" + archiveID + "/" + path
+        return c.url
+    }
+
+    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+        guard let url = task.request.url else { return }
+        let parts = url.path.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true)
+        guard parts.count == 2 else {
+            task.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        let archiveID = String(parts[0])
+        let path = String(parts[1]).removingPercentEncoding ?? String(parts[1])
+        MainActor.assumeIsolated {
+            guard let content = LibraryService.shared.readHTML(archiveID: archiveID, path: path) else {
+                task.didFailWithError(URLError(.fileDoesNotExist))
+                return
+            }
+            let response = URLResponse(
+                url: url, mimeType: content.mime.components(separatedBy: ";").first ?? content.mime,
+                expectedContentLength: content.html.count, textEncodingName: content.mime.hasPrefix("text") ? "utf-8" : nil)
+            task.didReceive(response)
+            task.didReceive(content.html)
+            task.didFinish()
+        }
+    }
+
+    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
 }

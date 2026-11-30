@@ -77,6 +77,16 @@
     try { return _archive->hasFulltextIndex(); } catch (...) { return NO; }
 }
 
+// Category, File, Template… pages crowd out articles in Kiwix full-text results.
+static BOOL AlmanacIsNonArticle(const std::string &title) {
+    static const char *prefixes[] = {"Category:", "File:", "Template:", "Wikipedia:", "Help:", "Portal:",
+                                     "Module:", "Draft:", "Special:"};
+    for (const char *p : prefixes) {
+        if (title.rfind(p, 0) == 0) return YES;
+    }
+    return NO;
+}
+
 - (NSArray<AlmanacZimHit *> *)search:(NSString *)query limit:(NSInteger)limit {
     NSMutableArray<AlmanacZimHit *> *hits = [NSMutableArray array];
     if (query.length == 0 || limit <= 0) return hits;
@@ -85,11 +95,13 @@
         if (_archive->hasFulltextIndex()) {
             std::vector<zim::Archive> archives = {*_archive};
             zim::Searcher searcher(archives);
-            auto resultSet = searcher.search(zim::Query(q)).getResults(0, (int)limit);
-            for (auto it = resultSet.begin(); it != resultSet.end(); ++it) {
+            auto search = searcher.search(zim::Query(q));
+            auto resultSet = search.getResults(0, (int)MIN(3000, limit * 300));
+            for (auto it = resultSet.begin(); it != resultSet.end() && hits.count < (NSUInteger)limit; ++it) {
                 AlmanacZimHit *hit = [AlmanacZimHit new];
                 try {
                     zim::Item item = it->getItem(it->isRedirect());
+                    if (AlmanacIsNonArticle(item.getTitle())) continue;
                     hit.path = [NSString stringWithUTF8String:item.getPath().c_str()] ?: @"";
                     hit.title = [NSString stringWithUTF8String:item.getTitle().c_str()] ?: hit.path;
                     hit.score = it.getScore() / 100.f;
@@ -105,8 +117,9 @@
         }
         if (hits.count < (NSUInteger)limit) {
             zim::SuggestionSearcher sugg(*_archive);
-            auto sres = sugg.suggest(q).getResults(0, (int)limit);
+            auto sres = sugg.suggest(q).getResults(0, (int)MIN(400, limit * 40));
             for (auto it = sres.begin(); it != sres.end() && hits.count < (NSUInteger)limit; ++it) {
+                if (AlmanacIsNonArticle(it->getTitle())) continue;
                 NSString *path = [NSString stringWithUTF8String:it->getPath().c_str()] ?: @"";
                 BOOL dup = NO;
                 for (AlmanacZimHit *h in hits) {
@@ -152,8 +165,8 @@
 
 - (nullable NSString *)mainPagePath {
     try {
-        auto entry = _archive->getMainEntry();
-        return [NSString stringWithUTF8String:entry.getPath().c_str()];
+        auto item = _archive->getMainEntry().getItem(true);
+        return [NSString stringWithUTF8String:item.getPath().c_str()];
     } catch (...) { return nil; }
 }
 

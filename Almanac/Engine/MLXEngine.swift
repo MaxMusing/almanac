@@ -4,10 +4,16 @@ import MLXLLM
 import MLXLMCommon
 import MLXVLM
 
-/// MLX-backed engine. Loads a local model directory downloaded by Almanac.
+/// MLX-backed engine. Loads a local model directory downloaded by Almanac and streams
+/// answers through the model's own chat template (reasoning and tool calls are parsed by
+/// mlx-swift-lm).
 final class MLXEngine: InferenceEngine, @unchecked Sendable {
     private(set) var isReady: Bool = false
     private(set) var modelName: String?
+
+    /// Instant beats clever: answers start streaming right away instead of after a long
+    /// hidden reasoning pass. Reasoning still renders if a model emits it.
+    var enableThinking = false
 
     private var container: ModelContainer?
     private var pressureSource: DispatchSourceMemoryPressure?
@@ -38,106 +44,118 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         container = nil
         isReady = false
         modelName = nil
-        MLX.GPU.clearCache()
+        MLX.Memory.clearCache()
     }
 
     func stream(
         messages: [EngineMessage],
         tools: [EngineToolSpec]
     ) -> AsyncThrowingStream<EngineStreamEvent, Error> {
-        AsyncThrowingStream { continuation in
-            Task {
+        let container = self.container
+        let thinking = enableThinking
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                guard let container else {
+                    continuation.yield(.init(kind: .error("The model isn't loaded yet.")))
+                    continuation.finish()
+                    return
+                }
+                let system = messages.first(where: { $0.role == .system })?.content
+                let history = messages.filter { $0.role != .system }.map(Self.chatMessage)
+                let session = ChatSession(
+                    container,
+                    instructions: system,
+                    generateParameters: GenerateParameters(maxTokens: 2048, temperature: 0.6, topP: 0.95),
+                    additionalContext: ["enable_thinking": thinking],
+                    tools: tools.isEmpty ? nil : tools.map(Self.toolSpec)
+                )
+                var calls: [EngineToolCall] = []
                 do {
-                    guard let container else {
-                        let mock = MockEngine()
-                        for try await event in mock.stream(messages: messages, tools: tools) {
-                            continuation.yield(event)
+                    for try await event in session.streamDetails(to: history) {
+                        if Task.isCancelled { break }
+                        switch event {
+                        case .chunk(let text):
+                            continuation.yield(.init(kind: .text(text)))
+                        case .reasoning(let text):
+                            continuation.yield(.init(kind: .thinking(text)))
+                        case .toolCall(let call):
+                            calls.append(Self.engineToolCall(call))
+                        default:
+                            break
                         }
-                        continuation.finish()
-                        return
                     }
-
-                    let session = ChatSession(container)
-                    let prompt = Self.renderPrompt(messages: messages, tools: tools)
-                    var thinkingOpen = false
-                    var buffer = ""
-
-                    for try await chunk in session.streamResponse(to: prompt) {
-                        buffer += chunk
-                        if chunk.contains("<think>") || buffer.contains("<think>") {
-                            thinkingOpen = true
-                        }
-                        if thinkingOpen {
-                            continuation.yield(.init(kind: .thinking(chunk)))
-                            if buffer.contains("</think>") {
-                                thinkingOpen = false
-                            }
-                            continue
-                        }
-                        if buffer.contains("<tool_call>") && buffer.contains("</tool_call>") {
-                            if let call = Self.parseToolCall(from: buffer) {
-                                continuation.yield(.init(kind: .toolCalls([call])))
-                                continuation.yield(.init(kind: .finished))
-                                continuation.finish()
-                                return
-                            }
-                        }
-                        continuation.yield(.init(kind: .text(chunk)))
-                    }
-                    if let call = Self.parseToolCall(from: buffer) {
-                        continuation.yield(.init(kind: .toolCalls([call])))
+                    if !calls.isEmpty {
+                        continuation.yield(.init(kind: .toolCalls(calls)))
                     }
                     continuation.yield(.init(kind: .finished))
                     continuation.finish()
                 } catch {
-                    continuation.yield(.init(kind: .error(String(describing: error))))
+                    continuation.yield(.init(kind: .error(error.localizedDescription)))
                     continuation.finish()
                 }
             }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 
-    private static func renderPrompt(messages: [EngineMessage], tools: [EngineToolSpec]) -> String {
-        var parts: [String] = []
-        if !tools.isEmpty {
-            let toolDesc = tools.map { "- \($0.name): \($0.description)" }.joined(separator: "\n")
-            parts.append(
-                """
-                You can call tools by emitting:
-                <tool_call>{"name":"search","arguments":{"queries":["..."]}}</tool_call>
-                Available tools:
-                \(toolDesc)
-                Prefer search for facts, doses, procedures. Cite sources. If the Library has no answer, say so.
-                """
-            )
+    private static func chatMessage(_ m: EngineMessage) -> Chat.Message {
+        switch m.role {
+        case .system:
+            return .system(m.content)
+        case .user:
+            return .user(m.content)
+        case .assistant:
+            let calls = m.toolCalls.map { call in
+                ToolCall(
+                    function: .init(name: call.name, arguments: arguments(call.argumentsJSON)),
+                    id: call.id)
+            }
+            return .assistant(m.content, toolCalls: calls.isEmpty ? nil : calls)
+        case .tool:
+            return .tool(m.content, id: m.toolCallID, name: m.name)
         }
-        for m in messages {
-            parts.append("\(m.role.rawValue.uppercased()): \(m.content)")
-        }
-        parts.append("ASSISTANT:")
-        return parts.joined(separator: "\n\n")
     }
 
-    private static func parseToolCall(from text: String) -> EngineToolCall? {
-        guard let start = text.range(of: "<tool_call>"),
-            let end = text.range(of: "</tool_call>")
-        else { return nil }
-        let json = String(text[start.upperBound..<end.lowerBound])
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+    private static func arguments(_ json: String) -> [String: any Sendable] {
         guard let data = json.data(using: .utf8),
-            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let name = obj["name"] as? String
-        else { return nil }
-        let args = obj["arguments"] ?? obj["parameters"] ?? [String: Any]()
-        let argsData = (try? JSONSerialization.data(withJSONObject: args)) ?? Data("{}".utf8)
-        let argsJSON = String(data: argsData, encoding: .utf8) ?? "{}"
-        return EngineToolCall(id: UUID().uuidString, name: name, argumentsJSON: argsJSON)
+            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return [:] }
+        return sendable(obj) as? [String: any Sendable] ?? [:]
+    }
+
+    private static func sendable(_ value: Any) -> any Sendable {
+        switch value {
+        case let d as [String: Any]: return d.mapValues { sendable($0) } as [String: any Sendable]
+        case let a as [Any]: return a.map { sendable($0) } as [any Sendable]
+        case let s as String: return s
+        case let n as NSNumber: return n.doubleValue
+        default: return String(describing: value)
+        }
+    }
+
+    private static func toolSpec(_ spec: EngineToolSpec) -> ToolSpec {
+        [
+            "type": "function",
+            "function": [
+                "name": spec.name,
+                "description": spec.description,
+                "parameters": sendable(spec.parametersJSONSchema),
+            ] as [String: any Sendable],
+        ]
+    }
+
+    private static func engineToolCall(_ call: ToolCall) -> EngineToolCall {
+        let args = call.function.arguments.mapValues { $0.anyValue }
+        let data = (try? JSONSerialization.data(withJSONObject: args)) ?? Data("{}".utf8)
+        return EngineToolCall(
+            id: call.id ?? UUID().uuidString, name: call.function.name,
+            argumentsJSON: String(data: data, encoding: .utf8) ?? "{}")
     }
 
     private func installMemoryPressureHandler() {
         removeMemoryPressureHandler()
         let source = DispatchSource.makeMemoryPressureSource(
-            eventMask: [.warning, .critical], queue: .main)
+            eventMask: [.critical], queue: .main)
         source.setEventHandler { [weak self] in
             Task { await self?.unload() }
         }

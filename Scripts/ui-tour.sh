@@ -3,7 +3,8 @@
 # Runs on a throwaway data root that links to the real models and Library, so threads
 # and preferences are never touched.
 #
-#   Scripts/ui-tour.sh <out-dir> [--only 03-chat-empty,04-chat-answer] [--appearance dark]
+#   Scripts/ui-tour.sh <out-dir> [--only 03-chat-empty,06-chat-answer] [--appearance dark]
+#   TOUR_TIMEOUT=600 Scripts/ui-tour.sh <out-dir> --only 20-e2e-answer,21-e2e-reader --e2e "question"
 set -euo pipefail
 OUT="${1:?usage: ui-tour.sh <out-dir> [app args]}"
 shift
@@ -21,7 +22,7 @@ rm -f "$OUT/tour.log"
 
 ALMANAC_DATA_ROOT="$TOUR_ROOT" "$APP" --ui-tour "$OUT" "$@" &
 PID=$!
-for _ in $(seq 1 240); do
+for _ in $(seq 1 $(( ${TOUR_TIMEOUT:-120} * 2 ))); do
   kill -0 "$PID" 2>/dev/null || break
   sleep 0.5
 done

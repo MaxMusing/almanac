@@ -1,8 +1,10 @@
 import Foundation
 
+/// Stand-in used until a model is downloaded and loaded. It can't write answers, but it
+/// searches the Library so Almanac is useful from the first minute.
 final class MockEngine: InferenceEngine, @unchecked Sendable {
     private(set) var isReady: Bool = true
-    private(set) var modelName: String? = "Mock"
+    private(set) var modelName: String? = nil
 
     func load(modelDirectory: URL, modelID: String) async throws {
         modelName = modelID
@@ -20,68 +22,38 @@ final class MockEngine: InferenceEngine, @unchecked Sendable {
     ) -> AsyncThrowingStream<EngineStreamEvent, Error> {
         AsyncThrowingStream { continuation in
             Task {
-                let last = messages.last(where: { $0.role == .user })?.content ?? ""
-                let lower = last.lowercased()
-                let wantsFacts =
-                    tools.contains(where: { $0.name == "search" })
-                    && (lower.contains("how") || lower.contains("what") || lower.contains("bleach")
-                        || lower.contains("water") || lower.contains("who")
-                        || lower.contains("ray charles") || lower.contains("wiki"))
+                let question = messages.last(where: { $0.role == .user })?.content ?? ""
+                let toolResult = messages.last.flatMap { $0.role == .tool ? $0.content : nil }
 
-                if wantsFacts {
+                if toolResult == nil, tools.contains(where: { $0.name == "search" }) {
+                    let data = try? JSONSerialization.data(withJSONObject: ["queries": [question]])
+                    let args = data.flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
                     continuation.yield(
-                        .init(kind: .thinking("Searching the Library…"))
-                    )
-                    try? await Task.sleep(nanoseconds: 200_000_000)
-                    let escaped = last.replacingOccurrences(of: "\\", with: "\\\\")
-                        .replacingOccurrences(of: "\"", with: "\\\"")
-                    let args = "{\"queries\":[\"\(escaped)\"]}"
-                    continuation.yield(
-                        .init(
-                            kind: .toolCalls([
-                                .init(id: "call_search", name: "search", argumentsJSON: args)
-                            ])
-                        )
-                    )
+                        .init(kind: .toolCalls([.init(id: "library-search", name: "search", argumentsJSON: args)])))
                     continuation.yield(.init(kind: .finished))
                     continuation.finish()
                     return
                 }
 
-                // Follow-up after tool results
-                if messages.contains(where: { $0.role == .tool }) {
-                    let toolText = messages.last(where: { $0.role == .tool })?.content ?? ""
-                    let reply: String
-                    if toolText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        reply =
-                            "I searched the Library but didn't find a matching article. Here's a careful general answer, and you should verify before relying on it for safety-critical steps."
-                    } else {
-                        reply = """
-                        Based on your Library:
-
-                        \(String(toolText.prefix(1200)))
-
-                        Use the citation chips to open the full article.
-                        """
+                let reply: String
+                if let toolResult {
+                    let titles = toolResult.components(separatedBy: "\n\n").compactMap { entry -> String? in
+                        guard let first = entry.split(separator: "\n").first else { return nil }
+                        return "- \(first)"
                     }
-                    for chunk in stride(from: 0, to: reply.count, by: 24) {
-                        let start = reply.index(reply.startIndex, offsetBy: chunk)
-                        let end = reply.index(
-                            start, offsetBy: min(24, reply.distance(from: start, to: reply.endIndex)),
-                            limitedBy: reply.endIndex) ?? reply.endIndex
-                        continuation.yield(.init(kind: .text(String(reply[start..<end]))))
-                        try? await Task.sleep(nanoseconds: 20_000_000)
-                    }
-                    continuation.yield(.init(kind: .finished))
-                    continuation.finish()
-                    return
+                    reply =
+                        titles.isEmpty
+                        ? "Your model is still downloading, and nothing in your Library matched that yet. Try a shorter search."
+                        : "Your model is still downloading, so I can't write an answer yet. These articles in your Library match:\n\n"
+                            + titles.joined(separator: "\n")
+                            + "\n\nOpen one below to read it."
+                } else {
+                    reply =
+                        "Your model is still downloading. As soon as it's ready I'll answer here, and cite your Library when it helps."
                 }
-
-                let reply =
-                    "Almanac is ready. Ask anything — when your Library is installed I'll cite sources under the answer."
-                for word in reply.split(separator: " ") {
+                for word in reply.split(separator: " ", omittingEmptySubsequences: false) {
                     continuation.yield(.init(kind: .text(String(word) + " ")))
-                    try? await Task.sleep(nanoseconds: 25_000_000)
+                    try? await Task.sleep(nanoseconds: 12_000_000)
                 }
                 continuation.yield(.init(kind: .finished))
                 continuation.finish()

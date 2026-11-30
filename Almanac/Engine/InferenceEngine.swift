@@ -6,6 +6,8 @@ struct EngineMessage: Sendable {
     var content: String
     var toolCallID: String? = nil
     var name: String? = nil
+    /// Tool calls the assistant made in this turn (assistant messages only).
+    var toolCalls: [EngineToolCall] = []
 }
 
 struct EngineToolCall: Sendable, Identifiable {

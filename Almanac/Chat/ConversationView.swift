@@ -2,215 +2,197 @@ import SwiftUI
 
 struct ConversationView: View {
     @EnvironmentObject private var chat: ChatController
+    @EnvironmentObject private var app: AppState
+
+    private var isEmpty: Bool { chat.messages.isEmpty && !chat.isGenerating }
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 18) {
-                        if chat.messages.isEmpty {
-                            emptyState
-                                .padding(.top, 80)
-                        }
-                        ForEach(chat.messages) { message in
-                            MessageBubble(message: message)
-                                .id(message.id)
-                        }
-                        if let status = chat.statusLine {
-                            Text(status)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.leading, 4)
-                                .id("status")
-                        }
-                    }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 24)
-                    .frame(maxWidth: 760)
-                    .frame(maxWidth: .infinity)
-                }
-                .onChange(of: chat.messages.last?.content) { _, _ in
-                    if let last = chat.messages.last?.id {
-                        withAnimation(.easeOut(duration: 0.15)) {
-                            proxy.scrollTo(last, anchor: .bottom)
-                        }
-                    }
-                }
+            if isEmpty {
+                Spacer(minLength: 24)
+                Text(greeting)
+                    .font(DS.Font.display)
+                    .tracking(-0.4)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, 28)
+                    .transition(.opacity)
+            } else {
+                messageList
+                    .transition(.opacity)
             }
 
-            ComposerView()
-                .padding(.horizontal, 28)
-                .padding(.bottom, 18)
-                .frame(maxWidth: 760)
+            VStack(spacing: 10) {
+                ModelStatusPill()
+                ComposerView(placeholder: composerPlaceholder)
+            }
+            .frame(maxWidth: DS.Layout.column)
+            .padding(.horizontal, DS.Layout.gutter)
+
+            if isEmpty {
+                SuggestionList()
+                    .frame(maxWidth: DS.Layout.column)
+                    .padding(.horizontal, DS.Layout.gutter + 4)
+                    .padding(.top, 18)
+                    .transition(.opacity)
+                Spacer(minLength: 24)
+            } else {
+                Text("Almanac can make mistakes. Check important information.")
+                    .font(DS.Font.footnote)
+                    .foregroundStyle(DS.Color.textTertiary)
+                    .padding(.top, 10)
+                    .padding(.bottom, 12)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(DS.Color.surface)
+        .animation(DS.Motion.spring, value: isEmpty)
+    }
+
+    private var greeting: String {
+        "What would you like to know?"
+    }
+
+    private var composerPlaceholder: String {
+        switch chat.modelStatus {
+        case .ready, .loading: "Ask anything"
+        default: app.library.openItems.isEmpty ? "Ask anything" : "Search your Library"
+        }
+    }
+
+    private var messageList: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(chat.messages.enumerated()), id: \.element.id) { index, message in
+                        Group {
+                            if message.role == .user {
+                                UserMessageView(message: message)
+                            } else {
+                                AssistantMessageView(
+                                    message: message, isLast: index == chat.messages.count - 1)
+                            }
+                        }
+                        .padding(.top, index == 0 ? 0 : spacing(before: message, index: index))
+                        .id(message.id)
+                    }
+                    if let error = chat.generationError, !chat.isGenerating {
+                        GenerationErrorView(message: error) { chat.regenerate() }
+                            .padding(.top, 16)
+                            .id("error")
+                    }
+                    Color.clear.frame(height: 28).id("bottom")
+                }
+                .frame(maxWidth: DS.Layout.column)
+                .padding(.horizontal, DS.Layout.gutter)
+                .padding(.top, 28)
                 .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.automatic)
+            .onAppear { scrollToBottom(proxy) }
+            .onChange(of: chat.messages.count) { _, _ in
+                withAnimation(DS.Motion.spring) { proxy.scrollTo("bottom", anchor: .bottom) }
+            }
+            .onChange(of: chat.messages.last?.content.count ?? 0) { _, _ in
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
+            .onChange(of: chat.selectedThreadID) { _, _ in scrollToBottom(proxy) }
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 10) {
-            Text("Almanac")
-                .font(.system(size: 36, weight: .semibold, design: .serif))
-            Text("Ask anything, no internet needed.")
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        DispatchQueue.main.async { proxy.scrollTo("bottom", anchor: .bottom) }
+    }
+
+    private func spacing(before message: ChatMessage, index: Int) -> CGFloat {
+        let previous = chat.messages[index - 1]
+        if message.role == .user { return previous.role == .user ? 8 : 28 }
+        return 20
     }
 }
 
-struct ComposerView: View {
+/// Quiet line above the composer when the model isn't ready.
+struct ModelStatusPill: View {
     @EnvironmentObject private var chat: ChatController
-    @Environment(\.almanacScreenshotting) private var screenshotting
-    @FocusState private var focused: Bool
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            if screenshotting {
-                Text(chat.draft.isEmpty ? "Ask anything" : chat.draft)
-                    .foregroundStyle(chat.draft.isEmpty ? .tertiary : .primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                TextField("Ask anything", text: $chat.draft, axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .lineLimit(1...8)
-                    .focused($focused)
-                    .onSubmit {
-                        if NSEvent.modifierFlags.contains(.shift) { return }
-                        chat.send()
+        Group {
+            switch chat.modelStatus {
+            case .loading(let name):
+                pill {
+                    ProgressView().controlSize(.small).scaleEffect(0.7).frame(width: 14, height: 14)
+                    Text("Loading \(name)…")
+                }
+            case .downloading(let name, let fraction):
+                pill {
+                    ProgressRing(value: fraction ?? 0, size: 13)
+                    Text(
+                        "\(name) is downloading\(fraction.map { " · \(Int($0 * 100))%" } ?? ""). Until it's ready, Almanac searches your Library."
+                    )
+                }
+            case .failed(let name, _):
+                pill {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(DS.Color.warning)
+                    Text("Couldn't load \(name).")
+                    Button("Try again") { Task { await app.warmEngine() } }
+                        .buttonStyle(.plain)
+                        .font(DS.Font.captionMedium)
+                        .foregroundStyle(DS.Color.textPrimary)
+                        .underline()
+                }
+            case .none, .ready:
+                EmptyView()
+            }
+        }
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+        .animation(DS.Motion.spring, value: chat.modelStatus)
+    }
+
+    private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(spacing: 8) { content() }
+            .font(DS.Font.caption)
+            .foregroundStyle(DS.Color.textSecondary)
+            .padding(.horizontal, 12)
+            .frame(height: 28)
+            .background(Capsule().fill(DS.Color.surfaceSecondary))
+            .overlay(Capsule().strokeBorder(DS.Color.borderLight, lineWidth: 1))
+    }
+}
+
+struct SuggestionList: View {
+    @EnvironmentObject private var chat: ChatController
+
+    private let suggestions: [(icon: String, text: String)] = [
+        ("drop", "How do I make water safe to drink?"),
+        ("bandage", "What's the first aid for a burn?"),
+        ("moon.stars", "Why does the Moon have phases?"),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(suggestions, id: \.text) { s in
+                Button {
+                    chat.send(s.text)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: s.icon)
+                            .font(.system(size: 14))
+                            .frame(width: 18)
+                            .foregroundStyle(DS.Color.textTertiary)
+                        Text(s.text)
+                            .font(DS.Font.callout)
+                            .foregroundStyle(DS.Color.textSecondary)
+                        Spacer()
                     }
-            }
-
-            if chat.isGenerating {
-                Button { chat.stop() } label: {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.title2)
-                }
-                .buttonStyle(.plain)
-            } else {
-                Button { chat.send() } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.title2)
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .secondary : Color.accentColor)
-                }
-                .buttonStyle(.plain)
-                .disabled(chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .keyboardShortcut(.return, modifiers: [])
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: AlmanacTheme.composerRadius, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AlmanacTheme.composerRadius, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
-                )
-        )
-        .onAppear {
-            if !screenshotting { focused = true }
-        }
-    }
-}
-
-struct MessageBubble: View {
-    @EnvironmentObject private var chat: ChatController
-    let message: ChatMessage
-
-    var body: some View {
-        VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 8) {
-            if message.role == .user {
-                Text(message.content)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(Color.primary.opacity(0.08))
-                    )
-                    .frame(maxWidth: 520, alignment: .trailing)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let thinking = message.thinking, !thinking.isEmpty {
-                        DisclosureGroup(
-                            message.thinkingDuration.map { String(format: "Thought for %.0fs", $0) }
-                                ?? "Thinking"
-                        ) {
-                            Text(thinking)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                    MarkdownView(text: message.content)
-                    if !message.citations.isEmpty {
-                        FlowCitations(citations: message.citations) { c in
-                            chat.openCitation(c)
-                        }
-                    }
+                    .frame(height: 38)
+                    .contentShape(Rectangle())
+                    .hoverRow(radius: 10)
                 }
-                .frame(maxWidth: 620, alignment: .leading)
+                .buttonStyle(.plain)
             }
         }
-    }
-}
-
-struct FlowCitations: View {
-    let citations: [Citation]
-    var onTap: (Citation) -> Void
-
-    var body: some View {
-        FlexibleChipWrap(citations) { c in
-            Button {
-                onTap(c)
-            } label: {
-                Text("\(c.index)  \(c.title)")
-                    .font(.caption)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(
-                        Capsule(style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.15), lineWidth: 1)
-                    )
-            }
-            .buttonStyle(.plain)
-        }
-    }
-}
-
-/// Simple wrapping layout for chips
-struct FlexibleChipWrap<Data: RandomAccessCollection, Content: View>: View
-where Data.Element: Identifiable {
-    let data: Data
-    let content: (Data.Element) -> Content
-
-    init(_ data: Data, @ViewBuilder content: @escaping (Data.Element) -> Content) {
-        self.data = data
-        self.content = content
-    }
-
-    var body: some View {
-        // Approximate wrap with LazyVGrid
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)],
-            alignment: .leading,
-            spacing: 6
-        ) {
-            ForEach(Array(data), id: \.id) { item in
-                content(item)
-            }
-        }
-    }
-}
-
-struct MarkdownView: View {
-    let text: String
-    var body: some View {
-        // Attributed markdown (macOS 14+)
-        Text(LocalizedStringKey(text))
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(nil, value: text.count)
     }
 }

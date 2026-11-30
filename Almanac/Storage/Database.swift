@@ -106,6 +106,12 @@ final class Database: Sendable {
         }
     }
 
+    func threadIDsWithMessages() throws -> Set<String> {
+        try dbQueue.read { db in
+            Set(try String.fetchAll(db, sql: "SELECT DISTINCT thread_id FROM message"))
+        }
+    }
+
     func searchThreads(_ query: String) throws -> [ChatThread] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return try allThreads() }
@@ -113,12 +119,13 @@ final class Database: Sendable {
             let rows = try Row.fetchAll(
                 db,
                 sql: """
-                SELECT * FROM thread
-                WHERE title LIKE ? OR IFNULL(summary,'') LIKE ?
-                ORDER BY updated_at DESC
+                SELECT DISTINCT t.* FROM thread t
+                LEFT JOIN message m ON m.thread_id = t.id
+                WHERE t.title LIKE ? OR IFNULL(t.summary,'') LIKE ? OR m.content LIKE ?
+                ORDER BY t.updated_at DESC
                 LIMIT 50
                 """,
-                arguments: ["%\(q)%", "%\(q)%"]
+                arguments: ["%\(q)%", "%\(q)%", "%\(q)%"]
             )
             return rows.map(Self.thread(from:))
         }
@@ -153,6 +160,18 @@ final class Database: Sendable {
                 sql: "UPDATE thread SET title = ?, updated_at = ? WHERE id = ?",
                 arguments: [title, Date(), id]
             )
+        }
+    }
+
+    func setThreadUpdatedAt(id: String, date: Date) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "UPDATE thread SET updated_at = ? WHERE id = ?", arguments: [date, id])
+        }
+    }
+
+    func deleteMessage(id: String) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM message WHERE id = ?", arguments: [id])
         }
     }
 

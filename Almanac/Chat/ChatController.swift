@@ -1,17 +1,39 @@
+import AppKit
 import Foundation
+
+enum ModelStatus: Equatable {
+    /// No model chosen or downloaded yet; `fraction` is download progress when known.
+    case downloading(name: String, fraction: Double?)
+    case loading(name: String)
+    case ready(name: String)
+    case failed(name: String, message: String)
+    case none
+
+    var isReady: Bool { if case .ready = self { true } else { false } }
+}
+
+struct ThreadGroup: Identifiable {
+    var id: String { title }
+    var title: String
+    var threads: [ChatThread]
+}
 
 @MainActor
 final class ChatController: ObservableObject {
     @Published var threads: [ChatThread] = []
+    /// Threads with at least one message; empty ones stay out of the sidebar and search.
+    @Published var startedThreadIDs: Set<String> = []
     @Published var selectedThreadID: String?
     @Published var messages: [ChatMessage] = []
     @Published var draft: String = ""
     @Published var isGenerating = false
     @Published var statusLine: String?
+    @Published var generationError: String?
     @Published var readerCitation: Citation?
     @Published var readerVisible = false
-    @Published var searchQuery: String = ""
     @Published var showThreadSearch = false
+    @Published var composerFocusToken = 0
+    @Published var modelStatus: ModelStatus = .none
 
     let db = Database.shared
     let library = LibraryService.shared
@@ -20,6 +42,9 @@ final class ChatController: ObservableObject {
 
     private var engine: InferenceEngine
     private var generationTask: Task<Void, Never>?
+    private var generationToken: UUID?
+    private var lastFlush = Date.distantPast
+    private var pendingFlush: Task<Void, Never>?
 
     init(engine: InferenceEngine) {
         self.engine = engine
@@ -33,16 +58,46 @@ final class ChatController: ObservableObject {
         self.engine = engine
     }
 
+    // MARK: Threads
+
+    var pinnedThread: ChatThread? {
+        threads.first { $0.isPinned && startedThreadIDs.contains($0.id) }
+    }
+
+    var selectedThread: ChatThread? { threads.first { $0.id == selectedThreadID } }
+
     func reloadThreads() {
         do {
-            let pinned = try db.ensureDefaultThread()
+            _ = try db.ensureDefaultThread()
             threads = try db.allThreads()
-            if selectedThreadID == nil {
-                selectedThreadID = pinned.id
+            startedThreadIDs = try db.threadIDsWithMessages()
+            if selectedThreadID == nil || !threads.contains(where: { $0.id == selectedThreadID }) {
+                newChat()
             }
         } catch {
             print("thread load error \(error)")
         }
+    }
+
+    /// Unpinned threads grouped by recency, ChatGPT style.
+    func threadGroups(now: Date = Date()) -> [ThreadGroup] {
+        let cal = Calendar.current
+        var order: [String] = []
+        var dict: [String: [ChatThread]] = [:]
+        let monthFormatter = DateFormatter()
+        monthFormatter.dateFormat = cal.isDate(now, equalTo: now, toGranularity: .year) ? "MMMM yyyy" : "MMMM"
+        for t in threads where !t.isPinned && startedThreadIDs.contains(t.id) {
+            let key: String
+            let days = cal.dateComponents([.day], from: cal.startOfDay(for: t.updatedAt), to: cal.startOfDay(for: now)).day ?? 0
+            if days <= 0 { key = "Today" }
+            else if days == 1 { key = "Yesterday" }
+            else if days < 7 { key = "Previous 7 days" }
+            else if days < 30 { key = "Previous 30 days" }
+            else { key = monthFormatter.string(from: t.updatedAt) }
+            if dict[key] == nil { order.append(key) }
+            dict[key, default: []].append(t)
+        }
+        return order.map { ThreadGroup(title: $0, threads: dict[$0] ?? []) }
     }
 
     func loadMessages(threadID: String) {
@@ -50,74 +105,136 @@ final class ChatController: ObservableObject {
     }
 
     func selectThread(_ id: String) {
+        guard id != selectedThreadID else { return }
+        if isGenerating { stop() }
+        generationError = nil
         selectedThreadID = id
         loadMessages(threadID: id)
+        composerFocusToken += 1
     }
 
     func newChat() {
+        if isGenerating { stop() }
+        generationError = nil
+        // Reuse an untouched "New chat" instead of piling up empty threads.
+        if let empty = threads.first(where: { !$0.isPinned && !startedThreadIDs.contains($0.id) }) {
+            selectedThreadID = empty.id
+            messages = []
+            composerFocusToken += 1
+            return
+        }
         do {
             let t = try db.createThread()
-            reloadThreads()
-            selectThread(t.id)
+            threads = (try? db.allThreads()) ?? threads
+            selectedThreadID = t.id
+            messages = []
+            composerFocusToken += 1
         } catch {
             print(error)
         }
     }
 
-    func filteredThreads() -> [ChatThread] {
-        if searchQuery.isEmpty { return threads }
-        return (try? db.searchThreads(searchQuery)) ?? threads
+    func renameThread(_ id: String, to title: String) {
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        try? db.renameThread(id: id, title: clean)
+        threads = (try? db.allThreads()) ?? threads
     }
 
-    func send() {
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    func deleteThread(_ id: String) {
+        try? db.deleteThread(id: id)
+        if selectedThreadID == id { selectedThreadID = nil }
+        reloadThreads()
+    }
+
+    func searchThreads(_ query: String) -> [ChatThread] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let found = q.isEmpty ? threads : ((try? db.searchThreads(q)) ?? [])
+        return found.filter { startedThreadIDs.contains($0.id) }
+    }
+
+    // MARK: Sending
+
+    func send(_ override: String? = nil) {
+        let text = (override ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, let threadID = selectedThreadID, !isGenerating else { return }
         draft = ""
+        generationError = nil
         let user = ChatMessage(
             id: UUID().uuidString, threadID: threadID, role: .user, content: text,
             createdAt: Date(), thinking: nil, thinkingDuration: nil, citations: [],
             isStreaming: false)
         messages.append(user)
         try? db.upsertMessage(user)
-        // Auto-title
-        if let t = threads.first(where: { $0.id == threadID }), t.title == "New chat" || t.title == "Chat" && !t.isPinned {
-            try? db.renameThread(id: threadID, title: String(text.prefix(42)))
-            reloadThreads()
-        } else if let t = threads.first(where: { $0.id == threadID }), t.title == "New chat" {
-            try? db.renameThread(id: threadID, title: String(text.prefix(42)))
-            reloadThreads()
+        if let t = threads.first(where: { $0.id == threadID }), !t.isPinned, t.title == "New chat" {
+            try? db.renameThread(id: threadID, title: Self.title(from: text))
         }
+        threads = (try? db.allThreads()) ?? threads
+        startedThreadIDs.insert(threadID)
+        generationTask = Task { await generate(for: threadID) }
+    }
+
+    func regenerate() {
+        guard !isGenerating, let threadID = selectedThreadID else { return }
+        if let last = messages.last, last.role == .assistant {
+            try? db.deleteMessage(id: last.id)
+            messages.removeLast()
+        }
+        guard messages.last?.role == .user else { return }
+        generationError = nil
         generationTask = Task { await generate(for: threadID) }
     }
 
     func stop() {
         generationTask?.cancel()
+        generationTask = nil
+        generationToken = nil
+        if let idx = messages.lastIndex(where: { $0.isStreaming }) {
+            messages[idx].isStreaming = false
+            if messages[idx].content.isEmpty && messages[idx].citations.isEmpty {
+                messages.remove(at: idx)
+            } else {
+                try? db.upsertMessage(messages[idx])
+            }
+        }
         isGenerating = false
         statusLine = nil
     }
 
+    static func title(from text: String) -> String {
+        let firstLine = text.split(separator: "\n").first.map(String.init) ?? text
+        guard firstLine.count > 48 else { return firstLine }
+        let cut = firstLine.prefix(48)
+        if let space = cut.lastIndex(of: " ") { return String(cut[..<space]) + "…" }
+        return String(cut) + "…"
+    }
+
     private func generate(for threadID: String) async {
+        let token = UUID()
+        generationToken = token
         isGenerating = true
+        statusLine = nil
         defer {
-            isGenerating = false
-            statusLine = nil
+            if generationToken == token {
+                isGenerating = false
+                statusLine = nil
+                generationToken = nil
+            }
         }
 
-        let assistantID = UUID().uuidString
         var assistant = ChatMessage(
-            id: assistantID, threadID: threadID, role: .assistant, content: "",
+            id: UUID().uuidString, threadID: threadID, role: .assistant, content: "",
             createdAt: Date(), thinking: nil, thinkingDuration: nil, citations: [],
             isStreaming: true)
         messages.append(assistant)
 
-        var engineMessages = await buildMessages(threadID: threadID)
+        var engineMessages = buildMessages(threadID: threadID)
         let tools = library.openItems.isEmpty ? [] : library.toolSpecs()
         var citations: [Citation] = []
         var thinkingStart: Date?
-        var rounds = 0
+        var failure: String?
 
-        while rounds < 3 {
-            rounds += 1
+        for _ in 0..<3 {
             var sawTool = false
             for await event in streamSafe(messages: engineMessages, tools: tools) {
                 if Task.isCancelled { return }
@@ -125,71 +242,115 @@ final class ChatController: ObservableObject {
                 case .thinking(let t):
                     if thinkingStart == nil { thinkingStart = Date() }
                     assistant.thinking = (assistant.thinking ?? "") + t
-                    statusLine = "Thinking…"
-                    upsertLocal(assistant)
+                    if statusLine == nil { statusLine = "Thinking" }
+                    flush(assistant)
                 case .text(let t):
                     if let start = thinkingStart {
-                        assistant.thinkingDuration = Date().timeIntervalSince(start)
+                        assistant.thinkingDuration = (assistant.thinkingDuration ?? 0) + Date().timeIntervalSince(start)
                         thinkingStart = nil
+                    }
+                    if assistant.content.isEmpty && t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        continue
                     }
                     assistant.content += t
                     statusLine = nil
-                    upsertLocal(assistant)
+                    flush(assistant)
                 case .toolCalls(let calls):
                     sawTool = true
-                    statusLine = "Searching Wikipedia…"
-                    var toolResults: [EngineMessage] = []
-                    for call in calls {
-                        let (resultText, newCitations) = await executeTool(call)
-                        citations.append(contentsOf: newCitations)
-                        toolResults.append(
-                            EngineMessage(
-                                role: .tool, content: resultText, toolCallID: call.id,
-                                name: call.name))
-                    }
-                    assistant.citations = renumber(citations)
-                    upsertLocal(assistant)
                     engineMessages.append(
-                        contentsOf: toolResults)
-                    statusLine = nil
+                        EngineMessage(role: .assistant, content: assistant.content, toolCalls: calls))
+                    for call in calls {
+                        statusLine = Self.statusText(for: call)
+                        let (resultText, newCitations) = executeTool(call, startIndex: citations.count + 1)
+                        for c in newCitations where !citations.contains(where: { $0.path == c.path && $0.archiveID == c.archiveID }) {
+                            citations.append(c)
+                        }
+                        engineMessages.append(
+                            EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
+                    }
+                    assistant.content = ""
+                    assistant.citations = citations
+                    flush(assistant, force: true)
+                    statusLine = "Writing"
                 case .finished:
                     break
                 case .error(let e):
-                    assistant.content += "\n\n(\(e))"
-                    upsertLocal(assistant)
+                    failure = e
                 }
             }
-            if !sawTool { break }
+            if !sawTool || failure != nil { break }
         }
+        if Task.isCancelled { return }
 
         assistant.isStreaming = false
-        if assistant.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            !citations.isEmpty
-        {
-            assistant.content =
-                "I found relevant Library articles — open a citation chip to read them."
+        assistant.content = assistant.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        assistant.citations = Self.citationsReferenced(in: assistant.content, from: citations)
+        if let failure {
+            generationError = failure
+        } else if assistant.content.isEmpty {
+            generationError = "The model stopped without writing an answer."
         }
-        assistant.citations = renumber(citations)
-        upsertLocal(assistant)
-        try? db.upsertMessage(assistant)
-        // Persist title touch
-        reloadThreads()
+        if assistant.content.isEmpty && assistant.citations.isEmpty {
+            messages.removeAll { $0.id == assistant.id }
+        } else {
+            flush(assistant, force: true)
+            try? db.upsertMessage(assistant)
+        }
+        threads = (try? db.allThreads()) ?? threads
+    }
+
+    /// Keeps chips that the answer cites; if it cites none explicitly, keeps them all.
+    static func citationsReferenced(in text: String, from citations: [Citation]) -> [Citation] {
+        let cited = citations.filter { text.contains("[\($0.index)]") }
+        return cited.isEmpty ? citations : cited
+    }
+
+    private static func statusText(for call: EngineToolCall) -> String {
+        guard let data = call.argumentsJSON.data(using: .utf8),
+            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return "Searching your Library" }
+        if call.name == "read" { return "Reading" }
+        if let q = (obj["queries"] as? [String])?.first, !q.isEmpty {
+            return "Searching Wikipedia for “\(q)”"
+        }
+        return "Searching your Library"
+    }
+
+    /// Coalesces streamed updates to about 30 per second.
+    private func flush(_ message: ChatMessage, force: Bool = false) {
+        let now = Date()
+        if force || now.timeIntervalSince(lastFlush) > 1.0 / 30 {
+            pendingFlush?.cancel()
+            pendingFlush = nil
+            lastFlush = now
+            upsertLocal(message)
+            return
+        }
+        pendingFlush?.cancel()
+        pendingFlush = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(34))
+            guard !Task.isCancelled, let self else { return }
+            self.lastFlush = Date()
+            self.upsertLocal(message)
+        }
     }
 
     private func streamSafe(messages: [EngineMessage], tools: [EngineToolSpec])
         -> AsyncStream<EngineStreamEvent>
     {
-        AsyncStream { cont in
-            Task {
+        let engine = self.engine
+        return AsyncStream { cont in
+            let task = Task {
                 do {
                     for try await e in engine.stream(messages: messages, tools: tools) {
                         cont.yield(e)
                     }
                 } catch {
-                    cont.yield(.init(kind: .error(String(describing: error))))
+                    cont.yield(.init(kind: .error(error.localizedDescription)))
                 }
                 cont.finish()
             }
+            cont.onTermination = { _ in task.cancel() }
         }
     }
 
@@ -199,88 +360,119 @@ final class ChatController: ObservableObject {
         }
     }
 
-    private func buildMessages(threadID: String) async -> [EngineMessage] {
+    private func buildMessages(threadID: String) -> [EngineMessage] {
         var out: [EngineMessage] = []
         let facts = (try? db.memoryFacts()) ?? []
-        var system =
-            "You are Almanac, a careful offline assistant on the user's Mac. Be clear and practical. Use plain language."
+        let hasLibrary = !library.openItems.isEmpty
+        var system = """
+            You are Almanac, a careful, friendly assistant that runs entirely offline on the user's Mac.
+            Answer clearly and practically in plain language. Use Markdown: short paragraphs, \
+            numbered steps for procedures, and tables only when they help.
+            """
+        if hasLibrary {
+            system += """
+
+
+                You have an offline Library (Wikipedia and more). Use the search tool for facts, \
+                doses, procedures, dates, and anything you are not certain about. Search with 2–3 \
+                short keyword queries. Cite sources inline with their numbers, like [1] or [2], \
+                right after the sentence they support. If the Library has nothing relevant, say so \
+                and answer carefully from general knowledge.
+                """
+        }
         if !facts.isEmpty {
-            system +=
-                "\n\nFacts about the user:\n"
-                + facts.map { "- \($0.text)" }.joined(separator: "\n")
+            system += "\n\nFacts about the user:\n" + facts.map { "- \($0.text)" }.joined(separator: "\n")
         }
         out.append(.init(role: .system, content: system))
         let history = (try? db.messages(threadID: threadID)) ?? messages
-        for m in history where m.role != .system {
-            out.append(
-                .init(
-                    role: m.role == .user ? .user : .assistant,
-                    content: m.content
-                ))
+        for m in history.suffix(24) where m.role != .system {
+            out.append(.init(role: m.role == .user ? .user : .assistant, content: m.content))
         }
         return out
     }
 
-    private func executeTool(_ call: EngineToolCall) async -> (String, [Citation]) {
-        guard let data = call.argumentsJSON.data(using: .utf8),
-            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return ("{}", []) }
+    private func executeTool(_ call: EngineToolCall, startIndex: Int) -> (String, [Citation]) {
+        let obj =
+            (call.argumentsJSON.data(using: .utf8)).flatMap {
+                try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
+            } ?? [:]
 
         if call.name == "search" {
-            let queries = (obj["queries"] as? [String]) ?? []
-            var allHits: [LibrarySearchHit] = []
-            for q in queries.prefix(3) {
-                allHits.append(contentsOf: library.searchAttributed(q, limit: 4))
-            }
-            // unique by path
+            var queries = (obj["queries"] as? [String]) ?? []
+            if queries.isEmpty, let q = obj["query"] as? String { queries = [q] }
             var seen = Set<String>()
             var unique: [LibrarySearchHit] = []
-            for h in allHits {
-                if seen.insert(h.id).inserted { unique.append(h) }
+            for q in queries.prefix(3) {
+                for h in library.searchAttributed(q, limit: 4) where seen.insert(h.id).inserted {
+                    unique.append(h)
+                }
             }
             unique = Array(unique.prefix(4))
             var citations: [Citation] = []
             var blob: [String] = []
             for (i, h) in unique.enumerated() {
-                let plain = library.readPlain(archiveID: h.archiveID, path: h.path, maxChars: 1800) ?? h.snippet ?? ""
+                let plain =
+                    library.readPlain(archiveID: h.archiveID, path: h.path, maxChars: 1800) ?? h.snippet ?? ""
+                let n = startIndex + i
                 citations.append(
                     Citation(
-                        id: UUID().uuidString, index: i + 1, title: h.title, path: h.path,
-                        archiveID: h.archiveID, snippet: String(plain.prefix(280))))
-                blob.append("[\(i+1)] \(h.title)\n\(plain)")
+                        id: UUID().uuidString, index: n, title: h.title, path: h.path,
+                        archiveID: h.archiveID, snippet: Self.passage(plain)))
+                blob.append("[\(n)] \(h.title)\n\(plain)")
             }
+            if blob.isEmpty { return ("No Library articles matched these queries.", []) }
             return (blob.joined(separator: "\n\n"), citations)
         }
 
         if call.name == "read" {
             let path = obj["path"] as? String ?? ""
-            let archiveID =
-                (obj["archive_id"] as? String) ?? library.openItems.first?.id ?? ""
+            let archiveID = (obj["archive_id"] as? String) ?? library.openItems.first?.id ?? ""
             let plain = library.readPlain(archiveID: archiveID, path: path, maxChars: 4000) ?? ""
+            let title = library.readHTML(archiveID: archiveID, path: path)?.title ?? path
             let citation = Citation(
-                id: UUID().uuidString, index: 1, title: path, path: path, archiveID: archiveID,
-                snippet: String(plain.prefix(280)))
-            return (plain, plain.isEmpty ? [] : [citation])
+                id: UUID().uuidString, index: startIndex, title: title, path: path,
+                archiveID: archiveID, snippet: Self.passage(plain))
+            return (plain.isEmpty ? "Article not found." : "[\(startIndex)] \(title)\n\(plain)", plain.isEmpty ? [] : [citation])
         }
 
-        return ("unknown tool", [])
+        return ("Unknown tool.", [])
     }
 
-    private func renumber(_ citations: [Citation]) -> [Citation] {
-        citations.enumerated().map { i, c in
-            var c = c
-            c.index = i + 1
-            return c
+    /// A sentence-sized passage to highlight in the reader.
+    private static func passage(_ text: String) -> String {
+        let flat = text.replacingOccurrences(of: "\n", with: " ")
+        let start = flat.firstIndex(where: { $0.isLetter }) ?? flat.startIndex
+        let body = flat[start...]
+        if let end = body.firstIndex(of: "."), body.distance(from: body.startIndex, to: end) > 40 {
+            return String(body[...end])
         }
+        return String(body.prefix(220))
     }
+
+    // MARK: Reader
 
     func openCitation(_ c: Citation) {
         readerCitation = c
         readerVisible = true
     }
 
+    func openLibrary() {
+        readerCitation = nil
+        readerVisible = true
+    }
+
     func askAboutArticle() {
         guard let c = readerCitation else { return }
-        draft = "Regarding \"\(c.title)\": "
+        draft = "About “\(c.title)”: "
+        composerFocusToken += 1
+    }
+
+    func copy(_ message: ChatMessage) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(message.content, forType: .string)
+    }
+
+    func copyLastAnswer() {
+        if let last = messages.last(where: { $0.role == .assistant }) { copy(last) }
     }
 }

@@ -2,241 +2,351 @@ import SwiftUI
 
 struct OnboardingView: View {
     @EnvironmentObject private var app: AppState
-    var initialStep: Int = 1
-    private var step: Int {
-        get { app.onboardingStep }
-        nonmutating set { app.onboardingStep = newValue }
-    }
-    @State private var selectedModelID: String
+    @State private var selectedModelID: String = ""
     @State private var showOtherModels = false
-    @State private var wikipediaChoice = "text"
-    @State private var useTestWikipedia = true  // overnight default: small ZIM
+    @State private var wikipediaKey = "test"
     @State private var selectedExtras: Set<String> = []
 
     private var memory: Int { SystemMemory.totalGB }
     private var freeBytes: Int64 { SystemMemory.freeDiskBytes }
-
-    init(initialStep: Int = 1) {
-        self.initialStep = initialStep
-        let rec = CatalogStore.recommendedModel(
-            forMemoryGB: SystemMemory.totalGB, catalog: CatalogStore.bundled())
-        _selectedModelID = State(initialValue: rec.id)
-    }
+    private var step: Int { app.onboardingStep }
 
     var body: some View {
         ZStack {
-            AlmanacBackground()
-            VStack(spacing: 0) {
-                Text("Almanac")
-                    .font(.system(size: 40, weight: .semibold, design: .serif))
-                    .padding(.top, 36)
-                Text("Ask anything, no internet needed.")
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 6)
-                    .padding(.bottom, 28)
-
-                Group {
-                    if step == 1 { modelStep }
-                    else { libraryStep }
+            DS.Color.surface.ignoresSafeArea()
+            GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 40)
+                    AlmanacMark(size: 52)
+                        .padding(.bottom, 22)
+                    StepPills(current: step, total: 2)
+                        .padding(.bottom, 18)
+                    Group {
+                        if step == 1 { modelStep } else { libraryStep }
+                    }
+                    .id(step)
+                    .transition(
+                        .asymmetric(
+                            insertion: .opacity.combined(with: .offset(x: step == 1 ? -24 : 24)),
+                            removal: .opacity))
+                    Spacer(minLength: 40)
                 }
-                .frame(maxWidth: 520)
-                .padding(.horizontal, 24)
-                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                        removal: .move(edge: .leading).combined(with: .opacity)))
-
-                Spacer(minLength: 20)
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                .padding(.horizontal, 32)
             }
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: step)
+            .scrollBounceBehavior(.basedOnSize)
+            }
         }
+        .animation(DS.Motion.spring, value: step)
+        .onAppear(perform: preselect)
     }
+
+    // MARK: Step 1
 
     private var modelStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("1 · Your model")
-                .font(.title2.weight(.semibold))
-            Text("This Mac has \(memory) GB memory")
-                .foregroundStyle(.secondary)
-                .font(.subheadline)
+        let recommended = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: app.catalog)
+        let installed = app.catalog.models.first { app.installedDirectory(for: $0) != nil }
+        let primary = installed ?? recommended
+        let others = app.catalog.models.filter { $0.id != primary.id }
+        return VStack(spacing: 0) {
+            title(
+                "Choose your model",
+                subtitle: installed != nil
+                    ? "Almanac runs entirely on this Mac, so nothing you ask leaves it. You already have this one."
+                    : "Almanac runs entirely on this Mac, so nothing you ask leaves it. This one suits \(memory) GB of memory.")
 
-            let primary = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: app.catalog)
-
-            modelRow(primary, badge: "Recommended")
-
-            DisclosureGroup("Other models", isExpanded: $showOtherModels) {
-                ForEach(app.catalog.models.filter { $0.id != primary.id }) { m in
-                    modelRow(m, badge: nil)
+            VStack(spacing: 8) {
+                modelCard(primary, recommended: primary.id == recommended.id)
+                if showOtherModels {
+                    ForEach(others) { m in
+                        modelCard(m, recommended: m.id == recommended.id)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                 }
             }
-            .padding(.top, 4)
+            Button {
+                withAnimation(DS.Motion.spring) { showOtherModels.toggle() }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(showOtherModels ? "Fewer options" : "Other models")
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(showOtherModels ? 180 : 0))
+                }
+            }
+            .buttonStyle(GhostButtonStyle())
+            .padding(.top, 10)
 
-            Button("Continue") { step = 2 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.top, 8)
+            Button("Continue") {
+                app.onboardingStep = 2
+            }
+            .buttonStyle(PrimaryButtonStyle(height: 44, fullWidth: true))
+            .keyboardShortcut(.defaultAction)
+            .padding(.top, 24)
+
+            Text("You can switch models any time in Settings.")
+                .font(DS.Font.caption)
+                .foregroundStyle(DS.Color.textTertiary)
+                .padding(.top, 14)
         }
-        .padding(22)
-        .background(cardBackground)
     }
 
-    private func modelRow(_ m: CatalogModel, badge: String?) -> some View {
-        Button {
+    private func modelCard(_ m: CatalogModel, recommended: Bool) -> some View {
+        let installed = app.installedDirectory(for: m) != nil
+        return OptionCard(selected: selectedModelID == m.id, style: .radio) {
             selectedModelID = m.id
-        } label: {
+        } content: {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(m.name)
-                            .foregroundStyle(.primary)
-                        if let badge {
-                            Text(badge)
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.accentColor.opacity(0.15), in: Capsule())
-                        }
+                            .font(DS.Font.calloutMedium)
+                            .foregroundStyle(DS.Color.textPrimary)
+                        if recommended { Badge(text: "Recommended") }
                     }
-                    Text(byteString(m.bytes))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(modelBlurb(m))
+                        .font(DS.Font.caption)
+                        .foregroundStyle(DS.Color.textSecondary)
                 }
-                Spacer()
-                Image(systemName: selectedModelID == m.id ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selectedModelID == m.id ? Color.accentColor : .secondary)
+                Spacer(minLength: 12)
+                Text(installed ? "On this Mac" : Format.bytes(m.bytes))
+                    .font(DS.Font.caption.monospacedDigit())
+                    .foregroundStyle(installed ? DS.Color.success : DS.Color.textTertiary)
             }
-            .padding(10)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(selectedModelID == m.id ? Color.primary.opacity(0.35) : Color.primary.opacity(0.08), lineWidth: 1)
-            )
         }
-        .buttonStyle(.plain)
     }
+
+    private func modelBlurb(_ m: CatalogModel) -> String {
+        switch m.recommendedFor.min() ?? 16 {
+        case ..<20: "Fast, and good for everyday questions."
+        case ..<30: "Smarter answers. Best with 24 GB or more."
+        default: "The most capable. Best with 32 GB or more."
+        }
+    }
+
+    // MARK: Step 2
 
     private var libraryStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("2 · Your Library")
-                .font(.title2.weight(.semibold))
-            Text("Wikipedia, pick one · \(byteString(freeBytes)) free")
-                .foregroundStyle(.secondary)
-                .font(.subheadline)
+        let wiki = app.catalog.library.first { $0.id == "wikipedia" }
+        return VStack(spacing: 0) {
+            title(
+                "Build your Library",
+                subtitle: "Almanac answers from what you download here and shows its sources. You can add more later.")
 
-            if let wiki = app.catalog.library.first(where: { $0.id == "wikipedia" }) {
-                // Small Wikipedia 100 build for testing (never the 50–127 GB dumps)
-                if let test = wiki.testVariant {
-                    optionRow(
-                        title: test.label ?? "Wikipedia 100 (for testing)",
-                        meta: byteString(test.bytes),
-                        selected: useTestWikipedia
-                    ) {
-                        useTestWikipedia = true
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "Wikipedia · choose one")
+                    .padding(.leading, 4)
+                if let wiki {
+                    ForEach(wikipediaOptions(wiki), id: \.key) { option in
+                        OptionCard(selected: wikipediaKey == option.key, style: .radio) {
+                            wikipediaKey = option.key
+                        } content: {
+                            optionText(
+                                title: option.title, detail: option.detail,
+                                meta: sizeLabel(
+                                    option.variant.bytes, kiwixName: option.variant.kiwixName,
+                                    flavour: option.variant.flavour))
+                        }
                     }
                 }
-                if let text = wiki.chooseOne?["text"] {
-                    optionRow(
-                        title: text.label ?? "Text only",
-                        meta: sizeLabel(text.bytes),
-                        selected: !useTestWikipedia && wikipediaChoice == "text"
-                    ) {
-                        useTestWikipedia = false
-                        wikipediaChoice = "text"
-                    }
-                }
-                if let images = wiki.chooseOne?["images"] {
-                    optionRow(
-                        title: images.label ?? "With images",
-                        meta: sizeLabel(images.bytes),
-                        selected: !useTestWikipedia && wikipediaChoice == "images"
-                    ) {
-                        useTestWikipedia = false
-                        wikipediaChoice = "images"
+
+                SectionHeader(title: "Add if you like")
+                    .padding(.leading, 4)
+                    .padding(.top, 14)
+                ForEach(app.catalog.library.filter { !$0.required && ($0.bytes ?? 0) > 0 }) { item in
+                    OptionCard(selected: selectedExtras.contains(item.id), style: .checkbox) {
+                        if selectedExtras.contains(item.id) {
+                            selectedExtras.remove(item.id)
+                        } else {
+                            selectedExtras.insert(item.id)
+                        }
+                    } content: {
+                        optionText(
+                            title: item.name, detail: item.description,
+                            meta: sizeLabel(item.bytes ?? 0, kiwixName: item.kiwixName ?? "", flavour: item.flavour ?? ""))
                     }
                 }
             }
 
-            Text("Add if you like")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
-
-            ForEach(app.catalog.library.filter { !$0.required }) { item in
-                optionRow(
-                    title: item.name,
-                    meta: byteString(item.bytes ?? 0),
-                    selected: selectedExtras.contains(item.id)
-                ) {
-                    if selectedExtras.contains(item.id) { selectedExtras.remove(item.id) }
-                    else { selectedExtras.insert(item.id) }
-                }
+            HStack(spacing: 6) {
+                Image(systemName: "internaldrive")
+                Text("\(Format.bytes(freeBytes)) free on this Mac · Downloads continue while you chat")
             }
+            .font(DS.Font.caption)
+            .foregroundStyle(DS.Color.textTertiary)
+            .padding(.top, 16)
 
-            Text("Downloads keep going while you chat")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-
-            HStack {
-                Button("Back") { step = 1 }
-                    .buttonStyle(.bordered)
-                Spacer()
-                Button("Start chatting") {
-                    guard let model = app.catalog.models.first(where: { $0.id == selectedModelID })
-                    else { return }
-                    let extras = app.catalog.library.filter { selectedExtras.contains($0.id) }
-                    app.completeOnboarding(
-                        model: model,
-                        wikipediaChoice: wikipediaChoice,
-                        extras: extras,
-                        useTestWikipedia: useTestWikipedia
-                    )
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+            HStack(spacing: 10) {
+                Button("Back") { app.onboardingStep = 1 }
+                    .buttonStyle(GhostButtonStyle(height: 44))
+                Button("Start chatting", action: finish)
+                    .buttonStyle(PrimaryButtonStyle(height: 44, fullWidth: true))
+                    .keyboardShortcut(.defaultAction)
             }
-            .padding(.top, 8)
+            .padding(.top, 22)
         }
-        .padding(22)
-        .background(cardBackground)
     }
 
-    private func optionRow(title: String, meta: String, selected: Bool, action: @escaping () -> Void)
-        -> some View
-    {
-        Button(action: action) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(.primary)
-                    Text(meta).font(.caption).foregroundStyle(.secondary)
+    private struct WikipediaOption {
+        var key: String
+        var title: String
+        var detail: String
+        var variant: CatalogZimVariant
+    }
+
+    private func wikipediaOptions(_ wiki: CatalogLibraryItem) -> [WikipediaOption] {
+        var out: [WikipediaOption] = []
+        if let test = wiki.testVariant {
+            out.append(
+                .init(key: "test", title: "Top 100 articles", detail: "A small sample to try Almanac with.", variant: test))
+        }
+        if let text = wiki.chooseOne?["text"] {
+            out.append(
+                .init(key: "text", title: "Text only", detail: "All of English Wikipedia, without pictures.", variant: text))
+        }
+        if let images = wiki.chooseOne?["images"] {
+            out.append(
+                .init(key: "images", title: "With images", detail: "Everything, including photos and diagrams.", variant: images))
+        }
+        return out
+    }
+
+    private func optionText(title: String, detail: String?, meta: (text: String, warn: Bool)) -> some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(DS.Font.calloutMedium)
+                    .foregroundStyle(DS.Color.textPrimary)
+                if let detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(DS.Font.caption)
+                        .foregroundStyle(DS.Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected ? Color.accentColor : .secondary)
             }
-            .padding(10)
+            Spacer(minLength: 12)
+            Text(meta.text)
+                .font(DS.Font.caption.monospacedDigit())
+                .foregroundStyle(
+                    meta.warn ? DS.Color.warning : (meta.text == "On this Mac" ? DS.Color.success : DS.Color.textTertiary)
+                )
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    // MARK: Helpers
+
+    private func title(_ text: String, subtitle: String) -> some View {
+        VStack(spacing: 8) {
+            Text(text)
+                .font(DS.Font.title)
+                .tracking(-0.3)
+                .foregroundStyle(DS.Color.textPrimary)
+            Text(subtitle)
+                .font(DS.Font.callout)
+                .lineSpacing(2)
+                .foregroundStyle(DS.Color.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.bottom, 26)
+    }
+
+    private func sizeLabel(_ bytes: Int64, kiwixName: String, flavour: String) -> (text: String, warn: Bool) {
+        if !kiwixName.isEmpty, DownloadManager.existingZim(named: kiwixName, flavour: flavour) != nil {
+            return ("On this Mac", false)
+        }
+        let need = bytes - freeBytes
+        if need > 0 { return ("\(Format.bytes(bytes))\nneeds \(Format.bytes(need)) more", true) }
+        return (Format.bytes(bytes), false)
+    }
+
+    private func preselect() {
+        guard selectedModelID.isEmpty else { return }
+        let recommended = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: app.catalog)
+        let installed = app.catalog.models.first { app.installedDirectory(for: $0) != nil }
+        selectedModelID = installed?.id ?? recommended.id
+    }
+
+    private func finish() {
+        guard let model = app.catalog.models.first(where: { $0.id == selectedModelID }) else { return }
+        let wiki = app.catalog.library.first { $0.id == "wikipedia" }
+        let variant = wiki.flatMap { w in wikipediaOptions(w).first { $0.key == wikipediaKey }?.variant }
+        let extras = app.catalog.library.filter { selectedExtras.contains($0.id) }
+        app.prefs.prefs.wikipediaChoice = wikipediaKey
+        app.completeOnboarding(model: model, wikipedia: variant, extras: extras)
+    }
+}
+
+struct StepPills: View {
+    let current: Int
+    let total: Int
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(1...total, id: \.self) { i in
+                Capsule()
+                    .fill(i == current ? DS.Color.ink : DS.Color.border)
+                    .frame(width: i == current ? 22 : 8, height: 4)
+            }
+        }
+        .animation(DS.Motion.spring, value: current)
+    }
+}
+
+struct OptionCard<Content: View>: View {
+    enum Style { case radio, checkbox }
+    let selected: Bool
+    var style: Style
+    let action: () -> Void
+    @ViewBuilder let content: () -> Content
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 14) {
+                indicator
+                content()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
             .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(selected ? Color.primary.opacity(0.35) : Color.primary.opacity(0.08), lineWidth: 1)
+                RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                    .fill(hovering && !selected ? DS.Color.hover : DS.Color.surface)
             )
+            .overlay(
+                RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                    .strokeBorder(selected ? DS.Color.ink : DS.Color.border, lineWidth: selected ? 1.5 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card))
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(DS.Motion.hover, value: hovering)
+        .animation(DS.Motion.hover, value: selected)
     }
 
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .fill(Color.primary.opacity(0.03))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-            )
-    }
-
-    private func byteString(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-    }
-
-    private func sizeLabel(_ bytes: Int64) -> String {
-        let need = bytes - freeBytes
-        if need > 0 {
-            return "\(byteString(bytes)) · needs \(byteString(need)) more space"
+    @ViewBuilder private var indicator: some View {
+        switch style {
+        case .radio:
+            Circle()
+                .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: selected ? 5 : 1.5)
+                .frame(width: 18, height: 18)
+        case .checkbox:
+            ZStack {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(selected ? DS.Color.ink : .clear)
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: 1.5)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(DS.Color.onInk)
+                }
+            }
+            .frame(width: 18, height: 18)
         }
-        return byteString(bytes)
     }
 }

@@ -3,35 +3,46 @@ import SwiftUI
 struct MainChatView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var chat: ChatController
-    @EnvironmentObject private var downloads: DownloadManager
+    @State private var columns: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        ZStack {
-            AlmanacBackground()
-            HStack(spacing: 0) {
-                SidebarView()
-                    .frame(width: AlmanacTheme.sidebarWidth)
-                Divider()
-                ConversationView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if chat.readerVisible {
-                    Divider()
+        NavigationSplitView(columnVisibility: $columns) {
+            SidebarView()
+                .navigationSplitViewColumnWidth(
+                    min: DS.Layout.sidebarMin, ideal: DS.Layout.sidebarIdeal, max: DS.Layout.sidebarMax)
+        } detail: {
+            ConversationView()
+                .inspector(isPresented: $chat.readerVisible) {
                     ReaderPanel()
-                        .frame(width: AlmanacTheme.readerWidth)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .inspectorColumnWidth(
+                            min: DS.Layout.readerMin, ideal: DS.Layout.readerIdeal, max: DS.Layout.readerMax)
                 }
+                .toolbar {
+                    ToolbarItem(placement: .navigation) {
+                        if columns == .detailOnly {
+                            Button { chat.newChat() } label: {
+                                Image(systemName: "square.and.pencil")
+                            }
+                            .help("New chat (⌘N)")
+                        }
+                    }
+                    ToolbarItem(placement: .automatic) {
+                        if !chat.readerVisible {
+                            Button { chat.openLibrary() } label: {
+                                Image(systemName: "book")
+                            }
+                            .help("Library (⇧⌘F)")
+                        }
+                    }
+                }
+                .navigationTitle(chat.selectedThread?.title ?? "Almanac")
+        }
+        .overlay {
+            if chat.showThreadSearch {
+                SearchPalette()
+                    .transition(.opacity)
             }
         }
-        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: chat.readerVisible)
-        .overlay(alignment: .top) {
-            if let boot = app.bootMessage {
-                Text(boot)
-                    .font(.caption)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.top, 8)
-            }
-        }
+        .animation(DS.Motion.fade, value: chat.showThreadSearch)
     }
 }

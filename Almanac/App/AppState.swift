@@ -1,6 +1,25 @@
 import Foundation
 import SwiftUI
 
+enum SettingsPane: String, CaseIterable, Identifiable {
+    case models, library, memory
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .models: "Models"
+        case .library: "Library"
+        case .memory: "Memory"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .models: "cpu"
+        case .library: "books.vertical"
+        case .memory: "person.text.rectangle"
+        }
+    }
+}
+
 @MainActor
 final class AppState: ObservableObject {
     let prefs = PreferencesStore.shared
@@ -8,19 +27,17 @@ final class AppState: ObservableObject {
     let library = LibraryService.shared
     let catalog: Catalog
 
-    @Published var showSettings = false
-    @Published var onboardingStep = 1
     @Published var unsupportedDevice = false
-    @Published var engineReady = false
-    @Published var bootMessage: String?
+    @Published var onboardingStep = 1
+    @Published var settingsPane: SettingsPane = .models
 
     private let mlx = MLXEngine()
     private let mock = MockEngine()
     let chat: ChatController
+    private var retryActions: [String: () -> Void] = [:]
 
     init() {
         catalog = CatalogStore.bundled()
-        // Start with mock; swap to MLX when model is on disk
         chat = ChatController(engine: mock)
         bootstrap()
     }
@@ -30,100 +47,123 @@ final class AppState: ObservableObject {
             unsupportedDevice = true
         }
         library.refreshFromDisk()
-        Task { await warmEngine() }
+        if UITour.outputDirectory == nil {
+            Task { await warmEngine() }
+        }
+    }
+
+    var activeModel: CatalogModel? {
+        prefs.prefs.activeModelID.flatMap { id in catalog.models.first { $0.id == id } }
+    }
+
+    /// Folder of a downloaded, verified model.
+    func installedDirectory(for model: CatalogModel) -> URL? {
+        let dirs = (try? FileManager.default.contentsOfDirectory(
+            at: AppPaths.models, includingPropertiesForKeys: nil)) ?? []
+        return dirs.first {
+            $0.lastPathComponent.hasPrefix(model.id + "@")
+                && FileManager.default.fileExists(atPath: $0.appendingPathComponent(".ready").path)
+        }
     }
 
     func warmEngine() async {
-        guard let modelID = prefs.prefs.activeModelID else {
+        guard let model = activeModel else {
             chat.setEngine(mock)
-            engineReady = false
+            chat.modelStatus = .none
             return
         }
-        let dir: URL
-        if let path = prefs.prefs.activeModelPath {
-            dir = URL(fileURLWithPath: path)
-        } else {
-            // Find matching folder
-            let models = (try? FileManager.default.contentsOfDirectory(
-                at: AppPaths.models, includingPropertiesForKeys: nil)) ?? []
-            guard let match = models.first(where: { $0.lastPathComponent.hasPrefix(modelID) })
-            else {
-                chat.setEngine(mock)
-                return
-            }
-            dir = match
-        }
-        let ready = dir.appendingPathComponent(".ready")
-        guard FileManager.default.fileExists(atPath: ready.path) else {
+        guard let dir = installedDirectory(for: model) else {
             chat.setEngine(mock)
+            chat.modelStatus = .downloading(name: model.name, fraction: downloads.group(model.id)?.fraction)
             return
         }
-        bootMessage = "Loading \(modelID)…"
+        chat.modelStatus = .loading(name: model.name)
         do {
-            try await mlx.load(modelDirectory: dir, modelID: modelID)
+            try await mlx.load(modelDirectory: dir, modelID: model.id)
             chat.setEngine(mlx)
-            engineReady = true
-            bootMessage = nil
+            chat.modelStatus = .ready(name: model.name)
         } catch {
-            print("MLX load failed, using mock: \(error)")
+            print("MLX load failed: \(error)")
             chat.setEngine(mock)
-            bootMessage = "Model load failed — using offline placeholder until restart."
-            engineReady = false
+            chat.modelStatus = .failed(name: model.name, message: error.localizedDescription)
         }
     }
 
-    func completeOnboarding(model: CatalogModel, wikipediaChoice: String, extras: [CatalogLibraryItem], useTestWikipedia: Bool) {
-        prefs.prefs.activeModelID = model.id
-        prefs.prefs.wikipediaChoice = wikipediaChoice
-        prefs.prefs.useTestWikipedia = useTestWikipedia
-        prefs.prefs.onboardingComplete = true
+    // MARK: Downloads
 
+    func getModel(_ model: CatalogModel, activate: Bool = true) {
+        if activate { prefs.prefs.activeModelID = model.id }
+        retryActions[model.id] = { [weak self] in self?.getModel(model, activate: activate) }
+        if activate, installedDirectory(for: model) == nil {
+            chat.modelStatus = .downloading(name: model.name, fraction: 0)
+        }
         Task {
-            // Start model download
-            Task {
-                do {
-                    let url = try await downloads.downloadHuggingFaceModel(model)
+            do {
+                let url = try await downloads.downloadHuggingFaceModel(model)
+                if prefs.prefs.activeModelID == model.id {
                     prefs.prefs.activeModelPath = url.path
                     await warmEngine()
-                } catch {
-                    print("model download error \(error)")
                 }
-            }
-            // Library downloads
-            if let wiki = catalog.library.first(where: { $0.id == "wikipedia" }) {
-                if useTestWikipedia, let test = wiki.testVariant {
-                    Task {
-                        do {
-                            let url = try await downloads.downloadKiwix(
-                                name: test.kiwixName, flavour: test.flavour,
-                                label: test.label ?? "Wikipedia 100", bytes: test.bytes,
-                                itemID: "wikipedia-test")
-                            try library.open(url: url, id: "wikipedia-test")
-                        } catch { print(error) }
-                    }
-                } else if let variant = wiki.chooseOne?[wikipediaChoice] {
-                    Task {
-                        do {
-                            let url = try await downloads.downloadKiwix(
-                                name: variant.kiwixName, flavour: variant.flavour,
-                                label: variant.label ?? wiki.name, bytes: variant.bytes,
-                                itemID: "wikipedia")
-                            try library.open(url: url, id: "wikipedia")
-                        } catch { print(error) }
-                    }
-                }
-            }
-            for extra in extras {
-                guard let name = extra.kiwixName else { continue }
-                Task {
-                    do {
-                        let url = try await downloads.downloadKiwix(
-                            name: name, flavour: extra.flavour ?? "",
-                            label: extra.name, bytes: extra.bytes ?? 0, itemID: extra.id)
-                        try library.open(url: url, id: extra.id)
-                    } catch { print(error) }
-                }
+            } catch {
+                print("model download error \(error)")
             }
         }
+    }
+
+    func useModel(_ model: CatalogModel) {
+        prefs.prefs.activeModelID = model.id
+        prefs.prefs.activeModelPath = installedDirectory(for: model)?.path
+        Task { await warmEngine() }
+    }
+
+    func removeModel(_ model: CatalogModel) {
+        guard prefs.prefs.activeModelID != model.id, let dir = installedDirectory(for: model) else { return }
+        try? FileManager.default.removeItem(at: dir)
+        objectWillChange.send()
+    }
+
+    func getLibraryItem(_ item: CatalogLibraryItem, variant: CatalogZimVariant? = nil) {
+        let name = variant?.kiwixName ?? item.kiwixName
+        guard let name else { return }
+        let flavour = variant?.flavour ?? item.flavour ?? ""
+        let label = variant?.label.map { "\(item.name) (\($0))" } ?? item.name
+        let bytes = variant?.bytes ?? item.bytes ?? 0
+        let groupID = variant.map { "\(item.id):\($0.kiwixName)_\($0.flavour)" } ?? item.id
+        retryActions[groupID] = { [weak self] in self?.getLibraryItem(item, variant: variant) }
+        Task {
+            do {
+                let url = try await downloads.downloadKiwix(
+                    name: name, flavour: flavour, label: label, bytes: bytes, itemID: groupID)
+                try library.open(url: url)
+            } catch {
+                print("library download error \(error)")
+            }
+        }
+    }
+
+    func retryDownload(_ id: String) {
+        downloads.groups.removeAll { $0.id == id }
+        retryActions[id]?()
+    }
+
+    func retryFailedDownloads() {
+        let failed = downloads.groups.filter { $0.state == .failed }.map(\.id)
+        downloads.dismissFailed()
+        for id in failed { retryActions[id]?() }
+    }
+
+    func completeOnboarding(model: CatalogModel, wikipedia: CatalogZimVariant?, extras: [CatalogLibraryItem]) {
+        prefs.prefs.activeModelID = model.id
+        prefs.prefs.onboardingComplete = true
+        if installedDirectory(for: model) == nil {
+            getModel(model)
+        } else {
+            Task { await warmEngine() }
+        }
+        if let wiki = catalog.library.first(where: { $0.id == "wikipedia" }), let wikipedia {
+            prefs.prefs.useTestWikipedia = wikipedia.kiwixName == wiki.testVariant?.kiwixName
+            getLibraryItem(wiki, variant: wikipedia)
+        }
+        for extra in extras { getLibraryItem(extra) }
     }
 }

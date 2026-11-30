@@ -3,169 +3,261 @@ import SwiftUI
 struct SidebarView: View {
     @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var app: AppState
-    @EnvironmentObject private var downloads: DownloadManager
-    @EnvironmentObject private var library: LibraryService
+    @State private var renamingID: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Almanac")
-                    .font(.system(size: 20, weight: .semibold, design: .serif))
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 18)
-            .padding(.bottom, 12)
-
-            Button {
-                chat.newChat()
-            } label: {
-                Label("New chat", systemImage: "square.and.pencil")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .background(
-                RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.04))
-            )
-            .padding(.horizontal, 10)
-
-            Button {
-                chat.showThreadSearch = true
-            } label: {
-                Label("Search chats", systemImage: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 10)
-            .padding(.top, 4)
-
+        VStack(spacing: 0) {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(groupedKeys, id: \.self) { key in
-                        Text(key)
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                            .padding(.horizontal, 18)
-                            .padding(.top, 14)
-                            .padding(.bottom, 4)
-                        ForEach(grouped[key] ?? []) { thread in
-                            threadRow(thread)
+                VStack(alignment: .leading, spacing: 1) {
+                    SidebarActionRow(icon: "square.and.pencil", title: "New chat", shortcut: "⌘N") {
+                        chat.newChat()
+                    }
+                    SidebarActionRow(icon: "magnifyingglass", title: "Search chats", shortcut: "⌘K") {
+                        chat.showThreadSearch = true
+                    }
+                    SidebarActionRow(
+                        icon: "books.vertical", title: "Library", shortcut: "⇧⌘F",
+                        selected: chat.readerVisible && chat.readerCitation == nil
+                    ) {
+                        chat.openLibrary()
+                    }
+
+                    if let pinned = chat.pinnedThread {
+                        SidebarSection(title: "Pinned")
+                        ThreadRow(thread: pinned, renamingID: $renamingID)
+                    }
+
+                    ForEach(chat.threadGroups()) { group in
+                        SidebarSection(title: group.title)
+                        ForEach(group.threads) { thread in
+                            ThreadRow(thread: thread, renamingID: $renamingID)
                         }
                     }
                 }
-                .padding(.bottom, 12)
+                .padding(.horizontal, 10)
+                .padding(.top, 6)
+                .padding(.bottom, 16)
             }
+            .scrollIndicators(.never)
 
-            VStack(spacing: 6) {
-                if let active = downloads.items.first(where: { $0.state == .running || $0.state == .verifying }) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(active.label)
-                            .font(.caption2)
-                            .lineLimit(1)
-                            .foregroundStyle(.secondary)
-                        ProgressView(value: active.fraction)
-                            .progressViewStyle(.linear)
-                    }
-                    .padding(.horizontal, 14)
-                }
-                HStack {
-                    Circle()
-                        .fill(library.openItems.isEmpty ? Color.orange : Color.green.opacity(0.85))
-                        .frame(width: 7, height: 7)
-                    Text(library.openItems.isEmpty ? "Library downloading…" : "Library ready")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Settings") { app.showSettings = true }
-                        .font(.caption)
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-            }
-            .background(Color.primary.opacity(0.03))
-        }
-        .background(Color.primary.opacity(0.02))
-        .sheet(isPresented: $chat.showThreadSearch) {
-            ThreadSearchSheet()
-                .frame(width: 420, height: 360)
-        }
-    }
-
-    private var grouped: [String: [ChatThread]] {
-        let cal = Calendar.current
-        var dict: [String: [ChatThread]] = [:]
-        for t in chat.filteredThreads() {
-            let key: String
-            if t.isPinned { key = "Pinned" }
-            else if cal.isDateInToday(t.updatedAt) { key = "Today" }
-            else if cal.isDateInYesterday(t.updatedAt) { key = "Yesterday" }
-            else { key = "Earlier" }
-            dict[key, default: []].append(t)
-        }
-        return dict
-    }
-
-    private var groupedKeys: [String] {
-        ["Pinned", "Today", "Yesterday", "Earlier"].filter { grouped[$0] != nil }
-    }
-
-    private func threadRow(_ thread: ChatThread) -> some View {
-        Button {
-            chat.selectThread(thread.id)
-        } label: {
-            Text(thread.title)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(chat.selectedThreadID == thread.id ? Color.primary.opacity(0.08) : .clear)
-                )
-                .padding(.horizontal, 8)
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            if !thread.isPinned {
-                Button("Delete", role: .destructive) {
-                    try? chat.db.deleteThread(id: thread.id)
-                    chat.reloadThreads()
-                }
-            }
+            SidebarFooter()
         }
     }
 }
 
-struct ThreadSearchSheet: View {
-    @EnvironmentObject private var chat: ChatController
-    @Environment(\.dismiss) private var dismiss
-    @State private var q = ""
+private struct SidebarSection: View {
+    let title: String
+    var body: some View {
+        Text(title)
+            .font(DS.Font.captionMedium)
+            .foregroundStyle(DS.Color.textTertiary)
+            .padding(.horizontal, 10)
+            .padding(.top, 18)
+            .padding(.bottom, 4)
+    }
+}
+
+struct SidebarActionRow: View {
+    let icon: String
+    let title: String
+    var shortcut: String? = nil
+    var selected = false
+    let action: () -> Void
+    @State private var hovering = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Search chats")
-                .font(.headline)
-            TextField("Search", text: $q)
-                .textFieldStyle(.roundedBorder)
-                .onAppear { chat.searchQuery = "" }
-                .onChange(of: q) { _, v in chat.searchQuery = v }
-            List(chat.filteredThreads()) { t in
-                Button(t.title) {
-                    chat.selectThread(t.id)
-                    chat.searchQuery = ""
-                    dismiss()
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 14))
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .frame(width: 18)
+                Text(title)
+                    .font(DS.Font.ui)
+                    .foregroundStyle(DS.Color.textPrimary)
+                Spacer(minLength: 4)
+                if let shortcut, hovering {
+                    KeyHint(keys: shortcut).transition(.opacity)
                 }
             }
-            .listStyle(.plain)
+            .padding(.horizontal, 10)
+            .frame(height: DS.Layout.rowHeight)
+            .contentShape(Rectangle())
+            .hoverRow(selected: selected)
         }
-        .padding()
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(DS.Motion.hover, value: hovering)
+    }
+}
+
+struct ThreadRow: View {
+    @EnvironmentObject private var chat: ChatController
+    let thread: ChatThread
+    @Binding var renamingID: String?
+    @State private var hovering = false
+    @State private var draftTitle = ""
+    @FocusState private var fieldFocused: Bool
+
+    private var selected: Bool { chat.selectedThreadID == thread.id }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if renamingID == thread.id {
+                TextField("Title", text: $draftTitle)
+                    .textFieldStyle(.plain)
+                    .font(DS.Font.ui)
+                    .focused($fieldFocused)
+                    .onSubmit(commitRename)
+                    .onExitCommand { renamingID = nil }
+                    .onAppear {
+                        draftTitle = thread.title
+                        fieldFocused = true
+                    }
+                    .onChange(of: fieldFocused) { _, focused in if !focused { commitRename() } }
+            } else {
+                Text(thread.title)
+                    .font(DS.Font.ui)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
+                if hovering || selected {
+                    menu
+                        .opacity(hovering ? 1 : 0)
+                }
+            }
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 4)
+        .frame(height: DS.Layout.rowHeight)
+        .contentShape(Rectangle())
+        .hoverRow(selected: selected)
+        .onTapGesture { chat.selectThread(thread.id) }
+        .onHover { hovering = $0 }
+        .contextMenu { menuItems }
+    }
+
+    private var menu: some View {
+        Menu {
+            menuItems
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(DS.Color.textSecondary)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+    }
+
+    @ViewBuilder private var menuItems: some View {
+        Button("Rename") { renamingID = thread.id }
+        if !thread.isPinned {
+            Divider()
+            Button("Delete", role: .destructive) { chat.deleteThread(thread.id) }
+        }
+    }
+
+    private func commitRename() {
+        guard renamingID == thread.id else { return }
+        chat.renameThread(thread.id, to: draftTitle)
+        renamingID = nil
+    }
+}
+
+struct SidebarFooter: View {
+    @EnvironmentObject private var app: AppState
+    @EnvironmentObject private var downloads: DownloadManager
+    @EnvironmentObject private var library: LibraryService
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if let summary = downloads.summary {
+                DownloadCard(summary: summary)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+            HStack(spacing: 8) {
+                SettingsLink {
+                    HStack(spacing: 10) {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 14))
+                            .frame(width: 18)
+                        Text("Settings")
+                            .font(DS.Font.ui)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .padding(.horizontal, 10)
+                    .frame(height: DS.Layout.rowHeight)
+                    .contentShape(Rectangle())
+                    .hoverRow()
+                }
+                .buttonStyle(.plain)
+
+                libraryStatus
+                    .padding(.trailing, 10)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.bottom, 10)
+        .padding(.top, 6)
+        .animation(DS.Motion.spring, value: downloads.summary != nil)
+    }
+
+    private var libraryStatus: some View {
+        let ready = !library.openItems.isEmpty
+        return HStack(spacing: 6) {
+            StatusDot(tone: ready ? .success : .neutral)
+            Text(ready ? "Offline" : "No Library")
+                .font(DS.Font.caption)
+                .foregroundStyle(DS.Color.textTertiary)
+        }
+        .help(ready ? "Library ready: \(library.openItems.map(\.title).joined(separator: ", "))" : "Add Library items in Settings")
+    }
+}
+
+struct DownloadCard: View {
+    @EnvironmentObject private var app: AppState
+    let summary: DownloadManager.Summary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: summary.failed ? "exclamationmark.circle.fill" : "arrow.down.circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(summary.failed ? DS.Color.danger : DS.Color.textSecondary)
+                Text(summary.title)
+                    .font(DS.Font.captionMedium)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if summary.failed {
+                    Button("Retry") { app.retryFailedDownloads() }
+                        .buttonStyle(.plain)
+                        .font(DS.Font.captionMedium)
+                        .foregroundStyle(DS.Color.textPrimary)
+                } else {
+                    Text("\(Int(summary.fraction * 100))%")
+                        .font(DS.Font.caption.monospacedDigit())
+                        .foregroundStyle(DS.Color.textSecondary)
+                }
+            }
+            if !summary.failed {
+                ThinProgressBar(value: summary.fraction)
+            }
+            Text(summary.detail)
+                .font(DS.Font.footnote.monospacedDigit())
+                .foregroundStyle(DS.Color.textTertiary)
+                .lineLimit(1)
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                .fill(DS.Color.hover)
+        )
     }
 }

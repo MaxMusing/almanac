@@ -35,6 +35,15 @@ enum UITour {
         return [args[i + 1]]
     }
 
+    /// `--e2e "<question>"` adds a real model run to the tour.
+    static var e2eQuestion: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "--e2e"), args.indices.contains(i + 1) else { return nil }
+        return args[i + 1]
+    }
+
+    static var openSettings: (() -> Void)?
+
     private static var started = false
 
     static func startIfRequested(app: AppState) {
@@ -61,16 +70,16 @@ enum UITour {
                 try? await Task.sleep(for: .seconds(step.settle))
                 let target = step.window == .settings ? settingsWindow() : mainWindow()
                 guard let target else {
-                    log(dir, "\(step.name)-\(appearance): window not found")
+                    log("\(step.name)-\(appearance): window not found")
                     continue
                 }
                 let url = dir.appendingPathComponent("\(step.name)-\(appearance).png")
                 let ok = WindowSnapshot.capture(target, to: url)
-                log(dir, "\(url.lastPathComponent): \(ok ? "ok" : "FAILED")")
+                log("\(url.lastPathComponent): \(ok ? "ok" : "FAILED")")
             }
             await TourScript.reset(app)
         }
-        log(dir, "done")
+        log("done")
         try? await Task.sleep(for: .seconds(0.3))
         NSApp.terminate(nil)
     }
@@ -90,8 +99,9 @@ enum UITour {
         (w.identifier?.rawValue ?? "").localizedCaseInsensitiveContains("settings")
     }
 
-    private static func log(_ dir: URL, _ line: String) {
+    static func log(_ line: String) {
         fputs("[ui-tour] \(line)\n", stderr)
+        guard let dir = outputDirectory else { return }
         let url = dir.appendingPathComponent("tour.log")
         let data = Data((line + "\n").utf8)
         if let h = try? FileHandle(forWritingTo: url) {
