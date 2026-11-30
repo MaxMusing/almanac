@@ -10,6 +10,8 @@ struct AnswerTrace: Codable, Sendable {
         /// Seconds after the question was sent.
         var at: Double
         var result: String
+        /// How long the tool took to run.
+        var seconds: Double? = nil
         /// Run by the app rather than chosen by the model.
         var forced = false
     }

@@ -36,6 +36,10 @@ struct EngineUsage: Codable, Sendable {
     var promptSeconds: Double
     var generatedTokens: Int
     var generateSeconds: Double
+    /// Generated tokens spent inside a thinking block, when the model reports them.
+    var reasoningTokens: Int? = nil
+    /// Prompt tokens that came from a cached prefix and weren't prefilled.
+    var cachedPromptTokens: Int? = nil
 }
 
 protocol InferenceEngine: AnyObject {

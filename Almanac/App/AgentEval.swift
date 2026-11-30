@@ -147,7 +147,9 @@ enum AgentEval {
         if let model = app.catalog.models.first(where: { app.installedDirectory(for: $0) != nil }) {
             app.prefs.prefs.activeModelID = model.id
         }
+        let loadStart = Date()
         await app.warmEngine()
+        UITour.log(String(format: "agent-eval: model loaded in %.1f s", Date().timeIntervalSince(loadStart)))
         hideWindows()
         guard app.chat.modelStatus.isReady else {
             UITour.log("agent-eval: model not ready (\(app.chat.modelStatus))")
@@ -158,7 +160,10 @@ enum AgentEval {
         UITour.log("agent-eval: \(questions.count) questions, library \(app.library.openItems.map(\.id))")
 
         // The first generation compiles kernels; keep that out of the timings.
-        _ = await ask(app, "Say OK.")
+        let warmup = await ask(app, "Say OK.")
+        UITour.log(
+            String(format: "agent-eval: warm-up answer in %.1f s", warmup.totalSeconds)
+                + " passes=\(warmup.passes?.map { "\($0.promptTokens)p/\($0.generatedTokens)g" } ?? [])")
 
         var results: [Result] = []
         for q in questions {

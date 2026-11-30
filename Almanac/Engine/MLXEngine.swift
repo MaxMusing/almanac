@@ -108,7 +108,8 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
                                         EngineUsage(
                                             promptTokens: info.promptTokenCount, promptSeconds: info.promptTime,
                                             generatedTokens: info.generationTokenCount,
-                                            generateSeconds: info.generateTime))))
+                                            generateSeconds: info.generateTime,
+                                            reasoningTokens: info.reasoningTokenCount))))
                         default:
                             break
                         }

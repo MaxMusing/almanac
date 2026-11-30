@@ -164,7 +164,8 @@ final class AnswerAgent {
             let names = tools.map(\.spec.name).joined(separator: ", ")
             result = "There's no tool called \(call.name). You can use: \(names)."
         }
-        trace.steps.append(.init(name: call.name, arguments: call.argumentsJSON, at: at, result: result))
+        trace.steps.append(
+            .init(name: call.name, arguments: call.argumentsJSON, at: at, result: result, seconds: trace.elapsed - at))
         return result
     }
 
