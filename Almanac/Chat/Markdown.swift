@@ -157,7 +157,7 @@ enum MarkdownParser {
         let width = indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
         let rest = line.dropFirst(indent.count)
         if let first = rest.first, "-*+".contains(first), rest.dropFirst().first == " " {
-            return (width / 2, "•", String(rest.dropFirst(2)))
+            return (width / 2, "•", String(rest.dropFirst(2)).trimmingCharacters(in: .whitespaces))
         }
         let digits = rest.prefix { $0.isNumber }
         guard !digits.isEmpty, digits.count <= 3 else { return nil }
@@ -165,7 +165,7 @@ enum MarkdownParser {
         guard let punct = after.first, punct == "." || punct == ")", after.dropFirst().first == " " else {
             return nil
         }
-        return (width / 2, "\(digits).", String(after.dropFirst(2)))
+        return (width / 2, "\(digits).", String(after.dropFirst(2)).trimmingCharacters(in: .whitespaces))
     }
 }
 
@@ -194,7 +194,7 @@ enum MarkdownInline {
     private static func styleCitationMarkers(_ s: inout AttributedString, baseSize: CGFloat) {
         let plain = String(s.characters)
         guard plain.contains("[") else { return }
-        let pattern = try! NSRegularExpression(pattern: #"\[(\d{1,2})\]"#)
+        let pattern = try! NSRegularExpression(pattern: #" ?\[(\d{1,2})\]"#)
         let matches = pattern.matches(in: plain, range: NSRange(plain.startIndex..., in: plain))
         for match in matches.reversed() {
             guard let r = Range(match.range, in: plain),
@@ -202,12 +202,15 @@ enum MarkdownInline {
                 let lower = AttributedString.Index(r.lowerBound, within: s),
                 let upper = AttributedString.Index(r.upperBound, within: s)
             else { continue }
-            var marker = AttributedString("\u{2009}\(plain[numberRange])\u{2009}")
+            // Word joiner + no-break spaces keep the marker on the same line as the word it cites.
+            var marker = AttributedString("\u{202F}\(plain[numberRange])\u{202F}")
             marker.font = .system(size: baseSize - 4, weight: .semibold)
             marker.foregroundColor = DS.Color.textSecondary
             marker.backgroundColor = DS.Color.bubble
             marker.baselineOffset = 3
-            s.replaceSubrange(lower..<upper, with: marker)
+            var joined = AttributedString("\u{2060}")
+            joined.append(marker)
+            s.replaceSubrange(lower..<upper, with: joined)
         }
     }
 }

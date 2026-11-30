@@ -238,6 +238,7 @@ enum TourScript {
         UITour.log(
             "e2e: \(Int(Date().timeIntervalSince(started)))s, \(last?.citations.count ?? 0) citations, error=\(app.chat.generationError ?? "none")"
         )
+        UITour.log("e2e citations: \(last?.citations.map { "[\($0.index)] \($0.title)" }.joined(separator: ", ") ?? "")")
         UITour.log("e2e answer: \(last?.content.replacingOccurrences(of: "\n", with: " ⏎ ") ?? "")")
     }
 

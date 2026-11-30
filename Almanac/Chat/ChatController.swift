@@ -234,6 +234,18 @@ final class ChatController: ObservableObject {
         var thinkingStart: Date?
         var failure: String?
 
+        if !tools.isEmpty, let question = engineMessages.last(where: { $0.role == .user })?.content {
+            let call = EngineToolCall(
+                id: "search-\(UUID().uuidString.prefix(8))", name: "search",
+                argumentsJSON: Self.json(["queries": [Self.searchQuery(from: question)]]))
+            statusLine = Self.statusText(for: call)
+            flush(assistant, force: true)
+            let (resultText, found) = executeTool(call, startIndex: 1)
+            citations.append(contentsOf: found)
+            engineMessages.append(EngineMessage(role: .assistant, content: "", toolCalls: [call]))
+            engineMessages.append(EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
+        }
+
         for _ in 0..<3 {
             var sawTool = false
             for await event in streamSafe(messages: engineMessages, tools: tools) {
@@ -283,7 +295,8 @@ final class ChatController: ObservableObject {
         if Task.isCancelled { return }
 
         assistant.isStreaming = false
-        assistant.content = assistant.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        assistant.content = Self.strippingSourceList(assistant.content)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         assistant.citations = Self.citationsReferenced(in: assistant.content, from: citations)
         if let failure {
             generationError = failure
@@ -300,6 +313,33 @@ final class ChatController: ObservableObject {
     }
 
     /// Keeps chips that the answer cites; if it cites none explicitly, keeps them all.
+    private static let stopWords: Set<String> = [
+        "a", "an", "the", "and", "or", "but", "of", "to", "in", "on", "for", "with", "at", "by", "from", "is", "are",
+        "was", "were", "be", "been", "do", "does", "did", "how", "what", "why", "when", "where", "which", "who",
+        "whom", "can", "could", "should", "would", "will", "i", "me", "my", "you", "your", "it", "its", "they",
+        "them", "their", "this", "that", "these", "those", "there", "about", "tell", "explain", "please", "much",
+        "many", "often", "so", "if", "as", "into", "than", "then", "also", "any", "some", "need", "want",
+    ]
+
+    /// Keywords for the first Library search, e.g. "solar eclipse causes happen".
+    static func searchQuery(from question: String) -> String {
+        let words = question.lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { $0.count > 1 && !stopWords.contains($0) }
+        let query = words.prefix(8).joined(separator: " ")
+        return query.isEmpty ? question : query
+    }
+
+    private static func json(_ object: Any) -> String {
+        (try? JSONSerialization.data(withJSONObject: object)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
+
+    /// Small models sometimes append their own source list; the chips already show it.
+    static func strippingSourceList(_ text: String) -> String {
+        let pattern = #"\n+(#{1,4} *|\*\*)(Sources|References|Citations)(\*\*)?:?[ \t]*\n[\s\S]*$"#
+        return text.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
+    }
+
     static func citationsReferenced(in text: String, from citations: [Citation]) -> [Citation] {
         let cited = citations.filter { text.contains("[\($0.index)]") }
         return cited.isEmpty ? citations : cited
@@ -376,8 +416,9 @@ final class ChatController: ObservableObject {
                 You have an offline Library (Wikipedia and more). Use the search tool for facts, \
                 doses, procedures, dates, and anything you are not certain about. Search with 2–3 \
                 short keyword queries. Cite sources inline with their numbers, like [1] or [2], \
-                right after the sentence they support. If the Library has nothing relevant, say so \
-                and answer carefully from general knowledge.
+                right after the sentence they support, and only use numbers that appear in search \
+                results. Don't add a list of sources at the end; Almanac shows them. If the Library \
+                has nothing relevant, say so and answer carefully from general knowledge.
                 """
         }
         if !facts.isEmpty {
@@ -442,11 +483,18 @@ final class ChatController: ObservableObject {
     private static func passage(_ text: String) -> String {
         let flat = text.replacingOccurrences(of: "\n", with: " ")
         let start = flat.firstIndex(where: { $0.isLetter }) ?? flat.startIndex
-        let body = flat[start...]
-        if let end = body.firstIndex(of: "."), body.distance(from: body.startIndex, to: end) > 40 {
-            return String(body[...end])
+        let body = String(flat[start...])
+        var searchFrom = body.startIndex
+        while let end = body[searchFrom...].firstIndex(where: { ".!?".contains($0) }) {
+            let length = body.distance(from: body.startIndex, to: end)
+            if length > 240 { break }
+            let next = body.index(after: end)
+            if length > 40, next == body.endIndex || body[next] == " " { return String(body[...end]) }
+            searchFrom = next
         }
-        return String(body.prefix(220))
+        let clipped = body.prefix(200)
+        guard clipped.count == 200, let space = clipped.lastIndex(of: " ") else { return String(clipped) }
+        return String(clipped[..<space])
     }
 
     // MARK: Reader

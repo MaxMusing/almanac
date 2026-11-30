@@ -131,7 +131,56 @@ final class LibraryService: ObservableObject {
     }
 
     func readPlain(archiveID: String, path: String, maxChars: Int = 4000) -> String? {
-        zim.archive(withID: archiveID)?.plainText(atPath: path, maxChars: maxChars)
+        guard let content = readHTML(archiveID: archiveID, path: path) else { return nil }
+        let text = Self.plainText(fromHTML: String(decoding: content.html, as: UTF8.self))
+        return String(text.prefix(maxChars))
+    }
+
+    /// Article body as readable text: no head, scripts, tables, or reference markers.
+    static func plainText(fromHTML html: String) -> String {
+        var s = html
+        if let body = s.range(of: "<body", options: .caseInsensitive) { s = String(s[body.lowerBound...]) }
+        let drop = [
+            #"<(script|style|noscript|table|figure|math)\b[\s\S]*?</\1>"#,
+            #"<sup\b[^>]*class="[^"]*reference[^"]*"[\s\S]*?</sup>"#,
+            #"<div\b[^>]*class="[^"]*(hatnote|navbox|reflist|thumb|shortdescription)[^"]*"[\s\S]*?</div>"#,
+            #"<h1\b[\s\S]*?</h1>"#,
+        ]
+        for pattern in drop {
+            s = s.replacingOccurrences(of: pattern, with: " ", options: [.regularExpression, .caseInsensitive])
+        }
+        s = s.replacingOccurrences(
+            of: #"</(p|h[2-6]|li|dd|dt|div|section)>|<br\s*/?>"#, with: "\n",
+            options: [.regularExpression, .caseInsensitive])
+        s = s.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
+        s = decodeEntities(s)
+        s = s.replacingOccurrences(of: #"\[\d+\]|\[citation needed\]"#, with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"[ \t\x{00A0}]+"#, with: " ", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"\s*\n\s*"#, with: "\n", options: .regularExpression)
+        return s.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func decodeEntities(_ s: String) -> String {
+        guard s.contains("&") else { return s }
+        var out = s
+        for (k, v) in ["&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'"] {
+            out = out.replacingOccurrences(of: k, with: v)
+        }
+        let re = try? NSRegularExpression(pattern: #"&#(x?)([0-9a-fA-F]+);"#)
+        let ns = out as NSString
+        var result = ""
+        var last = 0
+        for m in re?.matches(in: out, range: NSRange(location: 0, length: ns.length)) ?? [] {
+            result += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let hex = ns.substring(with: m.range(at: 1)) == "x"
+            let num = ns.substring(with: m.range(at: 2))
+            if let code = UInt32(num, radix: hex ? 16 : 10), let scalar = Unicode.Scalar(code) {
+                result.unicodeScalars.append(scalar)
+            }
+            last = m.range.location + m.range.length
+        }
+        result += ns.substring(from: last)
+        return result
     }
 
     func readHTML(archiveID: String, path: String) -> (title: String, html: Data, mime: String)? {
