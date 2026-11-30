@@ -342,6 +342,7 @@ final class ChatController: ObservableObject {
             engine: engine, tools: tools,
             turnNote: tools.contains { $0 is LibrarySearchTool } ? AgentPrompt.turnNote : nil)
         var thinkingStart: Date?
+        var memoryChanges: [MemoryTools.Change] = []
         let answer = await agent.run(buildMessages(threadID: threadID)) { event in
             switch event {
             case .status(let text):
@@ -362,6 +363,10 @@ final class ChatController: ObservableObject {
                 flush(assistant)
             case .discardText:
                 assistant.content = ""
+                flush(assistant, force: true)
+            case .effect(.memory(let change)):
+                memoryChanges.append(change)
+                assistant.memoryNote = MemoryTools.note(for: memoryChanges)
                 flush(assistant, force: true)
             }
         }
@@ -418,13 +423,15 @@ final class ChatController: ObservableObject {
 
     /// Tools the model can call while answering.
     private func agentTools() -> [any AgentTool] {
-        guard !library.openItems.isEmpty else { return [] }
-        let names = Dictionary(
-            library.openItems.map { ($0.id, library.displayName(archiveID: $0.id)) }, uniquingKeysWith: { a, _ in a })
-        return [
-            LibrarySearchTool(reader: library.reader, libraryName: libraryName, archiveNames: names),
-            LibraryReadTool(reader: library.reader),
-        ]
+        var tools: [any AgentTool] = []
+        if !library.openItems.isEmpty {
+            let names = Dictionary(
+                library.openItems.map { ($0.id, library.displayName(archiveID: $0.id)) },
+                uniquingKeysWith: { a, _ in a })
+            tools.append(LibrarySearchTool(reader: library.reader, libraryName: libraryName, archiveNames: names))
+            tools.append(LibraryReadTool(reader: library.reader))
+        }
+        return tools + MemoryAgentTool.all(db: db)
     }
 
     /// "Wikipedia" when a Wikipedia archive is open, otherwise "your Library".

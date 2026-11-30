@@ -12,10 +12,14 @@ final class AnswerAgent {
         case text(String)
         /// Text written before a tool call was preamble ("Let me look that up"), not the answer.
         case discardText
+        /// A tool did something the app shows, like saving to memory.
+        case effect(ToolEffect)
     }
 
-    /// Rounds of tool calls before the model is told to answer with what it has.
+    /// Rounds of research before the model is told to answer with what it has.
     static let maxToolRounds = 3
+    /// Rounds that only call bookkeeping tools (memory) and so don't count as research.
+    static let maxFreeRounds = 2
 
     private let engine: InferenceEngine
     private let tools: [any AgentTool]
@@ -39,7 +43,9 @@ final class AnswerAgent {
             conversation[last].content += "\n\n" + turnNote
         }
         let specs = tools.map(\.spec)
+        let canResearch = tools.contains { $0.countsAsResearch }
         var toolRounds = 0
+        var freeRounds = 0
         var retriedRejected = false
         var retriedUnsearched = false
 
@@ -59,7 +65,7 @@ final class AnswerAgent {
                     text += t
                     onEvent(.text(t))
                     // Citations before any tool ran can only be made up.
-                    if toolRounds == 0, !retriedUnsearched, !specs.isEmpty, t.contains("]"),
+                    if toolRounds == 0, !retriedUnsearched, canResearch, t.contains("]"),
                         !CitationResolver.markers(in: text).isEmpty
                     {
                         citedUnsearched = true
@@ -113,7 +119,14 @@ final class AnswerAgent {
                 return Self.withoutToolMarkup(text)
             }
 
-            toolRounds += 1
+            let research = calls.contains { call in
+                tools.first { $0.spec.name == call.name }?.countsAsResearch ?? true
+            }
+            if research || freeRounds >= Self.maxFreeRounds {
+                toolRounds += 1
+            } else {
+                freeRounds += 1
+            }
             conversation.append(EngineMessage(role: .assistant, content: text, toolCalls: calls))
             if !text.isEmpty { discard(onEvent) }
             for call in calls {
@@ -146,6 +159,7 @@ final class AnswerAgent {
             let outcome = await tool.run(arguments, ledger: ledger)
             ledger = outcome.ledger
             result = outcome.text
+            if let effect = outcome.effect { onEvent(.effect(effect)) }
         } else {
             let names = tools.map(\.spec.name).joined(separator: ", ")
             result = "There's no tool called \(call.name). You can use: \(names)."

@@ -224,6 +224,30 @@ final class AgentTests: XCTestCase {
         XCTAssertEqual(engine.received[1].last?.role, .user)
     }
 
+    func testMemoryCallsReportTheirEffectAndDontCountAsResearch() async {
+        let remember = EngineStreamEvent.Kind.toolCalls([
+            EngineToolCall(id: "m", name: "memory_add", argumentsJSON: #"{"text":"I'm vegetarian."}"#)
+        ])
+        let engine = ScriptedEngine([[remember], [.text("Noted.")]])
+        var saved: [String] = []
+        let memory = MemoryAgentTool(spec: MemoryTools.specs[1]) { call in
+            saved.append(call.argumentsJSON)
+            return ("Saved.", .added)
+        }
+        let agent = AnswerAgent(engine: engine, tools: [FakeSearch(), memory])
+        var effects: [ToolEffect] = []
+        var statuses: [String?] = []
+        let answer = await agent.run([EngineMessage(role: .user, content: "I'm vegetarian.")]) { event in
+            if case .effect(let e) = event { effects.append(e) }
+            if case .status(let s) = event { statuses.append(s) }
+        }
+        XCTAssertEqual(answer, "Noted.")
+        XCTAssertEqual(effects, [.memory(.added)])
+        XCTAssertEqual(statuses, ["Updating memory"])
+        XCTAssertEqual(saved, [#"{"text":"I'm vegetarian."}"#])
+        XCTAssertTrue(agent.ledger.sources.isEmpty)
+    }
+
     func testCitingBeforeSearchingIsSentBackOnce() async {
         let engine = ScriptedEngine([
             [.text("Emus run at 50 km/h [1]"), .text(" and eat plants [2].")],

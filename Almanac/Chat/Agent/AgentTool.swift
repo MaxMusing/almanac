@@ -6,14 +6,27 @@ import Foundation
 /// other tools pass the ledger through unchanged.
 protocol AgentTool: Sendable {
     var spec: EngineToolSpec { get }
+    /// Whether a round of calls to this tool counts toward `AnswerAgent.maxToolRounds`.
+    /// Bookkeeping tools like memory don't, so they can't crowd out research.
+    var countsAsResearch: Bool { get }
     /// The status line while the tool runs, e.g. "Searching Wikipedia for “solar eclipse”".
     func status(for arguments: ToolArguments, ledger: SourceLedger) -> String
     func run(_ arguments: ToolArguments, ledger: SourceLedger) async -> ToolOutcome
 }
 
+extension AgentTool {
+    var countsAsResearch: Bool { true }
+}
+
 struct ToolOutcome: Sendable {
     var text: String
     var ledger: SourceLedger
+    /// Something the app shows about the call, beyond its text for the model.
+    var effect: ToolEffect? = nil
+}
+
+enum ToolEffect: Sendable, Equatable {
+    case memory(MemoryTools.Change)
 }
 
 /// A tool call's JSON arguments, read leniently: small models put numbers in strings,
