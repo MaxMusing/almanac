@@ -50,36 +50,55 @@ struct LibraryDestinationView: View {
         }
     }
 
+    /// On macOS 26 the window toolbar draws each item as Liquid Glass: New chat and Home get
+    /// their own circles, and Back and Forward share one capsule with a divider between them.
+    /// Fixed spacers keep those shapes apart; earlier systems show the same plain buttons.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigation) {
-            if showsNewChat {
+        if showsNewChat {
+            ToolbarItem(placement: .navigation) {
                 Button {
                     chat.newChat()
                 } label: {
                     Image(icon: .notePencil)
                 }
                 .help("New chat (⌘N)")
+                .accessibilityLabel("New chat")
             }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .navigation)
+            }
+        }
+        ToolbarItem(placement: .navigation) {
             Button {
                 browser.open(.home)
             } label: {
                 Image(icon: .home)
             }
             .help("Library home (⇧⌘H)")
+            .accessibilityLabel("Home")
             .disabled(browser.route == .home)
+        }
+        if #available(macOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .navigation)
+        }
+        ToolbarItemGroup(placement: .navigation) {
             Button {
                 browser.back()
             } label: {
                 Image(icon: .caretLeft)
+                    .fontWeight(.medium)
             }
             .help("Back (⌘[)")
+            .accessibilityLabel("Back")
             .disabled(!browser.canGoBack)
             Button {
                 browser.forward()
             } label: {
                 Image(icon: .caretRight)
+                    .fontWeight(.medium)
             }
             .help("Forward (⌘])")
+            .accessibilityLabel("Forward")
             .disabled(!browser.canGoForward)
         }
         ToolbarItem(placement: .principal) {
