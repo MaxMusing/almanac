@@ -120,7 +120,7 @@ final class PolishTests: XCTestCase {
 
     func testMemoryToolsAreOffered() {
         let names = Set(MemoryTools.specs.map(\.name))
-        XCTAssertEqual(names, ["memory_list", "memory_add", "memory_update", "memory_delete"])
+        XCTAssertEqual(names, ["memory_add", "memory_delete"])
         XCTAssertTrue(names.allSatisfy(MemoryTools.handles))
         XCTAssertFalse(MemoryTools.handles("search"))
     }

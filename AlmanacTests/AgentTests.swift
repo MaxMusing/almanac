@@ -246,7 +246,7 @@ final class AgentTests: XCTestCase {
         ])
         let engine = ScriptedEngine([[remember], [.text("Noted.")]])
         var saved: [String] = []
-        let memory = MemoryAgentTool(spec: MemoryTools.specs[1]) { call in
+        let memory = MemoryAgentTool(spec: MemoryTools.specs.first { $0.name == MemoryTools.add }!) { call in
             saved.append(call.argumentsJSON)
             return ("Saved.", .added)
         }

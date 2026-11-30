@@ -503,7 +503,7 @@ final class ChatController: ObservableObject {
         let facts = (try? db.memoryFacts()) ?? []
         var system = AgentPrompt.base
         if !library.openItems.isEmpty {
-            system += "\n\n" + AgentPrompt.library(libraryName: libraryName)
+            system += "\n\n" + AgentPrompt.library
         }
         system += "\n\n" + MemoryTools.prompt(facts: facts)
         return EngineMessage(role: .system, content: system)

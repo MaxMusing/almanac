@@ -13,15 +13,14 @@ struct LibrarySearchTool: AgentTool {
         EngineToolSpec(
             name: "search",
             description:
-                "Search the offline Library (\(libraryName) and more) by keywords. Call this before answering any question about facts (people, places, books, events, science, health, numbers, dates, how things work), even if you already know the answer. Not needed for greetings, small talk or writing help. Returns numbered articles with relevant passages.",
+                "Search the offline Library (\(libraryName) and more). Call before answering any question about facts or how things work, even if you know the answer. Returns numbered articles.",
             parametersJSONSchema: [
                 "type": "object",
                 "properties": [
                     "queries": [
                         "type": "array",
                         "items": ["type": "string"],
-                        "description":
-                            "1–3 short keyword queries you write yourself, e.g. [\"solar eclipse frequency\"]. Use names and key terms, not whole questions.",
+                        "description": "1–3 keyword queries, e.g. [\"emu diet\"]",
                     ]
                 ],
                 "required": ["queries"],
@@ -120,12 +119,11 @@ struct LibraryReadTool: AgentTool {
     var spec: EngineToolSpec {
         EngineToolSpec(
             name: "read",
-            description:
-                "Read more of an article from your search results, when its passage doesn't answer the question.",
+            description: "Read more of a search result whose passage doesn't answer the question.",
             parametersJSONSchema: [
                 "type": "object",
                 "properties": [
-                    "id": ["type": "integer", "description": "The article's number from search results, e.g. 2"]
+                    "id": ["type": "integer", "description": "The result's number"]
                 ],
                 "required": ["id"],
             ])

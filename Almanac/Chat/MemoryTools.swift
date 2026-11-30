@@ -17,38 +17,26 @@ enum MemoryTools {
 
     static func handles(_ name: String) -> Bool { [list, add, update, delete].contains(name) }
 
+    /// The system prompt lists every fact, so there's no tool to list them, and `memory_add` with
+    /// `replaces` stands in for `memory_update` to keep the prompt short.
     static let specs: [EngineToolSpec] = [
         EngineToolSpec(
-            name: list,
-            description:
-                "List everything Almanac remembers about the user, with ids. Rarely needed: the system prompt already lists it.",
-            parametersJSONSchema: ["type": "object", "properties": [String: Any]()]),
-        EngineToolSpec(
             name: add,
-            description:
-                "Remember a lasting fact or preference about the user. Write one short sentence in the user's voice, like \"I'm vegetarian.\"",
-            parametersJSONSchema: [
-                "type": "object",
-                "properties": ["text": ["type": "string", "description": "The fact to remember."]],
-                "required": ["text"],
-            ]),
-        EngineToolSpec(
-            name: update,
-            description: "Rewrite a remembered fact that has changed or was wrong.",
+            description: "Remember a lasting fact about the user, in their voice, like \"I'm vegetarian.\"",
             parametersJSONSchema: [
                 "type": "object",
                 "properties": [
-                    "id": ["type": "string", "description": "The fact's id from memory."],
-                    "text": ["type": "string", "description": "The corrected fact."],
+                    "text": ["type": "string"],
+                    "replaces": ["type": "string", "description": "Id of the fact it changes"],
                 ],
-                "required": ["id", "text"],
+                "required": ["text"],
             ]),
         EngineToolSpec(
             name: delete,
             description: "Forget a remembered fact.",
             parametersJSONSchema: [
                 "type": "object",
-                "properties": ["id": ["type": "string", "description": "The fact's id from memory."]],
+                "properties": ["id": ["type": "string"]],
                 "required": ["id"],
             ]),
     ]
@@ -56,14 +44,10 @@ enum MemoryTools {
     /// The system prompt's memory section: when to use the tools, then what's remembered.
     static func prompt(facts: [MemoryFact]) -> String {
         var text = """
-            You can remember things about the user across chats with the memory tools. Use memory_add \
-            when the user shares a lasting fact or preference about themselves (where they live, their \
-            household, diet, health conditions, the units they use) or asks you to remember something. \
-            Use memory_update when a remembered fact changes, and memory_delete when they ask you to \
-            forget something. Don't save one-off requests, facts from the Library, or anything \
-            sensitive they didn't ask you to keep. Everything you remember is listed below, so you \
-            don't need memory_list to check. After a memory change, go straight on with the answer; \
-            the app shows the user that memory changed.
+            Call memory_add when the user shares a lasting fact about themselves (home, household, diet, \
+            health, units) or asks you to remember something, with replaces when it changes a fact \
+            below, and memory_delete when they ask you to forget one. Don't save one-off requests or \
+            Library facts. Then go on with the answer.
             """
         if facts.isEmpty {
             text += "\n\nYou don't remember anything about the user yet."
@@ -94,10 +78,12 @@ enum MemoryTools {
             } ?? [:]
         let text = (args["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let id = (args["id"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let replaces = (args["replaces"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let facts = (try? db.memoryFacts()) ?? []
+        let name = call.name == add && find(replaces, in: facts) != nil ? update : call.name
 
         let outcome: (String, Change?)
-        switch call.name {
+        switch name {
         case list:
             outcome = (facts.isEmpty ? "Nothing is remembered yet." : listing(facts), nil)
         case add:
@@ -111,6 +97,7 @@ enum MemoryTools {
                 outcome = ("Couldn't save that.", nil)
             }
         case update:
+            let id = replaces.isEmpty ? id : replaces
             if let fact = find(id, in: facts), !text.isEmpty, (try? db.updateMemoryFact(id: fact.id, text: text)) == true {
                 outcome = ("Updated (id: \(shortID(fact))): \(text)", .updated)
             } else {
