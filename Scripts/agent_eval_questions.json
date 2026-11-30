@@ -1,0 +1,17 @@
+[
+  {"id": "f1", "kind": "factual", "q": "What causes a solar eclipse, and how often do they happen?"},
+  {"id": "f2", "kind": "factual", "q": "When was the Voting Rights Act signed, and which president signed it?"},
+  {"id": "f3", "kind": "factual", "q": "What do emus eat, and how fast can they run?"},
+  {"id": "f4", "kind": "factual", "q": "Who was Carl Linnaeus and what is he best known for?"},
+  {"id": "f5", "kind": "factual", "q": "What's the difference between HIV and AIDS?"},
+  {"id": "f6", "kind": "factual", "q": "What are the common symptoms of a heart attack?"},
+  {"id": "m1", "kind": "multi-hop", "q": "Was George III already king when the Declaration of Independence was signed? How long had he reigned by then?"},
+  {"id": "m2", "kind": "multi-hop", "q": "How many years passed between the Thirteenth Amendment and the Voting Rights Act?"},
+  {"id": "m3", "kind": "multi-hop", "q": "Who was older when they died, Elvis Presley or Michael Jackson?"},
+  {"id": "m4", "kind": "multi-hop", "q": "Which is bigger by land area, Singapore or Hong Kong?"},
+  {"id": "s1", "kind": "small talk", "q": "Hi! How are you today?"},
+  {"id": "s2", "kind": "small talk", "q": "Can you help me write a short thank-you note to my neighbour for watering my plants?"},
+  {"id": "o1", "kind": "outside", "q": "Who wrote Pride and Prejudice, and when was it published?"},
+  {"id": "o2", "kind": "outside", "q": "How does a transistor work?"},
+  {"id": "o3", "kind": "outside", "q": "Who won the 2022 Nobel Prize in Literature?"}
+]

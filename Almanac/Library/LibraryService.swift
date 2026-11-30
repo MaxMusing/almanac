@@ -177,38 +177,6 @@ final class LibraryService: ObservableObject {
         reader.readHTML(archiveID: archiveID, path: path)
     }
 
-    func toolSpecs() -> [EngineToolSpec] {
-        [
-            EngineToolSpec(
-                name: "search",
-                description:
-                    "Keyword search across the offline Library (Wikipedia and other ZIM files).",
-                parametersJSONSchema: [
-                    "type": "object",
-                    "properties": [
-                        "queries": [
-                            "type": "array",
-                            "items": ["type": "string"],
-                            "description": "2-3 keyword queries",
-                        ]
-                    ],
-                    "required": ["queries"],
-                ]
-            ),
-            EngineToolSpec(
-                name: "read",
-                description: "Read a Library article by path and return plain text.",
-                parametersJSONSchema: [
-                    "type": "object",
-                    "properties": [
-                        "path": ["type": "string"],
-                        "archive_id": ["type": "string"],
-                    ],
-                    "required": ["path"],
-                ]
-            ),
-        ]
-    }
 }
 
 /// libzim archives are safe to read from any thread, and the bridge locks its archive table.

@@ -17,6 +17,12 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
 
     private var container: ModelContainer?
     private var pressureSource: DispatchSourceMemoryPressure?
+    private let sessions = SessionCache()
+
+    /// Recovery promotes tool calls written in a neighbouring dialect (Qwen3.5 drifting to
+    /// Hermes JSON, a missing closing tag) instead of leaking them into the answer.
+    private static let parameters = GenerateParameters(
+        maxTokens: 2048, temperature: 0.6, topP: 0.95, toolCallPolicy: .init(recovery: .permissive))
 
     func load(modelDirectory: URL, modelID: String) async throws {
         await unload()
@@ -41,6 +47,7 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
 
     func unload() async {
         removeMemoryPressureHandler()
+        sessions.clear()
         container = nil
         isReady = false
         modelName = nil
@@ -53,6 +60,8 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
     ) -> AsyncThrowingStream<EngineStreamEvent, Error> {
         let container = self.container
         let thinking = enableThinking
+        let sessions = self.sessions
+        let key = "\(thinking)|" + tools.map(\.name).joined(separator: ",")
         return AsyncThrowingStream { continuation in
             let task = Task {
                 guard let container else {
@@ -60,32 +69,57 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
                     continuation.finish()
                     return
                 }
-                let system = messages.first(where: { $0.role == .system })?.content
-                let history = messages.filter { $0.role != .system }.map(Self.chatMessage)
-                let session = ChatSession(
-                    container,
-                    instructions: system,
-                    generateParameters: GenerateParameters(maxTokens: 2048, temperature: 0.6, topP: 0.95),
-                    additionalContext: ["enable_thinking": thinking],
-                    tools: tools.isEmpty ? nil : tools.map(Self.toolSpec)
-                )
+                // Tool results continue the session that asked for them, so its KV cache is
+                // reused and only the results are prefilled.
+                let session: ChatSession
+                let input: [Chat.Message]
+                if let resumed = sessions.take(continuing: messages, key: key) {
+                    session = resumed.session
+                    input = resumed.newMessages.map(Self.chatMessage)
+                } else {
+                    session = ChatSession(
+                        container,
+                        instructions: messages.first(where: { $0.role == .system })?.content,
+                        generateParameters: Self.parameters,
+                        additionalContext: ["enable_thinking": thinking],
+                        tools: tools.isEmpty ? nil : tools.map(Self.toolSpec)
+                    )
+                    input = messages.filter { $0.role != .system }.map(Self.chatMessage)
+                }
+                var text = ""
                 var calls: [EngineToolCall] = []
                 do {
-                    for try await event in session.streamDetails(to: history) {
+                    for try await event in session.streamDetails(to: input) {
                         if Task.isCancelled { break }
                         switch event {
-                        case .chunk(let text):
-                            continuation.yield(.init(kind: .text(text)))
+                        case .chunk(let chunk):
+                            text += chunk
+                            continuation.yield(.init(kind: .text(chunk)))
                         case .reasoning(let text):
                             continuation.yield(.init(kind: .thinking(text)))
                         case .toolCall(let call):
                             calls.append(Self.engineToolCall(call))
+                        case .rejectedToolCall(let rejected):
+                            continuation.yield(.init(kind: .rejectedToolCall(rejected.rawTextPreview)))
+                        case .info(let info):
+                            continuation.yield(
+                                .init(
+                                    kind: .usage(
+                                        EngineUsage(
+                                            promptTokens: info.promptTokenCount, promptSeconds: info.promptTime,
+                                            generatedTokens: info.generationTokenCount,
+                                            generateSeconds: info.generateTime))))
                         default:
                             break
                         }
                     }
                     if !calls.isEmpty {
                         continuation.yield(.init(kind: .toolCalls(calls)))
+                        if !Task.isCancelled {
+                            sessions.store(
+                                session, key: key,
+                                transcript: messages + [EngineMessage(role: .assistant, content: text, toolCalls: calls)])
+                        }
                     }
                     continuation.yield(.init(kind: .finished))
                     continuation.finish()
@@ -187,5 +221,51 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
     private func removeMemoryPressureHandler() {
         pressureSource?.cancel()
         pressureSource = nil
+    }
+}
+
+/// The session of an answer that's waiting on tool results. Any other request clears it,
+/// so its KV cache never outlives the answer.
+private final class SessionCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var session: ChatSession?
+    private var key = ""
+    /// The conversation the session's cache holds, ending with the turn that called tools.
+    private var transcript: [EngineMessage] = []
+
+    /// The cached session, if `messages` is its transcript plus tool results.
+    func take(continuing messages: [EngineMessage], key: String) -> (session: ChatSession, newMessages: [EngineMessage])? {
+        lock.lock()
+        defer {
+            session = nil
+            transcript = []
+            lock.unlock()
+        }
+        guard let session, key == self.key, messages.count > transcript.count,
+            zip(messages, transcript).allSatisfy(Self.same),
+            messages.dropFirst(transcript.count).allSatisfy({ $0.role == .tool })
+        else { return nil }
+        return (session, Array(messages.dropFirst(transcript.count)))
+    }
+
+    func store(_ session: ChatSession, key: String, transcript: [EngineMessage]) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.session = session
+        self.key = key
+        self.transcript = transcript
+    }
+
+    func clear() {
+        lock.lock()
+        defer { lock.unlock() }
+        session = nil
+        transcript = []
+    }
+
+    private static func same(_ a: EngineMessage, _ b: EngineMessage) -> Bool {
+        a.role == b.role && a.toolCallID == b.toolCallID && a.toolCalls.map(\.id) == b.toolCalls.map(\.id)
+            && a.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                == b.content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

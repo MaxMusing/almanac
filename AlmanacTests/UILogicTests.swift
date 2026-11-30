@@ -61,24 +61,15 @@ final class UILogicTests: XCTestCase {
             "A solar eclipse occurs when the Moon passes between Earth and the Sun.\nSecond paragraph & more — done.")
     }
 
-    func testSearchQueryDropsStopWords() {
-        XCTAssertEqual(
-            ChatController.searchQuery(from: "What causes a solar eclipse, and how often do they happen?"),
-            "causes solar eclipse happen")
-    }
-
     func testStripsTrailingSourceList() {
         let answer = "Eclipses happen twice a year [1].\n\n### Sources\n[1] \"Solar eclipse\" - Wikipedia"
-        XCTAssertEqual(ChatController.strippingSourceList(answer), "Eclipses happen twice a year [1].")
-        XCTAssertEqual(ChatController.strippingSourceList("No list here."), "No list here.")
-    }
-
-    func testCitationsReferencedKeepsOnlyCited() {
-        let cites = (1...3).map {
-            Citation(id: "\($0)", index: $0, title: "T\($0)", path: "p\($0)", archiveID: "a", snippet: nil)
-        }
-        let used = ChatController.citationsReferenced(in: "One [1] and three [3].", from: cites)
-        XCTAssertEqual(used.map(\.index), [1, 3])
+        XCTAssertEqual(CitationResolver.strippingSourceList(answer), "Eclipses happen twice a year [1].")
+        XCTAssertEqual(CitationResolver.strippingSourceList("No list here."), "No list here.")
+        XCTAssertEqual(
+            CitationResolver.strippingSourceList("Hong Kong is bigger.\n\n*Sources: search \"Hong Kong\", read article 3*"),
+            "Hong Kong is bigger.")
+        let prose = "Vitamin C helps.\n\nSources of vitamin C include oranges."
+        XCTAssertEqual(CitationResolver.strippingSourceList(prose), prose)
     }
 
     func testNonArticlesAreFiltered() {

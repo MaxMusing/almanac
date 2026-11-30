@@ -1,6 +1,6 @@
 import Foundation
 
-struct EngineMessage: Sendable {
+struct EngineMessage: Sendable, Equatable {
     enum Role: String, Sendable { case system, user, assistant, tool }
     var role: Role
     var content: String
@@ -10,7 +10,7 @@ struct EngineMessage: Sendable {
     var toolCalls: [EngineToolCall] = []
 }
 
-struct EngineToolCall: Sendable, Identifiable {
+struct EngineToolCall: Sendable, Identifiable, Equatable {
     var id: String
     var name: String
     var argumentsJSON: String
@@ -21,10 +21,21 @@ struct EngineStreamEvent: Sendable {
         case thinking(String)
         case text(String)
         case toolCalls([EngineToolCall])
+        /// Tool-call markup the parser couldn't turn into a valid call.
+        case rejectedToolCall(String)
+        /// Prompt and generation sizes for one model pass.
+        case usage(EngineUsage)
         case finished
         case error(String)
     }
     var kind: Kind
+}
+
+struct EngineUsage: Codable, Sendable {
+    var promptTokens: Int
+    var promptSeconds: Double
+    var generatedTokens: Int
+    var generateSeconds: Double
 }
 
 protocol InferenceEngine: AnyObject {

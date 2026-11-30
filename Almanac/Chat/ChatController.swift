@@ -87,6 +87,8 @@ final class ChatController: ObservableObject {
     private var lastFlush = Date.distantPast
     private var pendingFlush: Task<Void, Never>?
     private var copyReset: Task<Void, Never>?
+    /// The most recent answer's tool calls and timings.
+    private(set) var lastTrace = AnswerTrace()
     private static let monthFormatter = DateFormatter()
 
     init(engine: InferenceEngine) {
@@ -320,6 +322,7 @@ final class ChatController: ObservableObject {
         generationToken = token
         isGenerating = true
         statusLine = nil
+        lastTrace = AnswerTrace()
         defer {
             if generationToken == token {
                 isGenerating = false
@@ -334,102 +337,53 @@ final class ChatController: ObservableObject {
             isStreaming: true)
         messages.append(assistant)
 
-        var engineMessages = buildMessages(threadID: threadID)
-        let libraryTools = library.openItems.isEmpty ? [] : library.toolSpecs()
-        let tools = libraryTools + MemoryTools.specs
-        var citations: [Citation] = []
-        var memoryChanges: [MemoryTools.Change] = []
+        let tools = agentTools()
+        let agent = AnswerAgent(
+            engine: engine, tools: tools,
+            turnNote: tools.contains { $0 is LibrarySearchTool } ? AgentPrompt.turnNote : nil)
         var thinkingStart: Date?
-        var failure: String?
-
-        if !libraryTools.isEmpty, let question = engineMessages.last(where: { $0.role == .user })?.content {
-            let call = EngineToolCall(
-                id: "search-\(UUID().uuidString.prefix(8))", name: "search",
-                argumentsJSON: Self.json(["queries": [Self.searchQuery(from: question)]]))
-            statusLine = Self.statusText(for: call)
-            flush(assistant, force: true)
-            let (resultText, found) = await executeTool(call, startIndex: 1)
-            if Task.isCancelled { return }
-            citations.append(contentsOf: found)
-            engineMessages.append(EngineMessage(role: .assistant, content: "", toolCalls: [call]))
-            engineMessages.append(EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
-        }
-
-        // Rounds that only touch memory don't use up the library rounds, up to two of them.
-        var rounds = 0
-        var memoryRounds = 0
-        while rounds < 3 {
-            var sawTool = false
-            var sawLibraryTool = false
-            for await event in streamSafe(messages: engineMessages, tools: tools) {
-                if Task.isCancelled { return }
-                switch event.kind {
-                case .thinking(let t):
-                    if thinkingStart == nil { thinkingStart = Date() }
-                    assistant.thinking = (assistant.thinking ?? "") + t
-                    if statusLine == nil { statusLine = "Thinking" }
-                    flush(assistant)
-                case .text(let t):
-                    if let start = thinkingStart {
-                        assistant.thinkingDuration = (assistant.thinkingDuration ?? 0) + Date().timeIntervalSince(start)
-                        thinkingStart = nil
-                    }
-                    if assistant.content.isEmpty && t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        continue
-                    }
-                    assistant.content += t
-                    statusLine = nil
-                    flush(assistant)
-                case .toolCalls(let calls):
-                    sawTool = true
-                    engineMessages.append(
-                        EngineMessage(role: .assistant, content: assistant.content, toolCalls: calls))
-                    for call in calls {
-                        if MemoryTools.handles(call.name) {
-                            statusLine = "Updating memory"
-                            let (resultText, change) = MemoryTools.run(call, db: db)
-                            if let change { memoryChanges.append(change) }
-                            assistant.memoryNote = MemoryTools.note(for: memoryChanges)
-                            engineMessages.append(
-                                EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
-                            continue
-                        }
-                        sawLibraryTool = true
-                        statusLine = Self.statusText(for: call)
-                        let (resultText, newCitations) = await executeTool(call, startIndex: citations.count + 1)
-                        for c in newCitations where !citations.contains(where: { $0.path == c.path && $0.archiveID == c.archiveID }) {
-                            citations.append(c)
-                        }
-                        engineMessages.append(
-                            EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
-                    }
-                    assistant.content = ""
-                    assistant.citations = citations
-                    flush(assistant, force: true)
-                    statusLine = "Writing"
-                case .finished:
-                    break
-                case .error(let e):
-                    failure = e
+        var memoryChanges: [MemoryTools.Change] = []
+        let answer = await agent.run(buildMessages(threadID: threadID)) { event in
+            switch event {
+            case .status(let text):
+                statusLine = text
+                flush(assistant, force: true)
+            case .thinking(let t):
+                if thinkingStart == nil { thinkingStart = Date() }
+                assistant.thinking = (assistant.thinking ?? "") + t
+                if statusLine == nil { statusLine = "Thinking" }
+                flush(assistant)
+            case .text(let t):
+                if let start = thinkingStart {
+                    assistant.thinkingDuration = (assistant.thinkingDuration ?? 0) + Date().timeIntervalSince(start)
+                    thinkingStart = nil
                 }
-            }
-            if !sawTool || failure != nil { break }
-            if sawLibraryTool || memoryRounds == 2 {
-                rounds += 1
-            } else {
-                memoryRounds += 1
+                assistant.content += t
+                statusLine = nil
+                flush(assistant)
+            case .discardText:
+                assistant.content = ""
+                flush(assistant, force: true)
+            case .effect(.memory(let change)):
+                memoryChanges.append(change)
+                assistant.memoryNote = MemoryTools.note(for: memoryChanges)
+                flush(assistant, force: true)
             }
         }
+        lastTrace = agent.trace
         if Task.isCancelled { return }
 
         pendingFlush?.cancel()
         pendingFlush = nil
         live.message = nil
         assistant.isStreaming = false
-        assistant.content = Self.strippingSourceList(assistant.content)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        assistant.citations = Self.citationsReferenced(in: assistant.content, from: citations)
-        if let failure {
+        let resolved = CitationResolver.resolve(
+            answer, ledger: agent.ledger, check: SupportCheck(sources: agent.ledger.sources))
+        assistant.content = resolved.text
+        assistant.citations = resolved.citations
+        lastTrace.droppedCitations = resolved.dropped
+        lastTrace.citationChecks = resolved.checks
+        if let failure = agent.failure {
             generationError = failure
         } else if assistant.content.isEmpty {
             generationError = "The model stopped without writing an answer."
@@ -441,7 +395,7 @@ final class ChatController: ObservableObject {
             try? db.upsertMessage(assistant)
         }
         threads = (try? db.allThreads()) ?? threads
-        if failure == nil && !assistant.content.isEmpty {
+        if agent.failure == nil && !assistant.content.isEmpty {
             generateTitleIfNeeded(threadID: threadID)
         }
     }
@@ -467,48 +421,22 @@ final class ChatController: ObservableObject {
         }
     }
 
-    /// Keeps chips that the answer cites; if it cites none explicitly, keeps them all.
-    private static let stopWords: Set<String> = [
-        "a", "an", "the", "and", "or", "but", "of", "to", "in", "on", "for", "with", "at", "by", "from", "is", "are",
-        "was", "were", "be", "been", "do", "does", "did", "how", "what", "why", "when", "where", "which", "who",
-        "whom", "can", "could", "should", "would", "will", "i", "me", "my", "you", "your", "it", "its", "they",
-        "them", "their", "this", "that", "these", "those", "there", "about", "tell", "explain", "please", "much",
-        "many", "often", "so", "if", "as", "into", "than", "then", "also", "any", "some", "need", "want",
-    ]
-
-    /// Keywords for the first Library search, e.g. "solar eclipse causes happen".
-    static func searchQuery(from question: String) -> String {
-        let words = question.lowercased()
-            .components(separatedBy: CharacterSet.alphanumerics.inverted)
-            .filter { $0.count > 1 && !stopWords.contains($0) }
-        let query = words.prefix(8).joined(separator: " ")
-        return query.isEmpty ? question : query
-    }
-
-    private static func json(_ object: Any) -> String {
-        (try? JSONSerialization.data(withJSONObject: object)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-    }
-
-    /// Small models sometimes append their own source list; the chips already show it.
-    static func strippingSourceList(_ text: String) -> String {
-        let pattern = #"\n+(#{1,4} *|\*\*)(Sources|References|Citations)(\*\*)?:?[ \t]*\n[\s\S]*$"#
-        return text.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
-    }
-
-    static func citationsReferenced(in text: String, from citations: [Citation]) -> [Citation] {
-        let cited = citations.filter { text.contains("[\($0.index)]") }
-        return cited.isEmpty ? citations : cited
-    }
-
-    private static func statusText(for call: EngineToolCall) -> String {
-        guard let data = call.argumentsJSON.data(using: .utf8),
-            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return "Searching your Library" }
-        if call.name == "read" { return "Reading" }
-        if let q = (obj["queries"] as? [String])?.first, !q.isEmpty {
-            return "Searching Wikipedia for “\(q)”"
+    /// Tools the model can call while answering.
+    private func agentTools() -> [any AgentTool] {
+        var tools: [any AgentTool] = []
+        if !library.openItems.isEmpty {
+            let names = Dictionary(
+                library.openItems.map { ($0.id, library.displayName(archiveID: $0.id)) },
+                uniquingKeysWith: { a, _ in a })
+            tools.append(LibrarySearchTool(reader: library.reader, libraryName: libraryName, archiveNames: names))
+            tools.append(LibraryReadTool(reader: library.reader))
         }
-        return "Searching your Library"
+        return tools + MemoryAgentTool.all(db: db)
+    }
+
+    /// "Wikipedia" when a Wikipedia archive is open, otherwise "your Library".
+    private var libraryName: String {
+        library.openItems.contains { library.displayName(archiveID: $0.id) == "Wikipedia" } ? "Wikipedia" : "your Library"
     }
 
     /// Coalesces streamed updates to about 30 per second.
@@ -530,25 +458,6 @@ final class ChatController: ObservableObject {
         }
     }
 
-    private func streamSafe(messages: [EngineMessage], tools: [EngineToolSpec])
-        -> AsyncStream<EngineStreamEvent>
-    {
-        let engine = self.engine
-        return AsyncStream { cont in
-            let task = Task {
-                do {
-                    for try await e in engine.stream(messages: messages, tools: tools) {
-                        cont.yield(e)
-                    }
-                } catch {
-                    cont.yield(.init(kind: .error(error.localizedDescription)))
-                }
-                cont.finish()
-            }
-            cont.onTermination = { _ in task.cancel() }
-        }
-    }
-
     /// Streaming updates go to `live`; `messages` changes only when the answer starts, hits a
     /// tool call, or finishes.
     private func upsertLocal(_ message: ChatMessage, force: Bool) {
@@ -565,105 +474,20 @@ final class ChatController: ObservableObject {
     private func buildMessages(threadID: String) -> [EngineMessage] {
         var out: [EngineMessage] = []
         let facts = (try? db.memoryFacts()) ?? []
-        let hasLibrary = !library.openItems.isEmpty
-        var system = """
-            You are Almanac, a careful, friendly assistant that runs entirely offline on the user's Mac.
-            Answer clearly and practically in plain language. Use Markdown: short paragraphs, \
-            numbered steps for procedures, and tables only when they help.
-            """
-        if hasLibrary {
-            system += """
-
-
-                You have an offline Library (Wikipedia and more). Use the search tool for facts, \
-                doses, procedures, dates, and anything you are not certain about. Search with 2–3 \
-                short keyword queries. Cite sources inline with their numbers, like [1] or [2], \
-                right after the sentence they support, and only use numbers that appear in search \
-                results. Don't add a list of sources at the end; Almanac shows them. If the Library \
-                has nothing relevant, say so and answer carefully from general knowledge.
-                """
+        var system = AgentPrompt.base
+        if !library.openItems.isEmpty {
+            system += "\n\n" + AgentPrompt.library(libraryName: libraryName)
         }
         system += "\n\n" + MemoryTools.prompt(facts: facts)
         out.append(.init(role: .system, content: system))
         let history = (try? db.messages(threadID: threadID)) ?? messages
         for m in history.suffix(24) where m.role != .system {
-            out.append(.init(role: m.role == .user ? .user : .assistant, content: engineContent(for: m)))
+            out.append(
+                .init(
+                    role: m.role == .user ? .user : .assistant,
+                    content: m.role == .assistant ? AgentPrompt.historyText(m.content) : engineContent(for: m)))
         }
         return out
-    }
-
-    private func executeTool(_ call: EngineToolCall, startIndex: Int) async -> (String, [Citation]) {
-        let reader = library.reader
-        return await Task.detached(priority: .userInitiated) {
-            Self.runTool(call, startIndex: startIndex, reader: reader)
-        }.value
-    }
-
-    private nonisolated static func runTool(
-        _ call: EngineToolCall, startIndex: Int, reader library: LibraryReader
-    ) -> (String, [Citation]) {
-        let obj =
-            (call.argumentsJSON.data(using: .utf8)).flatMap {
-                try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
-            } ?? [:]
-
-        if call.name == "search" {
-            var queries = (obj["queries"] as? [String]) ?? []
-            if queries.isEmpty, let q = obj["query"] as? String { queries = [q] }
-            var seen = Set<String>()
-            var unique: [LibrarySearchHit] = []
-            for q in queries.prefix(3) {
-                for h in library.search(q, limit: 4) where seen.insert(h.id).inserted {
-                    unique.append(h)
-                }
-            }
-            unique = Array(unique.prefix(4))
-            var citations: [Citation] = []
-            var blob: [String] = []
-            for (i, h) in unique.enumerated() {
-                let plain =
-                    library.readPlain(archiveID: h.archiveID, path: h.path, maxChars: 1800) ?? h.snippet ?? ""
-                let n = startIndex + i
-                citations.append(
-                    Citation(
-                        id: UUID().uuidString, index: n, title: h.title, path: h.path,
-                        archiveID: h.archiveID, snippet: Self.passage(plain)))
-                blob.append("[\(n)] \(h.title)\n\(plain)")
-            }
-            if blob.isEmpty { return ("No Library articles matched these queries.", []) }
-            return (blob.joined(separator: "\n\n"), citations)
-        }
-
-        if call.name == "read" {
-            let path = obj["path"] as? String ?? ""
-            let archiveID = (obj["archive_id"] as? String) ?? library.archiveIDs.first ?? ""
-            let plain = library.readPlain(archiveID: archiveID, path: path, maxChars: 4000) ?? ""
-            let title = library.readHTML(archiveID: archiveID, path: path)?.title ?? path
-            let citation = Citation(
-                id: UUID().uuidString, index: startIndex, title: title, path: path,
-                archiveID: archiveID, snippet: Self.passage(plain))
-            return (plain.isEmpty ? "Article not found." : "[\(startIndex)] \(title)\n\(plain)", plain.isEmpty ? [] : [citation])
-        }
-
-        return ("Unknown tool.", [])
-    }
-
-    /// A sentence-sized passage to highlight in the reader.
-    private nonisolated static func passage(_ text: String) -> String {
-        let flat = text.replacingOccurrences(of: "\n", with: " ")
-        let start = flat.firstIndex(where: { $0.isLetter }) ?? flat.startIndex
-        let body = String(flat[start...])
-        var searchFrom = body.startIndex
-        while let end = body[searchFrom...].firstIndex(where: { ".!?".contains($0) }) {
-            let length = body.distance(from: body.startIndex, to: end)
-            if length > 240 { break }
-            let next = body.index(after: end)
-            if length > 40, next == body.endIndex || body[next] == " " { return String(body[...end]) }
-            searchFrom = next
-        }
-        let clipped = body.prefix(200)
-        guard clipped.count == 200, let space = clipped.lastIndex(of: " ") else { return String(clipped) }
-        return String(clipped[..<space])
     }
 
     // MARK: Reader

@@ -37,9 +37,15 @@ final class MockEngine: InferenceEngine, @unchecked Sendable {
 
                 let reply: String
                 if let toolResult {
+                    // Result blocks start "[1] Title (Wikipedia)"; list each title with its marker.
                     let titles = toolResult.components(separatedBy: "\n\n").compactMap { entry -> String? in
-                        guard let first = entry.split(separator: "\n").first else { return nil }
-                        return "- \(first)"
+                        guard let first = entry.split(separator: "\n").first,
+                            let close = first.firstIndex(of: "]"), first.hasPrefix("[")
+                        else { return nil }
+                        let title = first[first.index(after: close)...]
+                            .replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)
+                            .trimmingCharacters(in: .whitespaces)
+                        return "- \(title) \(first[...close])"
                     }
                     reply =
                         titles.isEmpty
