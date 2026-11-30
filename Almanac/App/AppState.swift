@@ -85,6 +85,8 @@ final class AppState: ObservableObject {
         chat.modelStatus = .loading(name: model.name)
         do {
             try await mlx.load(modelDirectory: dir, modelID: model.id)
+            // Measuring what reasoning costs (Scripts/agent-eval.sh … --eval-thinking).
+            if AgentEval.directory != nil, CommandLine.arguments.contains("--eval-thinking") { mlx.enableThinking = true }
             chat.setEngine(mlx)
             chat.modelStatus = .ready(name: model.name)
         } catch {

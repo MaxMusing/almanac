@@ -39,7 +39,7 @@ def summarise(name, results):
             continue
         prefilled = [sum(p["promptTokens"] - (p.get("cachedPromptTokens") or 0) for p in r.get("passes") or []) for r in rs]
         print(
-            f"| {label} | {len(rs)} | {fmt(med([r['firstTextSeconds'] for r in rs]))} | {fmt(med([r['totalSeconds'] for r in rs]))} "
+            f"| {label} | {len(rs)} | {fmt(med([r.get('firstTextSeconds') for r in rs]))} | {fmt(med([r['totalSeconds'] for r in rs]))} "
             f"| {sum(r['searched'] for r in rs)}/{len(rs)} | {med(prefilled):.0f} | {med([len(r.get('passes') or []) for r in rs]):.0f} |"
         )
     print()
@@ -49,7 +49,7 @@ def summarise(name, results):
         chips = ", ".join(f"[{c['index']}] {c['title']}" for c in r["chips"])
         queries = ", ".join(f"“{q}”" for q in r["queries"])
         print(
-            f"| {r['id']} | {'yes' if r['searched'] else 'no'} | {queries} | {fmt(r['firstTextSeconds'])} | {fmt(r['totalSeconds'])} "
+            f"| {r['id']} | {'yes' if r['searched'] else 'no'} | {queries} | {fmt(r.get('firstTextSeconds'))} | {fmt(r['totalSeconds'])} "
             f"| {chips} | {', '.join(map(str, r['unknownMarkers']))} | {len(r['droppedCitations'])} |"
         )
     passes = [p for r in results for p in r.get("passes") or []]

@@ -5,20 +5,20 @@
 #
 #   Scripts/agent-eval.sh <out-dir> [--only f1,m2]
 #   EVAL_QUESTIONS=path/to/questions.json Scripts/agent-eval.sh <out-dir>
+#   EVAL_MODELS=path/to/models EVAL_APP=path/to/Almanac.app Scripts/agent-eval.sh <out-dir>
 set -euo pipefail
 OUT="${1:?usage: agent-eval.sh <out-dir> [--only ids]}"
 shift
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT_DIR/build/Build/Products/Debug/Almanac.app/Contents/MacOS/Almanac"
+APP="${EVAL_APP:-$ROOT_DIR/build/Build/Products/Debug/Almanac.app}/Contents/MacOS/Almanac"
 QUESTIONS="${EVAL_QUESTIONS:-$ROOT_DIR/Scripts/agent_eval_questions.json}"
 REAL="$HOME/Library/Application Support/Almanac"
 EVAL_ROOT="${TMPDIR:-/tmp}/almanac-eval-data"
 
 rm -rf "$EVAL_ROOT"
 mkdir -p "$EVAL_ROOT" "$OUT"
-for d in models library; do
-  [ -d "$REAL/$d" ] && ln -s "$REAL/$d" "$EVAL_ROOT/$d"
-done
+ln -s "${EVAL_MODELS:-$REAL/models}" "$EVAL_ROOT/models"
+[ -d "$REAL/library" ] && ln -s "$REAL/library" "$EVAL_ROOT/library"
 rm -f "$OUT/tour.log"
 
 # Bare flags must come last (see ui-tour.sh).
