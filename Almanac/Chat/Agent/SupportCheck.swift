@@ -27,34 +27,44 @@ struct SupportCheck {
 
     private let idf: [String: Double]
     private let embedding: NLEmbedding?
-    /// The sources' language, when the system can tell.
-    private let language: NLLanguage?
+    /// Each cited archive's language ("de"): from the Library's file names when known, else
+    /// recognised from the passages the model was shown.
+    private let sourceLanguages: [String: String]
+    /// The answer's language, recognised once from the whole answer: a single sentence is
+    /// too short to tell reliably.
+    private let answerLanguage: String?
 
-    init(sources: [Source], useEmbedding: Bool = true) {
+    init(sources: [Source], archiveLanguages: [String: String] = [:], answer: String? = nil, useEmbedding: Bool = true) {
         let docs = sources.flatMap { $0.passages.flatMap(TextMatch.sentences) }.map { Set(TextMatch.terms($0)) }
         idf = TextMatch.idf(documents: docs)
-        let language = Self.language(of: sources.prefix(4).map { String($0.text.prefix(600)) }.joined(separator: "\n"))
-        self.language = language
-        // There's no on-device sentence embedding for some languages; overlap decides alone then.
-        embedding = useEmbedding ? NLEmbedding.sentenceEmbedding(for: language ?? .english) : nil
+        var languages: [String: String] = [:]
+        for archive in Set(sources.map(\.archiveID)) {
+            let sample = sources.filter { $0.archiveID == archive }.prefix(4).map { String($0.text.prefix(600)) }
+            languages[archive] = archiveLanguages[archive] ?? Self.languageCode(of: sample.joined(separator: "\n"))
+        }
+        sourceLanguages = languages
+        answerLanguage = answer.flatMap { Self.languageCode(of: AgentPrompt.historyText($0)) }
+        // The embedding is for the language most sources are in; macOS has none for some
+        // languages, and overlap decides alone then.
+        let counts = Dictionary(sources.compactMap { languages[$0.archiveID] }.map { ($0, 1) }, uniquingKeysWith: +)
+        let main = counts.max { $0.value < $1.value }?.key ?? "en"
+        embedding = useEmbedding ? NLEmbedding.sentenceEmbedding(for: NLLanguage(rawValue: main)) : nil
     }
 
-    /// Whether a claim is clearly in another language than the sources. The sources' language
-    /// is the prior, so a short sentence in it isn't mistaken for another.
-    func isOtherLanguage(_ claim: String) -> Bool {
-        guard let language else { return false }
-        let recognizer = NLLanguageRecognizer()
-        recognizer.languageHints = [language: 0.6]
-        recognizer.processString(claim)
-        guard let best = recognizer.languageHypotheses(withMaximum: 1).first else { return false }
-        return best.key != language && best.value >= 0.8
+    /// Whether the answer is in another language than this source (an English question over a
+    /// German Library). Only judged when the whole answer was given.
+    func isCrossLanguage(_ source: Source) -> Bool {
+        guard let answerLanguage, let sourceLanguage = sourceLanguages[source.archiveID] else { return false }
+        return answerLanguage != sourceLanguage
     }
 
-    static func language(of text: String) -> NLLanguage? {
+    /// "de", "zh" or "nb" for text the system recognises.
+    static func languageCode(of text: String) -> String? {
         guard !text.isEmpty else { return nil }
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
-        return recognizer.dominantLanguage
+        guard let language = recognizer.dominantLanguage, language != .undetermined else { return nil }
+        return language.rawValue.split(separator: "-").first.map(String.init)
     }
 
     /// `alongside` are the other sources cited with this one for the same sentence ("[3][4]");
@@ -83,7 +93,7 @@ struct SupportCheck {
         // An answer in another language than its sources (an English question over a German
         // Library) shares names and figures with them but few words, and the embeddings don't
         // compare across languages: only the figures above can fail it.
-        if whole < overlapPass, isOtherLanguage(claim) {
+        if whole < overlapPass, isCrossLanguage(source) {
             return Verdict(overlap: whole, evidence: evidence, supported: true)
         }
         if whole >= overlapPass {

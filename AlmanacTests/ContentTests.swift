@@ -205,10 +205,21 @@ final class ContentTests: XCTestCase {
             passage:
                 "Berlin ist die Hauptstadt der Bundesrepublik Deutschland und mit rund 3,7 Millionen Einwohnern die bevölkerungsreichste Stadt des Landes."
         )
-        let check = SupportCheck(sources: l.sources, useEmbedding: true)
-        XCTAssertTrue(check.isOtherLanguage("Berlin is the capital of Germany and its most populous city."))
-        XCTAssertFalse(check.isOtherLanguage("Berlin ist die Hauptstadt von Deutschland."))
-        let r = CitationResolver.resolve("Berlin is the capital of Germany and its most populous city [1].", ledger: l, check: check)
+        let source = l.sources[0]
+        // The Library says the archive is German; the answer's language comes from the whole answer.
+        let english = "Berlin is the capital of Germany and its most populous city [1]. It has about 3.7 million people."
+        let check = SupportCheck(sources: l.sources, archiveLanguages: ["w": "de"], answer: english)
+        XCTAssertTrue(check.isCrossLanguage(source))
+        let r = CitationResolver.resolve(english, ledger: l, check: check)
         XCTAssertEqual(r.citations.map(\.title), ["Berlin"], "\(r.dropped)")
+
+        // In the sources' language, a citation the passage doesn't back is still dropped.
+        let german = "Hamburg hat einen großen Hafen am Meer [1]."
+        let same = SupportCheck(sources: l.sources, archiveLanguages: ["w": "de"], answer: german)
+        XCTAssertFalse(same.isCrossLanguage(source))
+        XCTAssertTrue(CitationResolver.resolve(german, ledger: l, check: same).citations.isEmpty)
+
+        // Without the whole answer there's no cross-language leniency.
+        XCTAssertFalse(SupportCheck(sources: l.sources, archiveLanguages: ["w": "de"]).isCrossLanguage(source))
     }
 }

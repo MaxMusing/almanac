@@ -413,8 +413,11 @@ final class ChatController: ObservableObject {
         pendingFlush = nil
         live.message = nil
         assistant.isStreaming = false
-        let resolved = CitationResolver.resolve(
-            answer, ledger: agent.ledger, check: SupportCheck(sources: agent.ledger.sources))
+        let archiveLanguages = Dictionary(
+            library.openItems.compactMap { item in LibraryService.language(ofFile: item.path).map { (item.id, $0) } },
+            uniquingKeysWith: { a, _ in a })
+        let check = SupportCheck(sources: agent.ledger.sources, archiveLanguages: archiveLanguages, answer: answer)
+        let resolved = CitationResolver.resolve(answer, ledger: agent.ledger, check: check)
         assistant.content = resolved.text
         assistant.citations = resolved.citations
         lastTrace.droppedCitations = resolved.dropped
