@@ -281,7 +281,8 @@ final class ChatController: ObservableObject {
                 argumentsJSON: Self.json(["queries": [Self.searchQuery(from: question)]]))
             statusLine = Self.statusText(for: call)
             flush(assistant, force: true)
-            let (resultText, found) = executeTool(call, startIndex: 1)
+            let (resultText, found) = await executeTool(call, startIndex: 1)
+            if Task.isCancelled { return }
             citations.append(contentsOf: found)
             engineMessages.append(EngineMessage(role: .assistant, content: "", toolCalls: [call]))
             engineMessages.append(EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
@@ -314,7 +315,7 @@ final class ChatController: ObservableObject {
                         EngineMessage(role: .assistant, content: assistant.content, toolCalls: calls))
                     for call in calls {
                         statusLine = Self.statusText(for: call)
-                        let (resultText, newCitations) = executeTool(call, startIndex: citations.count + 1)
+                        let (resultText, newCitations) = await executeTool(call, startIndex: citations.count + 1)
                         for c in newCitations where !citations.contains(where: { $0.path == c.path && $0.archiveID == c.archiveID }) {
                             citations.append(c)
                         }
@@ -483,7 +484,16 @@ final class ChatController: ObservableObject {
         return out
     }
 
-    private func executeTool(_ call: EngineToolCall, startIndex: Int) -> (String, [Citation]) {
+    private func executeTool(_ call: EngineToolCall, startIndex: Int) async -> (String, [Citation]) {
+        let reader = library.reader
+        return await Task.detached(priority: .userInitiated) {
+            Self.runTool(call, startIndex: startIndex, reader: reader)
+        }.value
+    }
+
+    private nonisolated static func runTool(
+        _ call: EngineToolCall, startIndex: Int, reader library: LibraryReader
+    ) -> (String, [Citation]) {
         let obj =
             (call.argumentsJSON.data(using: .utf8)).flatMap {
                 try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
@@ -495,7 +505,7 @@ final class ChatController: ObservableObject {
             var seen = Set<String>()
             var unique: [LibrarySearchHit] = []
             for q in queries.prefix(3) {
-                for h in library.searchAttributed(q, limit: 4) where seen.insert(h.id).inserted {
+                for h in library.search(q, limit: 4) where seen.insert(h.id).inserted {
                     unique.append(h)
                 }
             }
@@ -518,7 +528,7 @@ final class ChatController: ObservableObject {
 
         if call.name == "read" {
             let path = obj["path"] as? String ?? ""
-            let archiveID = (obj["archive_id"] as? String) ?? library.openItems.first?.id ?? ""
+            let archiveID = (obj["archive_id"] as? String) ?? library.archiveIDs.first ?? ""
             let plain = library.readPlain(archiveID: archiveID, path: path, maxChars: 4000) ?? ""
             let title = library.readHTML(archiveID: archiveID, path: path)?.title ?? path
             let citation = Citation(
@@ -531,7 +541,7 @@ final class ChatController: ObservableObject {
     }
 
     /// A sentence-sized passage to highlight in the reader.
-    private static func passage(_ text: String) -> String {
+    private nonisolated static func passage(_ text: String) -> String {
         let flat = text.replacingOccurrences(of: "\n", with: " ")
         let start = flat.firstIndex(where: { $0.isLetter }) ?? flat.startIndex
         let body = String(flat[start...])

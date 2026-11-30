@@ -105,40 +105,29 @@ final class LibraryService: ObservableObject {
         }
     }
 
+    /// The open archives, for searching and reading off the main thread.
+    var reader: LibraryReader { LibraryReader(zim: zim, archiveIDs: openItems.map(\.id)) }
+
     func searchAttributed(_ query: String, limit: Int = 8) -> [LibrarySearchHit] {
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        var results: [LibrarySearchHit] = []
-        for item in openItems {
-            guard let archive = zim.archive(withID: item.id) else { continue }
-            let hits = archive.search(query, limit: limit)
-            for h in hits where Self.isArticle(title: h.title, path: h.path) {
-                results.append(
-                    LibrarySearchHit(
-                        archiveID: item.id, title: h.title, path: h.path, snippet: h.snippet,
-                        score: h.score))
-            }
-        }
-        return Array(results.sorted { $0.score > $1.score }.prefix(limit))
+        reader.search(query, limit: limit)
     }
 
-    private static let nonArticlePrefixes = [
+    private nonisolated static let nonArticlePrefixes = [
         "Category:", "File:", "Template:", "Wikipedia:", "Help:", "Portal:", "Module:", "Draft:", "Special:",
     ]
 
     /// Search should only cite real articles, not category or file pages.
-    static func isArticle(title: String, path: String) -> Bool {
+    nonisolated static func isArticle(title: String, path: String) -> Bool {
         let name = path.split(separator: "/").last.map(String.init) ?? path
         return !nonArticlePrefixes.contains { title.hasPrefix($0) || name.hasPrefix($0) }
     }
 
     func readPlain(archiveID: String, path: String, maxChars: Int = 4000) -> String? {
-        guard let content = readHTML(archiveID: archiveID, path: path) else { return nil }
-        let text = Self.plainText(fromHTML: String(decoding: content.html, as: UTF8.self))
-        return String(text.prefix(maxChars))
+        reader.readPlain(archiveID: archiveID, path: path, maxChars: maxChars)
     }
 
     /// Article body as readable text: no head, scripts, tables, or reference markers.
-    static func plainText(fromHTML html: String) -> String {
+    nonisolated static func plainText(fromHTML html: String) -> String {
         var s = html
         if let body = s.range(of: "<body", options: .caseInsensitive) { s = String(s[body.lowerBound...]) }
         let drop = [
@@ -161,7 +150,7 @@ final class LibraryService: ObservableObject {
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private static func decodeEntities(_ s: String) -> String {
+    private nonisolated static func decodeEntities(_ s: String) -> String {
         guard s.contains("&") else { return s }
         var out = s
         for (k, v) in ["&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'"] {
@@ -185,10 +174,7 @@ final class LibraryService: ObservableObject {
     }
 
     func readHTML(archiveID: String, path: String) -> (title: String, html: Data, mime: String)? {
-        guard let content = zim.archive(withID: archiveID)?.content(atPath: path) else {
-            return nil
-        }
-        return (content.title, content.data, content.mimeType)
+        reader.readHTML(archiveID: archiveID, path: path)
     }
 
     func toolSpecs() -> [EngineToolSpec] {
@@ -222,5 +208,39 @@ final class LibraryService: ObservableObject {
                 ]
             ),
         ]
+    }
+}
+
+/// libzim archives are safe to read from any thread, and the bridge locks its archive table.
+extension AlmanacZimLibrary: @unchecked Sendable {}
+
+/// Searches and reads a fixed set of open archives. Safe to use off the main thread, so
+/// tool calls don't stall the UI while an answer starts.
+struct LibraryReader: Sendable {
+    let zim: AlmanacZimLibrary
+    let archiveIDs: [String]
+
+    func search(_ query: String, limit: Int = 8) -> [LibrarySearchHit] {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        var results: [LibrarySearchHit] = []
+        for id in archiveIDs {
+            guard let archive = zim.archive(withID: id) else { continue }
+            for h in archive.search(query, limit: limit) where LibraryService.isArticle(title: h.title, path: h.path) {
+                results.append(
+                    LibrarySearchHit(archiveID: id, title: h.title, path: h.path, snippet: h.snippet, score: h.score))
+            }
+        }
+        return Array(results.sorted { $0.score > $1.score }.prefix(limit))
+    }
+
+    func readHTML(archiveID: String, path: String) -> (title: String, html: Data, mime: String)? {
+        guard let content = zim.archive(withID: archiveID)?.content(atPath: path) else { return nil }
+        return (content.title, content.data, content.mimeType)
+    }
+
+    func readPlain(archiveID: String, path: String, maxChars: Int = 4000) -> String? {
+        guard let content = readHTML(archiveID: archiveID, path: path) else { return nil }
+        let text = LibraryService.plainText(fromHTML: String(decoding: content.html, as: UTF8.self))
+        return String(text.prefix(maxChars))
     }
 }
