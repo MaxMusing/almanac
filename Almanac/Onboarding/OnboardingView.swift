@@ -81,8 +81,7 @@ struct OnboardingView: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(showOtherModels ? "Fewer options" : "Other models")
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
+                    Icon(.caretDown, size: DS.IconSize.xs, weight: .bold)
                         .rotationEffect(.degrees(showOtherModels ? 180 : 0))
                         .animation(DS.Motion.inOut(DS.Motion.Duration.disclose), value: showOtherModels)
                 }
@@ -193,7 +192,7 @@ struct OnboardingView: View {
             }
 
             HStack(spacing: 6) {
-                Image(systemName: "internaldrive")
+                Icon(.hardDrive, size: DS.IconSize.s)
                 Text("\(Format.bytes(freeBytes)) free on this Mac · Downloads continue while you chat")
             }
             .font(DS.Font.caption)
@@ -316,13 +315,12 @@ struct CheckRow<Content: View>: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
                         .fill(selected ? DS.Color.ink : .clear)
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
                         .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: 1.5)
                     if selected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .bold))
+                        Icon(.check, size: DS.IconSize.xs, weight: .bold)
                             .foregroundStyle(DS.Color.onInk)
                     }
                 }
@@ -347,7 +345,7 @@ struct StepPills: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(1...total, id: \.self) { i in
-                Capsule()
+                Capsule(style: .continuous)
                     .fill(i == current ? DS.Color.ink : DS.Color.border)
                     .frame(width: i == current ? 22 : 8, height: 4)
             }
@@ -380,7 +378,7 @@ struct OptionCard<Content: View>: View {
                 RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
                     .strokeBorder(selected ? DS.Color.ink : DS.Color.border, lineWidth: selected ? 1.5 : 1)
             )
-            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card))
+            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
             .animation(DS.Motion.hover, value: hovering)
             .animation(DS.Motion.out(0.15), value: selected)
         }
@@ -396,13 +394,12 @@ struct OptionCard<Content: View>: View {
                 .frame(width: 18, height: 18)
         case .checkbox:
             ZStack {
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
                     .fill(selected ? DS.Color.ink : .clear)
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                RoundedRectangle(cornerRadius: DS.Radius.checkbox, style: .continuous)
                     .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: 1.5)
                 if selected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .bold))
+                    Icon(.check, size: DS.IconSize.xs, weight: .bold)
                         .foregroundStyle(DS.Color.onInk)
                 }
             }

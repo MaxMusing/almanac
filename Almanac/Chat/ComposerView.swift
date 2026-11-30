@@ -77,12 +77,10 @@ private struct ComposerBody: View {
         } label: {
             ZStack {
                 if generating {
-                    Image(systemName: "square.fill")
-                        .font(.system(size: 11, weight: .bold))
+                    Icon(.stop, size: DS.IconSize.m, weight: .fill)
                         .transition(.morph)
                 } else {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 14, weight: .bold))
+                    Icon(.arrowUp, size: DS.IconSize.m, weight: .bold)
                         .transition(.morph)
                 }
             }

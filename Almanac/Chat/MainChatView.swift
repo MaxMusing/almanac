@@ -22,7 +22,7 @@ struct MainChatView: View {
                     ToolbarItem(placement: .navigation) {
                         if columns == .detailOnly {
                             Button { chat.newChat() } label: {
-                                Image(systemName: "square.and.pencil")
+                                Image(icon: .notePencil)
                             }
                             .help("New chat (⌘N)")
                         }
@@ -33,7 +33,7 @@ struct MainChatView: View {
                     ToolbarItem(placement: .automatic) {
                         if !chat.readerVisible {
                             Button { chat.openLibrary() } label: {
-                                Image(systemName: "book")
+                                Image(icon: .bookOpen)
                             }
                             .help("Library (⇧⌘F)")
                         }

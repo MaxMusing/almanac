@@ -155,7 +155,7 @@ struct SearchPalette: View {
         .frame(height: 40)
         .contentShape(Rectangle())
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: DS.Radius.paletteRow, style: .continuous)
                 .fill(selected ? DS.Color.selected : .clear)
         )
     }

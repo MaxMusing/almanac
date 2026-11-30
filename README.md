@@ -64,3 +64,7 @@ See `~/Developer/almanac-notes/screenshots/` on Max’s machine (generated with 
 
 - Signing and Sparkle are stubbed until a Developer ID certificate is available.
 - External drives are out of scope for v1; storage is internal disk only.
+
+## Credits
+
+- Icons: [Phosphor Icons](https://phosphoricons.com) (MIT), bundled as vector template assets by `Scripts/phosphor-icons.sh`.

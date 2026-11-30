@@ -11,11 +11,11 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .memory: "Memory"
         }
     }
-    var icon: String {
+    var icon: Icon.Name {
         switch self {
-        case .models: "cpu"
-        case .library: "books.vertical"
-        case .memory: "person.text.rectangle"
+        case .models: .cpu
+        case .library: .books
+        case .memory: .brain
         }
     }
 }
