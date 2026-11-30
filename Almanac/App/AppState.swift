@@ -14,7 +14,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var icon: Icon.Name {
         switch self {
         case .models: .cpu
-        case .library: .books
+        case .library: .library
         case .memory: .brain
         }
     }

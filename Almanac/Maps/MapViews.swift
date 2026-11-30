@@ -103,7 +103,7 @@ private struct MapResultsPanel: View {
     private func row(_ result: MapSearchResult) -> some View {
         let (icon, title, subtitle): (Icon.Name, String, String) =
             switch result {
-            case .place(let p): (.mapPin, p.name, p.kindLabel)
+            case .place(let p): (.pin, p.name, p.kindLabel)
             case .article(let a): (.fileText, a.title, LibraryService.shared.displayName(archiveID: a.archiveID))
             }
         return HStack(spacing: 10) {
@@ -318,7 +318,7 @@ struct MapCollectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                CollectionIcon(data: nil, fallback: .mapTrifold)
+                CollectionIcon(data: nil, fallback: .map)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Map")
                         .font(DS.Font.headline)

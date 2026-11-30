@@ -91,14 +91,14 @@ struct LibraryDestinationView: View {
             Button {
                 browser.open(.home)
             } label: {
-                Image(icon: .books)
+                Image(icon: .library)
             }
             .help("Library home")
             .disabled(browser.route == .home)
             Button {
                 browser.open(.map)
             } label: {
-                Image(icon: .mapTrifold)
+                Image(icon: .map)
             }
             .help(maps.hasPacks ? "Map" : "Map (download in Settings)")
             .disabled(browser.route == .map)

@@ -127,11 +127,13 @@ final class PolishTests: XCTestCase {
 
     // MARK: Icons
 
-    func testEveryIconIsBundled() {
+    func testEveryIconIsASystemSymbol() {
         for name in Icon.Name.allCases {
-            for weight in [Icon.Weight.regular, .bold, .fill] {
-                XCTAssertNotNil(NSImage(named: name.asset(weight)), "missing \(name.asset(weight))")
-            }
+            XCTAssertNotNil(NSImage(systemSymbolName: name.symbol(.regular), accessibilityDescription: nil), name.rawValue)
+        }
+        // The ones drawn filled for status states.
+        for name in [Icon.Name.stop, .warning, .warningCircle, .xCircle, .arrowCircleDown] {
+            XCTAssertNotNil(NSImage(systemSymbolName: name.symbol(.fill), accessibilityDescription: nil), name.symbol(.fill))
         }
     }
 

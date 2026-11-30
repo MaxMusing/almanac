@@ -17,7 +17,7 @@ struct SidebarView: View {
                     }
                     .tourAnchor("sidebar-search")
                     SidebarActionRow(
-                        icon: .books, title: "Library", shortcut: "⇧⌘F", selected: chat.libraryOpen
+                        icon: .library, title: "Library", shortcut: "⇧⌘F", selected: chat.libraryOpen
                     ) {
                         DS.Motion.snap { chat.libraryOpen = true }
                     }
@@ -69,7 +69,7 @@ struct SidebarActionRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Icon(icon, size: DS.IconSize.m, weight: selected ? .fill : .regular)
+                Icon(icon, size: DS.IconSize.m)
                     .foregroundStyle(DS.Color.textPrimary)
                     .frame(width: 18)
                 Text(title)

@@ -1,60 +1,54 @@
 import SwiftUI
 
-/// Every icon in Almanac is a Phosphor icon (phosphoricons.com, MIT), bundled as a vector
-/// template image by `Scripts/phosphor-icons.sh`. Use `Icon` rather than SF Symbols.
+/// Every icon in Almanac is a native SF Symbol, named here so a typo fails a test instead of
+/// drawing nothing. Use `Icon` (or `Image(icon:)` in toolbars and labels), not raw symbol names.
 ///
-/// Regular is the default weight. Use `.fill` for selected or status states (stop, warnings),
-/// and `.bold` below about 13 pt, where a regular stroke gets too thin to read.
+/// Regular is the default weight. Use `.fill` for status states (stop, warnings, clear), and
+/// `.bold` below about 13 pt, where a regular stroke gets too thin to read.
 struct Icon: View {
     enum Name: String, CaseIterable {
-        case arrowCircleDown = "arrow-circle-down"
-        case arrowClockwise = "arrow-clockwise"
-        case arrowUp = "arrow-up"
-        case bandaids = "bandaids"
+        case arrowCircleDown = "arrow.down.circle"
+        case arrowClockwise = "arrow.clockwise"
+        case arrowUp = "arrow.up"
+        case bandage = "bandage"
         case book = "book"
-        case bookOpen = "book-open"
-        case books = "books"
         case brain = "brain"
-        case caretDown = "caret-down"
-        case caretLeft = "caret-left"
-        case caretRight = "caret-right"
-        case caretUp = "caret-up"
-        case chatCircle = "chat-circle"
-        case chatText = "chat-text"
-        case check = "check"
-        case copy = "copy"
+        case caretDown = "chevron.down"
+        case caretLeft = "chevron.left"
+        case caretRight = "chevron.right"
+        case caretUp = "chevron.up"
+        case chatCircle = "bubble.left"
+        case chatText = "text.bubble"
+        case check = "checkmark"
+        case copy = "doc.on.doc"
         case cpu = "cpu"
-        case dotsThree = "dots-three"
+        case dotsThree = "ellipsis"
         case drop = "drop"
-        case fileText = "file-text"
-        case gear = "gear-six"
-        case hardDrive = "hard-drive"
-        case listBullets = "list-bullets"
-        case magnifyingGlass = "magnifying-glass"
-        case mapPin = "map-pin"
-        case mapTrifold = "map-trifold"
+        case fileText = "doc.text"
+        case gear = "gearshape"
+        case hardDrive = "internaldrive"
+        case home = "house"
+        case library = "books.vertical"
+        case listBullets = "list.bullet"
+        case magnifyingGlass = "magnifyingglass"
+        case map = "map"
         case minus = "minus"
-        case moonStars = "moon-stars"
-        case notePencil = "note-pencil"
-        case pencilSimple = "pencil-simple"
-        case pencilSimpleLine = "pencil-simple-line"
+        case moonStars = "moon.stars"
+        case notePencil = "square.and.pencil"
+        case pencil = "pencil"
         case plus = "plus"
-        case pushPin = "push-pin"
+        case pin = "pin"
         case shuffle = "shuffle"
         case stop = "stop"
         case trash = "trash"
-        case warning = "warning"
-        case warningCircle = "warning-circle"
-        case wifiSlash = "wifi-slash"
-        case x = "x"
-        case xCircle = "x-circle"
+        case warning = "exclamationmark.triangle"
+        case warningCircle = "exclamationmark.circle"
+        case wifiSlash = "wifi.slash"
+        case x = "xmark"
+        case xCircle = "xmark.circle"
 
-        func asset(_ weight: Weight) -> String {
-            switch weight {
-            case .regular: "ph.\(rawValue)"
-            case .bold: "ph.\(rawValue).bold"
-            case .fill: "ph.\(rawValue).fill"
-            }
+        func symbol(_ weight: Weight) -> String {
+            weight == .fill ? "\(rawValue).fill" : rawValue
         }
     }
 
@@ -71,19 +65,19 @@ struct Icon: View {
     }
 
     var body: some View {
+        // `size` is the layout box; the glyph is set a little smaller, as AppKit draws symbols in a
+        // control of that size, so the stroke weight matches the 13 pt text beside it.
         Image(icon: name, weight: weight)
-            .resizable()
-            .interpolation(.high)
-            .aspectRatio(contentMode: .fit)
+            .font(.system(size: (size * 0.875).rounded(), weight: weight == .bold ? .semibold : .regular))
+            .imageScale(.medium)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
 }
 
 extension Image {
-    /// The raw template image, for the few places that need an `Image` (toolbar items, labels).
+    /// The bare symbol, for the places that size it themselves (toolbar items, labels).
     init(icon: Icon.Name, weight: Icon.Weight = .regular) {
-        self.init(icon.asset(weight))
-        self = self.renderingMode(.template)
+        self.init(systemName: icon.symbol(weight))
     }
 }

@@ -40,7 +40,7 @@ struct MainChatView: View {
                                 Button {
                                     chat.openLibrary()
                                 } label: {
-                                    Image(icon: .bookOpen)
+                                    Image(icon: .book)
                                 }
                                 .help("Reader (⌥⌘R)")
                             }

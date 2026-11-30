@@ -125,7 +125,7 @@ struct SearchPalette: View {
                 Spacer()
                 KeyHint(keys: "⌘N")
             case .thread(let t):
-                Icon(t.isPinned ? .pushPin : .chatCircle, size: DS.IconSize.m)
+                Icon(t.isPinned ? .pin : .chatCircle, size: DS.IconSize.m)
                     .foregroundStyle(DS.Color.textSecondary)
                     .frame(width: 20)
                 Text(t.title)

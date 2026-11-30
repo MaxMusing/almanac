@@ -242,7 +242,7 @@ struct SuggestionList: View {
 
     private let suggestions: [(icon: Icon.Name, text: String)] = [
         (.drop, "How do I make water safe to drink?"),
-        (.bandaids, "What's the first aid for a burn?"),
+        (.bandage, "What's the first aid for a burn?"),
         (.moonStars, "Why does the Moon have phases?"),
     ]
 

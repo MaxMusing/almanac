@@ -59,7 +59,7 @@ private struct PaneRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Icon(pane.icon, size: DS.IconSize.m, weight: selected ? .fill : .regular)
+                Icon(pane.icon, size: DS.IconSize.m)
                     .frame(width: 18)
                 Text(pane.title)
                     .font(DS.Font.ui)

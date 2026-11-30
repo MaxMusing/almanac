@@ -37,8 +37,8 @@ enum DS {
         static func concentric(_ outer: CGFloat, inset: CGFloat) -> CGFloat { max(outer - inset, 0) }
     }
 
-    /// Phosphor icon frames. Phosphor draws inside a 256 grid with some padding, so a frame
-    /// about 15% larger than the neighbouring text size reads the same weight as the text.
+    /// Icon layout boxes. The SF Symbol inside is set at about 7/8 of the box (`Icon`), so an
+    /// `m` icon beside 13 pt text is a 14 pt symbol.
     enum IconSize {
         static let xs: CGFloat = 12
         static let s: CGFloat = 14

@@ -263,7 +263,7 @@ private struct CollectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                CollectionIcon(data: info.illustration, fallback: .books)
+                CollectionIcon(data: info.illustration, fallback: .library)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(info.name)
                         .font(DS.Font.headline)

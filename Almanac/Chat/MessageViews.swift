@@ -61,7 +61,7 @@ struct UserMessageView: View, Equatable {
                     actions.copy(message)
                 }
                 if canEdit {
-                    IconButton(icon: .pencilSimple, help: "Edit message", size: 28, iconSize: DS.IconSize.m) {
+                    IconButton(icon: .pencil, help: "Edit message", size: 28, iconSize: DS.IconSize.m) {
                         DS.Motion.snap { actions.setEditing(message.id) }
                     }
                     .tourAnchor("edit-\(message.id)")
@@ -292,9 +292,9 @@ struct StreamingStatusView: View {
 
     private func icon(for label: String) -> Icon.Name {
         if label.hasPrefix("Search") { return .magnifyingGlass }
-        if label.hasPrefix("Read") { return .bookOpen }
+        if label.hasPrefix("Read") { return .book }
         if label.hasSuffix("memory") { return .brain }
-        return .pencilSimpleLine
+        return .pencil
     }
 }
 
