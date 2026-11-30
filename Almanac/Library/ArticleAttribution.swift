@@ -60,7 +60,7 @@ struct ArticleAttribution: Equatable, Sendable {
         let parts = license.uppercased().replacingOccurrences(of: "-", with: " ").split(separator: " ")
         guard parts.count >= 3, parts.first == "CC", let version = parts.last, Double(version) != nil else { return nil }
         let terms = parts.dropFirst().dropLast().map { $0.lowercased() }
-        guard terms.first == "by", terms.allSatisfy { ["by", "sa", "nc", "nd"].contains($0) } else { return nil }
+        guard terms.first == "by", terms.allSatisfy({ ["by", "sa", "nc", "nd"].contains($0) }) else { return nil }
         return URL(string: "https://creativecommons.org/licenses/\(terms.joined(separator: "-"))/\(version)/")
     }
 

@@ -30,7 +30,7 @@ struct MainChatView: View {
                                     Image(icon: .notePencil)
                                 }
                                 .help("New chat (⌘N)")
-                .accessibilityLabel("New chat")
+                                .accessibilityLabel("New chat")
                             }
                         }
                         if #available(macOS 26.0, *) {
