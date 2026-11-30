@@ -270,12 +270,14 @@ final class ChatController: ObservableObject {
         messages.append(assistant)
 
         var engineMessages = buildMessages(threadID: threadID)
-        let tools = library.openItems.isEmpty ? [] : library.toolSpecs()
+        let libraryTools = library.openItems.isEmpty ? [] : library.toolSpecs()
+        let tools = libraryTools + MemoryTools.specs
         var citations: [Citation] = []
+        var memoryChanges: [MemoryTools.Change] = []
         var thinkingStart: Date?
         var failure: String?
 
-        if !tools.isEmpty, let question = engineMessages.last(where: { $0.role == .user })?.content {
+        if !libraryTools.isEmpty, let question = engineMessages.last(where: { $0.role == .user })?.content {
             let call = EngineToolCall(
                 id: "search-\(UUID().uuidString.prefix(8))", name: "search",
                 argumentsJSON: Self.json(["queries": [Self.searchQuery(from: question)]]))
@@ -288,8 +290,12 @@ final class ChatController: ObservableObject {
             engineMessages.append(EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
         }
 
-        for _ in 0..<3 {
+        // Rounds that only touch memory don't use up the library rounds, up to two of them.
+        var rounds = 0
+        var memoryRounds = 0
+        while rounds < 3 {
             var sawTool = false
+            var sawLibraryTool = false
             for await event in streamSafe(messages: engineMessages, tools: tools) {
                 if Task.isCancelled { return }
                 switch event.kind {
@@ -314,6 +320,16 @@ final class ChatController: ObservableObject {
                     engineMessages.append(
                         EngineMessage(role: .assistant, content: assistant.content, toolCalls: calls))
                     for call in calls {
+                        if MemoryTools.handles(call.name) {
+                            statusLine = "Updating memory"
+                            let (resultText, change) = MemoryTools.run(call, db: db)
+                            if let change { memoryChanges.append(change) }
+                            assistant.memoryNote = MemoryTools.note(for: memoryChanges)
+                            engineMessages.append(
+                                EngineMessage(role: .tool, content: resultText, toolCallID: call.id, name: call.name))
+                            continue
+                        }
+                        sawLibraryTool = true
                         statusLine = Self.statusText(for: call)
                         let (resultText, newCitations) = await executeTool(call, startIndex: citations.count + 1)
                         for c in newCitations where !citations.contains(where: { $0.path == c.path && $0.archiveID == c.archiveID }) {
@@ -333,6 +349,11 @@ final class ChatController: ObservableObject {
                 }
             }
             if !sawTool || failure != nil { break }
+            if sawLibraryTool || memoryRounds == 2 {
+                rounds += 1
+            } else {
+                memoryRounds += 1
+            }
         }
         if Task.isCancelled { return }
 
@@ -348,7 +369,7 @@ final class ChatController: ObservableObject {
         } else if assistant.content.isEmpty {
             generationError = "The model stopped without writing an answer."
         }
-        if assistant.content.isEmpty && assistant.citations.isEmpty {
+        if assistant.content.isEmpty && assistant.citations.isEmpty && assistant.memoryNote == nil {
             messages.removeAll { $0.id == assistant.id }
         } else {
             flush(assistant, force: true)
@@ -473,9 +494,7 @@ final class ChatController: ObservableObject {
                 has nothing relevant, say so and answer carefully from general knowledge.
                 """
         }
-        if !facts.isEmpty {
-            system += "\n\nFacts about the user:\n" + facts.map { "- \($0.text)" }.joined(separator: "\n")
-        }
+        system += "\n\n" + MemoryTools.prompt(facts: facts)
         out.append(.init(role: .system, content: system))
         let history = (try? db.messages(threadID: threadID)) ?? messages
         for m in history.suffix(24) where m.role != .system {

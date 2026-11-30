@@ -63,6 +63,14 @@ final class Database: Sendable {
                 t.column("body")
             }
         }
+        migrator.registerMigration("custom-titles-and-memory-notes") { db in
+            try db.alter(table: "thread") { t in
+                t.add(column: "has_custom_title", .boolean).notNull().defaults(to: false)
+            }
+            try db.alter(table: "message") { t in
+                t.add(column: "memory_note", .text)
+            }
+        }
         return migrator
     }
 
@@ -198,17 +206,19 @@ final class Database: Sendable {
         try dbQueue.write { db in
             try db.execute(
                 sql: """
-                INSERT INTO message (id, thread_id, role, content, created_at, thinking, thinking_duration, citations_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO message (id, thread_id, role, content, created_at, thinking, thinking_duration, citations_json, memory_note)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                   content = excluded.content,
                   thinking = excluded.thinking,
                   thinking_duration = excluded.thinking_duration,
-                  citations_json = excluded.citations_json
+                  citations_json = excluded.citations_json,
+                  memory_note = excluded.memory_note
                 """,
                 arguments: [
                     message.id, message.threadID, message.role.rawValue, message.content,
                     message.createdAt, message.thinking, message.thinkingDuration, citationsJSON,
+                    message.memoryNote,
                 ]
             )
             try db.execute(
@@ -224,6 +234,33 @@ final class Database: Sendable {
             return rows.map {
                 MemoryFact(id: $0["id"], text: $0["text"], createdAt: $0["created_at"])
             }
+        }
+    }
+
+    func addMemoryFact(_ text: String) throws -> MemoryFact {
+        let fact = MemoryFact(id: UUID().uuidString, text: text, createdAt: Date())
+        try dbQueue.write { db in
+            try db.execute(
+                sql: "INSERT INTO memory_fact (id, text, created_at) VALUES (?, ?, ?)",
+                arguments: [fact.id, fact.text, fact.createdAt]
+            )
+        }
+        return fact
+    }
+
+    @discardableResult
+    func updateMemoryFact(id: String, text: String) throws -> Bool {
+        try dbQueue.write { db in
+            try db.execute(sql: "UPDATE memory_fact SET text = ? WHERE id = ?", arguments: [text, id])
+            return db.changesCount > 0
+        }
+    }
+
+    @discardableResult
+    func deleteMemoryFact(id: String) throws -> Bool {
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM memory_fact WHERE id = ?", arguments: [id])
+            return db.changesCount > 0
         }
     }
 
@@ -287,7 +324,8 @@ final class Database: Sendable {
             thinking: row["thinking"],
             thinkingDuration: row["thinking_duration"],
             citations: citations,
-            isStreaming: false
+            isStreaming: false,
+            memoryNote: row["memory_note"]
         )
     }
 }

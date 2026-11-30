@@ -6,6 +6,7 @@ struct ConversationView: View {
     @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var app: AppState
     @Environment(\.motionReduced) private var reduced
+    @Environment(\.openSettings) private var openSettings
     /// Auto-scroll follows the answer only while the reader is at the bottom.
     @State private var following = true
 
@@ -63,8 +64,15 @@ struct ConversationView: View {
 
     private var actions: MessageActions {
         let chat = chat
+        let app = app
+        let openSettings = openSettings
         return MessageActions(
-            copy: { chat.copy($0) }, regenerate: { chat.regenerate() }, openCitation: { chat.openCitation($0) })
+            copy: { chat.copy($0) }, regenerate: { chat.regenerate() }, openCitation: { chat.openCitation($0) },
+            edit: { chat.editMessage($0.id, to: $1) },
+            openMemory: {
+                app.settingsPane = .memory
+                openSettings()
+            })
     }
 
     private var messageList: some View {

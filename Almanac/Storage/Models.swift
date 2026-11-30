@@ -19,6 +19,8 @@ struct ChatMessage: Identifiable, Hashable, Sendable {
     var thinkingDuration: TimeInterval?
     var citations: [Citation]
     var isStreaming: Bool
+    /// "Saved to memory" or "Updated memory" when this answer changed what Almanac remembers.
+    var memoryNote: String? = nil
 
     enum Role: String, Sendable { case user, assistant, system }
 }

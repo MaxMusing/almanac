@@ -6,19 +6,42 @@ struct MessageActions {
     var copy: (ChatMessage) -> Void
     var regenerate: () -> Void
     var openCitation: (Citation) -> Void
+    /// Replaces a question's text, drops everything after it, and answers again.
+    var edit: (ChatMessage, String) -> Void = { _, _ in }
+    /// Opens Settings › Memory.
+    var openMemory: () -> Void = {}
 }
 
 struct UserMessageView: View, Equatable {
     let message: ChatMessage
     let copied: Bool
+    /// Off while an answer is being written.
+    let canEdit: Bool
     let actions: MessageActions
     @State private var hovering = false
+    @State private var editing = false
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.message == b.message && a.copied == b.copied
+        a.message == b.message && a.copied == b.copied && a.canEdit == b.canEdit
     }
 
     var body: some View {
+        if editing {
+            MessageEditor(
+                text: message.content,
+                onCancel: { DS.Motion.snap { editing = false } },
+                onSubmit: { text in
+                    DS.Motion.snap {
+                        editing = false
+                        actions.edit(message, text)
+                    }
+                })
+        } else {
+            bubble
+        }
+    }
+
+    private var bubble: some View {
         VStack(alignment: .trailing, spacing: 4) {
             Text(message.content)
                 .font(DS.Font.body)
@@ -79,6 +102,9 @@ struct AssistantMessageView: View, Equatable {
         VStack(alignment: .leading, spacing: 12) {
             if let thinking = shown.thinking, !thinking.isEmpty {
                 thinkingDisclosure(thinking, message: shown)
+            }
+            if let note = shown.memoryNote {
+                MemoryNoteView(text: note, action: actions.openMemory)
             }
             if shown.content.isEmpty && shown.isStreaming {
                 StreamingStatusView(text: live.statusLine)
@@ -158,6 +184,30 @@ struct AssistantMessageView: View, Equatable {
             return "Thought for \(max(1, Int(d.rounded())))s"
         }
         return "Thinking"
+    }
+}
+
+/// "Saved to memory" above an answer that changed what Almanac remembers; opens Settings › Memory.
+struct MemoryNoteView: View {
+    let text: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Icon(.brain, size: DS.IconSize.s)
+                Text(text)
+                    .font(DS.Font.ui)
+            }
+            .foregroundStyle(hovering ? DS.Color.textSecondary : DS.Color.textTertiary)
+            .contentShape(Rectangle())
+            .animation(DS.Motion.hover, value: hovering)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .help("Open Settings › Memory")
+        .pointerHover($hovering)
+        .tourAnchor("memory-note")
     }
 }
 

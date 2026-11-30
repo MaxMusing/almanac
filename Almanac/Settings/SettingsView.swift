@@ -437,6 +437,9 @@ private struct MemoryPane: View {
             }
         }
         .onAppear { facts = (try? chat.db.memoryFacts()) ?? [] }
+        .onReceive(NotificationCenter.default.publisher(for: .memoryDidChange)) { _ in
+            facts = (try? chat.db.memoryFacts()) ?? []
+        }
     }
 
     private func add() {
