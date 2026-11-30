@@ -67,6 +67,7 @@ final class MapController: NSObject, ObservableObject {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(MapSchemeHandler(), forURLScheme: MapSchemeHandler.scheme)
         config.userContentController.add(WeakScriptHandler(self), name: "almanac")
+        OfflineContentRules.install(in: config.userContentController)
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.setValue(false, forKey: "drawsBackground")
         // Tours capture the window even when something covers it; keep the map drawing.

@@ -11,6 +11,7 @@ enum ArticleRenderer {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(ZimSchemeHandler(), forURLScheme: ZimSchemeHandler.scheme)
         let controller = config.userContentController
+        OfflineContentRules.install(in: controller)
         controller.addUserScript(
             WKUserScript(source: styleScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         if mode == .page {
