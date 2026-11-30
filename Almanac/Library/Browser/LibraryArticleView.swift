@@ -7,6 +7,8 @@ struct LibraryArticleView: View {
     @EnvironmentObject private var browser: LibraryBrowser
     @EnvironmentObject private var chat: ChatController
     @ObservedObject var page: ArticlePageController
+    /// False while another Library screen is showing over it.
+    var active = true
     @AppStorage("library.showContents") private var showContents = true
     @Environment(\.motionReduced) private var reduced
 
@@ -15,7 +17,7 @@ struct LibraryArticleView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let contents = showContents && page.outline.count >= 3 && geo.size.width >= Self.contentsMinWidth
+            let contents = showContents && !page.failed && page.outline.count >= 3 && geo.size.width >= Self.contentsMinWidth
             HStack(spacing: 0) {
                 if contents {
                     ArticleContentsColumn(page: page)
@@ -23,11 +25,12 @@ struct LibraryArticleView: View {
                         .transition(.opacity)
                 }
                 ZStack(alignment: .bottom) {
-                    ArticlePageWebView(page: page)
+                    ArticlePageWebView(page: page, active: active)
                         .opacity(page.readyRef == page.ref && !page.failed ? 1 : 0)
                         .animation(DS.Motion.reveal, value: page.readyRef)
                     if page.failed {
                         failure
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     if page.readyRef != nil, !page.failed, let ref = page.ref {
                         AskAboutArticleButton {
@@ -52,22 +55,40 @@ struct LibraryArticleView: View {
 
     private var failure: some View {
         VStack(spacing: 6) {
-            Text("This page isn't in your Library")
-                .font(DS.Font.headline)
-                .foregroundStyle(DS.Color.textPrimary)
-            Text("It may be in a collection that isn't downloaded.")
-                .font(DS.Font.ui)
-                .foregroundStyle(DS.Color.textSecondary)
+            if page.problem == .stalled {
+                Text("This page didn't open")
+                    .font(DS.Font.headline)
+                    .foregroundStyle(DS.Color.textPrimary)
+                Button("Try Again") { page.retry() }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .padding(.top, 8)
+            } else {
+                Text("This page isn't in your Library")
+                    .font(DS.Font.headline)
+                    .foregroundStyle(DS.Color.textPrimary)
+                Text("It may be in a collection that isn't downloaded.")
+                    .font(DS.Font.ui)
+                    .foregroundStyle(DS.Color.textSecondary)
+            }
         }
     }
 }
 
-/// Hosts the page controller's long-lived web view.
+/// Hosts the page controller's long-lived web view. It stays in the window while other Library
+/// screens are on top, so it's never re-parented and keeps drawing, and articles open at once.
 private struct ArticlePageWebView: NSViewRepresentable {
     let page: ArticlePageController
+    let active: Bool
 
     func makeNSView(context: Context) -> WKWebView { page.webView }
-    func updateNSView(_ webView: WKWebView, context: Context) {}
+
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        // Keys typed on other screens shouldn't scroll the hidden article.
+        guard !active, let window = webView.window, let responder = window.firstResponder as? NSView,
+            responder.isDescendant(of: webView)
+        else { return }
+        window.makeFirstResponder(nil)
+    }
 }
 
 // MARK: - Contents

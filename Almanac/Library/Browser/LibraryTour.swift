@@ -35,6 +35,10 @@ enum LibraryTour {
                         ArticleRef(archiveID: ref.archiveID, path: ref.path, title: app.browser.page.title ?? ref.title))
                 }
             },
+            .init(name: "34b-library-stalled", settle: 0.8) { app in
+                app.chat.composer.attachment = nil
+                app.browser.page.showStalledForTour()
+            },
             .init(name: "35-map", settle: 4.0) { app in
                 app.chat.composer.attachment = nil
                 app.chat.libraryOpen = true

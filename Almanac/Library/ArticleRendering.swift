@@ -27,13 +27,19 @@ enum ArticleRenderer {
         return wv
     }
 
-    /// `zim://content/<archive>/<path>` → archive and path.
-    static func article(from url: URL) -> (archiveID: String, path: String)? {
+    /// `zim://content/<archive>/<path>` → archive and path, percent-decoded once. ZIM paths can
+    /// contain a literal `%` (image names like `Moon%2C_1969.jpg`), so decoding twice breaks them.
+    nonisolated static func article(from url: URL) -> (archiveID: String, path: String)? {
         guard url.scheme == ZimSchemeHandler.scheme else { return nil }
-        let parts = url.path.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true)
+        let parts = url.path(percentEncoded: false).split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true)
         guard parts.count == 2 else { return nil }
-        let path = String(parts[1])
-        return (String(parts[0]), path.removingPercentEncoding ?? path)
+        return (String(parts[0]), String(parts[1]))
+    }
+
+    /// Whether `url` shows the article at `archiveID`/`path`, ignoring any #fragment.
+    nonisolated static func url(_ url: URL?, shows archiveID: String, _ path: String) -> Bool {
+        guard let url, let shown = article(from: url) else { return false }
+        return shown.archiveID == archiveID && shown.path == path
     }
 
     static func jsString(_ s: String) -> String {
@@ -98,6 +104,28 @@ enum ArticleRenderer {
           (document.head || document.documentElement).appendChild(s);
           // Move to the end of <head> once parsed so these rules still come after the page's own.
           document.addEventListener('DOMContentLoaded', function() { if (document.head) document.head.appendChild(s); });
+          // "ready" once the text and the page's stylesheets are in, without waiting for images, so
+          // the reader can show the article while pictures are still arriving.
+          document.addEventListener('DOMContentLoaded', function() {
+            var sent = false;
+            var send = function() {
+              if (sent) return; sent = true;
+              requestAnimationFrame(function() {
+                if (window.webkit && webkit.messageHandlers.almanac)
+                  webkit.messageHandlers.almanac.postMessage({ type: 'ready', href: location.href });
+              });
+            };
+            var pending = Array.prototype.filter.call(document.querySelectorAll('link[rel~="stylesheet"]'), function(l) {
+              return !l.sheet;
+            });
+            if (!pending.length) return send();
+            var left = pending.length;
+            pending.forEach(function(l) {
+              var done = function() { if (--left <= 0) send(); };
+              l.addEventListener('load', done); l.addEventListener('error', done);
+            });
+            setTimeout(send, 800);
+          });
           window.almanacHighlight = function(q, title) {
             var h1 = document.querySelector('h1');
             if (h1 && title && h1.textContent.trim().toLowerCase() === title.trim().toLowerCase()) { h1.style.display = 'none'; }
@@ -260,8 +288,17 @@ enum ArticleRenderer {
 }
 
 /// Serves Library content to web views at `zim://content/<archiveID>/<path>`.
-final class ZimSchemeHandler: NSObject, WKURLSchemeHandler {
+///
+/// Reads run on a background queue, so a long article or a page of photos never blocks the main
+/// thread. WebKit raises an exception if a task it has stopped (the page moved on) is answered,
+/// so stopped tasks are remembered and dropped.
+final class ZimSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Sendable {
     nonisolated static let scheme = "zim"
+    private static let queue = DispatchQueue(
+        label: "io.github.maxmusing.almanac.zim-scheme", qos: .userInitiated, attributes: .concurrent)
+
+    /// Tasks WebKit stopped before they were answered. Main thread only.
+    private var stopped = Set<ObjectIdentifier>()
 
     nonisolated static func url(archiveID: String, path: String) -> URL? {
         var c = URLComponents()
@@ -271,24 +308,52 @@ final class ZimSchemeHandler: NSObject, WKURLSchemeHandler {
         return c.url
     }
 
-    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
-        guard let url = task.request.url, let (archiveID, path) = ArticleRenderer.article(from: url) else {
-            task.didFailWithError(URLError(.fileDoesNotExist))
+    private struct SchemeTask: @unchecked Sendable {
+        let task: any WKURLSchemeTask
+    }
+
+    private struct Resource: Sendable {
+        var data: Data
+        var mime: String
+    }
+
+    func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
+        guard let url = urlSchemeTask.request.url, let (archiveID, path) = ArticleRenderer.article(from: url) else {
+            urlSchemeTask.didFailWithError(URLError(.badURL))
             return
         }
-        MainActor.assumeIsolated {
-            guard let content = LibraryService.shared.readHTML(archiveID: archiveID, path: path) else {
-                task.didFailWithError(URLError(.fileDoesNotExist))
-                return
+        let task = SchemeTask(task: urlSchemeTask)
+        let zim = AlmanacZimLibrary.shared()
+        Self.queue.async {
+            let resource = Self.read(zim: zim, archiveID: archiveID, path: path)
+            DispatchQueue.main.async {
+                guard self.stopped.remove(ObjectIdentifier(task.task)) == nil else { return }
+                guard let resource else {
+                    task.task.didFailWithError(URLError(.fileDoesNotExist))
+                    return
+                }
+                let mime = resource.mime.components(separatedBy: ";").first ?? resource.mime
+                task.task.didReceive(
+                    URLResponse(
+                        url: url, mimeType: mime, expectedContentLength: resource.data.count,
+                        textEncodingName: mime.hasPrefix("text") || mime.hasSuffix("javascript") ? "utf-8" : nil))
+                task.task.didReceive(resource.data)
+                task.task.didFinish()
             }
-            let response = URLResponse(
-                url: url, mimeType: content.mime.components(separatedBy: ";").first ?? content.mime,
-                expectedContentLength: content.html.count, textEncodingName: content.mime.hasPrefix("text") ? "utf-8" : nil)
-            task.didReceive(response)
-            task.didReceive(content.html)
-            task.didFinish()
         }
     }
 
-    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop urlSchemeTask: any WKURLSchemeTask) {
+        stopped.insert(ObjectIdentifier(urlSchemeTask))
+    }
+
+    private nonisolated static func read(zim: AlmanacZimLibrary, archiveID: String, path: String) -> Resource? {
+        guard let archive = zim.archive(withID: archiveID) else { return nil }
+        // Links written with escapes the page didn't need (`%C3%A9` for é) still resolve.
+        var content = archive.content(atPath: path)
+        if content == nil, let decoded = path.removingPercentEncoding, decoded != path {
+            content = archive.content(atPath: decoded)
+        }
+        return content.map { Resource(data: $0.data, mime: $0.mimeType) }
+    }
 }

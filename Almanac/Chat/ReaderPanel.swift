@@ -274,20 +274,17 @@ struct ZimWebView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(state: state) }
 
     func makeNSView(context: Context) -> WKWebView {
-        let wv = ArticleRenderer.makeWebView(mode: .inspector)
-        wv.navigationDelegate = context.coordinator
+        let coordinator = context.coordinator
+        let wv = ArticleRenderer.makeWebView(mode: .inspector, messageHandler: WeakScriptHandler(coordinator))
+        wv.navigationDelegate = coordinator
         wv.allowsBackForwardNavigationGestures = true
-        context.coordinator.highlight = citation.snippet
-        context.coordinator.articleTitle = citation.title
-        context.coordinator.citationID = citation.id
+        coordinator.snippet = citation.snippet
+        coordinator.articleTitle = citation.title
+        coordinator.citationID = citation.id
         state.webView = wv
         state.title = nil
         state.canGoBack = false
-        if let url = ZimSchemeHandler.url(archiveID: citation.archiveID, path: citation.path) {
-            context.coordinator.article = (citation.archiveID, citation.path)
-            ArticleLoadMonitor.shared.began(.reader, archiveID: citation.archiveID, path: citation.path)
-            wv.load(URLRequest(url: url))
-        }
+        coordinator.open(archiveID: citation.archiveID, path: citation.path, in: wv)
         return wv
     }
 
@@ -304,45 +301,82 @@ struct ZimWebView: NSViewRepresentable {
         warmer = wv
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    /// Shows the cited article once its text and styles are in, with the cited passage
+    /// highlighted. Loads it again if the web content process dies, so the reader never stays blank.
+    @MainActor
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         let state: ReaderWebState
-        var highlight: String?
+        var snippet: String?
         var articleTitle: String?
         var citationID: String?
-        var article: (archiveID: String, path: String)?
+        /// The article the latest load is for, and whether it has been shown.
+        private var article: (archiveID: String, path: String)?
+        private var shownURL: URL?
+        private var cited: (archiveID: String, path: String)?
+        /// The cited passage, to highlight again if the page has to be reloaded.
+        private var lastSnippet: String?
+        private var reloads = 0
 
         init(state: ReaderWebState) { self.state = state }
 
+        func open(archiveID: String, path: String, in webView: WKWebView) {
+            guard let url = ZimSchemeHandler.url(archiveID: archiveID, path: path) else { return }
+            cited = cited ?? (archiveID, path)
+            article = (archiveID, path)
+            shownURL = nil
+            ArticleLoadMonitor.shared.began(.reader, archiveID: archiveID, path: path)
+            webView.load(URLRequest(url: url))
+        }
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let body = message.body as? [String: Any], body["type"] as? String == "ready",
+                let webView = message.webView
+            else { return }
+            show(webView)
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            let title = webView.title
-            Task { @MainActor in
-                self.state.title = (title?.isEmpty == false) ? title : nil
-                self.state.canGoBack = webView.canGoBack
-            }
-            let query = (highlight ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            highlight = nil
-            let js = "window.almanacHighlight && window.almanacHighlight(\(Self.jsString(query)), \(Self.jsString(articleTitle ?? "")));"
-            webView.evaluateJavaScript(js) { [weak self] _, _ in self?.reveal(.shown) }
+            state.title = (webView.title?.isEmpty == false) ? webView.title : nil
+            state.canGoBack = webView.canGoBack
+            show(webView)
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            reveal(.missing)
+            if !ArticlePageController.isCancellation(error) { reveal() }
         }
 
         func webView(
             _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error
         ) {
-            reveal(.missing)
+            if !ArticlePageController.isCancellation(error) { reveal() }
         }
 
-        private func reveal(_ outcome: ArticleLoadMonitor.Outcome) {
-            let id = citationID
-            let article = article
-            Task { @MainActor in
-                if self.state.readyID != id { self.state.readyID = id }
-                if let article {
-                    ArticleLoadMonitor.shared.ended(.reader, archiveID: article.archiveID, path: article.path, outcome: outcome)
-                }
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            ArticleLoadMonitor.shared.webContentTerminated(.reader)
+            guard reloads < 3, let shown = (webView.url ?? shownURL).flatMap(ArticleRenderer.article(from:)) else { return }
+            reloads += 1
+            if let cited, cited == shown { snippet = lastSnippet }
+            open(archiveID: shown.archiveID, path: shown.path, in: webView)
+        }
+
+        /// Highlights the cited passage (first time on the cited article) and shows the page.
+        private func show(_ webView: WKWebView) {
+            guard let url = webView.url, shownURL != url else { return }
+            shownURL = url
+            state.title = (webView.title?.isEmpty == false) ? webView.title : state.title
+            let query = (snippet ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if snippet != nil { lastSnippet = snippet }
+            snippet = nil
+            let js = "window.almanacHighlight && window.almanacHighlight(\(Self.jsString(query)), \(Self.jsString(articleTitle ?? "")));"
+            webView.evaluateJavaScript(js) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.reveal() }
+            }
+        }
+
+        private func reveal() {
+            if state.readyID != citationID { state.readyID = citationID }
+            if let article {
+                ArticleLoadMonitor.shared.ended(.reader, archiveID: article.archiveID, path: article.path, outcome: .shown)
             }
         }
 

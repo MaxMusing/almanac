@@ -43,6 +43,7 @@ final class LibraryBrowser: ObservableObject {
     init() {
         recents = Self.loadRecents()
         page.onNavigate = { [weak self] ref in self?.open(.article(ref)) }
+        page.onRedirect = { [weak self] ref in self?.redirect(to: ref) }
         page.onLoaded = { [weak self] ref in self?.recordRead(ref) }
     }
 
@@ -84,6 +85,15 @@ final class LibraryBrowser: ObservableObject {
     }
 
     func openArticle(_ ref: ArticleRef) { open(.article(ref)) }
+
+    /// A page that forwards to another article stands in for it in the history, so back
+    /// doesn't land on the forwarding page and get sent straight forward again.
+    private func redirect(to ref: ArticleRef) {
+        guard case .article = route else { return }
+        entries[position].route = .article(ref)
+        entries[position].scrollY = 0
+        routeChanged()
+    }
 
     func openMainPage(archiveID: String) {
         guard let path = library.mainPage(archiveID: archiveID) else { return }
@@ -203,6 +213,11 @@ final class LibraryBrowser: ObservableObject {
 
 /// The full-page article web view. One instance lives for the whole session, so going back
 /// and forward reuses it and returns to where you were reading.
+///
+/// Only the load started by the latest `show` counts: callbacks from loads it replaced are
+/// ignored, and so are cancellations. The article is shown as soon as its text and styles are
+/// in (images keep arriving after). A load that stalls is retried once, and a crashed web
+/// content process reloads the page, so the screen never stays blank.
 @MainActor
 final class ArticlePageController: NSObject, ObservableObject {
     struct Heading: Identifiable, Hashable, Sendable {
@@ -211,13 +226,21 @@ final class ArticlePageController: NSObject, ObservableObject {
         var level: Int
     }
 
+    enum Problem: Equatable {
+        /// The article isn't in any open collection.
+        case missing
+        /// It didn't load after a retry.
+        case stalled
+    }
+
     @Published private(set) var ref: ArticleRef?
     @Published private(set) var title: String?
     @Published private(set) var outline: [Heading] = []
     @Published private(set) var currentSection: String?
     /// The article that has loaded, been styled and scrolled into place.
     @Published private(set) var readyRef: ArticleRef?
-    @Published private(set) var failed = false
+    @Published private(set) var problem: Problem?
+    var failed: Bool { problem != nil }
 
     @Published var findVisible = false
     @Published var findFocusToken = 0
@@ -227,8 +250,26 @@ final class ArticlePageController: NSObject, ObservableObject {
 
     private(set) var scrollY: Double = 0
     var onNavigate: ((ArticleRef) -> Void)?
+    var onRedirect: ((ArticleRef) -> Void)?
     var onLoaded: ((ArticleRef) -> Void)?
     private var pendingScrollY: Double = 0
+    /// The section a link or redirect pointed at, for the next `show`.
+    private var nextFragment: String?
+    /// The section to open the current article at instead of a scroll position.
+    private var fragment: String?
+    /// Articles this controller asked the web view to load whose navigation hasn't been decided.
+    /// One replaced by a later `show` can still come through and mustn't count as the page's own.
+    private var requested: [String] = []
+    /// The load for `ref`; callbacks for any other navigation are stale.
+    private var navigation: WKNavigation?
+    private var revealing: ArticleRef?
+    private var watchdog: Task<Void, Never>?
+    /// Automatic reloads of `ref` (after a stall or a crash), so a page that keeps failing stops.
+    private var retries = 0
+
+    /// How long a load may take before it's checked and retried, then given up on.
+    static let stallCheck: Duration = .seconds(4)
+    static let giveUp: Duration = .seconds(10)
 
     private(set) lazy var webView: WKWebView = {
         let wv = ArticleRenderer.makeWebView(mode: .page, messageHandler: WeakScriptHandler(self))
@@ -242,29 +283,93 @@ final class ArticlePageController: NSObject, ObservableObject {
     }
 
     func show(_ ref: ArticleRef, scrollY: Double) {
-        if ref.archiveID == self.ref?.archiveID, ref.path == self.ref?.path, readyRef != nil {
-            if scrollY > 0 { webView.evaluateJavaScript("window.scrollTo(0, \(scrollY));") }
+        let fragment = nextFragment
+        nextFragment = nil
+        if ref.archiveID == self.ref?.archiveID, ref.path == self.ref?.path, readyRef != nil, problem == nil {
+            if let fragment {
+                webView.evaluateJavaScript("window.almanacPage && almanacPage.scrollTo(\(ArticleRenderer.jsString(fragment)));")
+            } else if scrollY > 0 {
+                webView.evaluateJavaScript("window.scrollTo(0, \(scrollY));")
+            }
             return
         }
+        self.fragment = fragment
         closeFind()
         self.ref = ref
         title = ref.title
         outline = []
         currentSection = nil
-        readyRef = nil
-        failed = false
         pendingScrollY = scrollY
         self.scrollY = scrollY
-        guard let url = ZimSchemeHandler.url(archiveID: ref.archiveID, path: ref.path) else { return }
-        ArticleLoadMonitor.shared.began(.page, archiveID: ref.archiveID, path: ref.path)
-        webView.load(URLRequest(url: url))
+        retries = 0
+        load()
+    }
+
+    /// Loads `ref` again after it failed to load.
+    func retry() {
+        guard ref != nil else { return }
+        retries = 0
+        load()
+    }
+
+    /// Tour support: the screen for an article that didn't open.
+    func showStalledForTour() {
+        watchdog?.cancel()
+        problem = .stalled
+        readyRef = ref
     }
 
     /// Drops the loaded page so the next `show` loads it again.
     func forget() {
         closeFind()
+        watchdog?.cancel()
         ref = nil
         readyRef = nil
+        problem = nil
+        navigation = nil
+    }
+
+    private func load() {
+        guard let ref, var url = ZimSchemeHandler.url(archiveID: ref.archiveID, path: ref.path) else { return }
+        if let fragment, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            parts.fragment = fragment
+            url = parts.url ?? url
+        }
+        readyRef = nil
+        revealing = nil
+        problem = nil
+        ArticleLoadMonitor.shared.began(.page, archiveID: ref.archiveID, path: ref.path)
+        requested.append(ref.archiveID + "/" + ref.path)
+        if requested.count > 8 { requested.removeFirst() }
+        navigation = webView.load(URLRequest(url: url))
+        watch(ref)
+    }
+
+    private func watch(_ ref: ArticleRef) {
+        watchdog?.cancel()
+        watchdog = Task { [weak self] in
+            try? await Task.sleep(for: Self.stallCheck)
+            guard let self, !Task.isCancelled, self.ref == ref, self.readyRef == nil, self.problem == nil else { return }
+            // The page may be there with its ready message lost; ask it directly.
+            let state = await self.webView.evaluateString("document.readyState + ' ' + location.href", timeout: .seconds(1))
+            guard !Task.isCancelled, self.ref == ref, self.readyRef == nil else { return }
+            if let state, !state.hasPrefix("loading"),
+                ArticleRenderer.url(URL(string: String(state.drop { $0 != " " }.dropFirst())), shows: ref.archiveID, ref.path)
+            {
+                self.reveal(ref)
+                return
+            }
+            if self.retries == 0 {
+                self.retries += 1
+                self.load()
+                return
+            }
+            try? await Task.sleep(for: Self.giveUp)
+            guard !Task.isCancelled, self.ref == ref, self.readyRef == nil, self.problem == nil else { return }
+            self.problem = .stalled
+            self.readyRef = ref
+            ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .missing)
+        }
     }
 
     func scrollTo(_ heading: Heading) {
@@ -275,7 +380,7 @@ final class ArticlePageController: NSObject, ObservableObject {
     // MARK: Find
 
     func showFind() {
-        guard readyRef != nil else { return }
+        guard readyRef != nil, problem == nil else { return }
         findVisible = true
         findFocusToken += 1
     }
@@ -311,24 +416,29 @@ final class ArticlePageController: NSObject, ObservableObject {
 
     // MARK: Page events
 
-    fileprivate func didFinish(_ webView: WKWebView) {
-        guard let ref, let url = webView.url, let loaded = ArticleRenderer.article(from: url),
-            loaded.archiveID == ref.archiveID
+    /// Styles the page, restores the scroll position and shows it. Runs once per load, on the
+    /// page's ready message or, failing that, when the load finishes.
+    private func reveal(_ ref: ArticleRef) {
+        guard self.ref == ref, readyRef == nil, revealing != ref, problem == nil,
+            ArticleRenderer.url(webView.url, shows: ref.archiveID, ref.path)
         else { return }
+        revealing = ref
         let pageTitle = (webView.title?.isEmpty == false) ? webView.title! : ref.title
         title = pageTitle
-        let y = pendingScrollY
-        pendingScrollY = 0
+        let place =
+            fragment.map { "window.almanacPage.scrollTo(\(ArticleRenderer.jsString($0)));" }
+            ?? "window.scrollTo(0, \(pendingScrollY));"
+        fragment = nil
         let js = """
             (function(){
               window.almanacPage.decorate(\(ArticleRenderer.jsString(sourceLine)));
-              window.scrollTo(0, \(y));
+              \(place)
               return JSON.stringify(window.almanacPage.outline());
             })();
             """
         webView.evaluateJavaScript(js) { [weak self] result, _ in
             MainActor.assumeIsolated {
-                guard let self, self.ref == ref else { return }
+                guard let self, self.ref == ref, self.revealing == ref else { return }
                 if let json = result as? String, let data = json.data(using: .utf8),
                     let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
                 {
@@ -337,23 +447,56 @@ final class ArticlePageController: NSObject, ObservableObject {
                         return Heading(id: id, text: text, level: (item["level"] as? NSNumber)?.intValue ?? 2)
                     }
                 }
+                self.watchdog?.cancel()
                 self.readyRef = ref
                 ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .shown)
-                let resolved = ArticleRef(archiveID: ref.archiveID, path: ref.path, title: pageTitle)
-                self.onLoaded?(resolved)
+                self.onLoaded?(ArticleRef(archiveID: ref.archiveID, path: ref.path, title: pageTitle))
             }
         }
     }
 
-    fileprivate func didFail() {
-        failed = true
+    fileprivate func didFinish(_ navigation: WKNavigation?) {
+        guard let ref, navigation === self.navigation else { return }
+        if readyRef == ref {
+            // Pictures above the old position can move it while they load; put it back.
+            if pendingScrollY > 0, abs(scrollY - pendingScrollY) < 1 {
+                webView.evaluateJavaScript("window.scrollTo(0, \(pendingScrollY));")
+            }
+            pendingScrollY = 0
+        } else {
+            reveal(ref)
+        }
+    }
+
+    fileprivate func didFail(_ navigation: WKNavigation?, error: Error) {
+        guard let ref, navigation === self.navigation, !Self.isCancellation(error), readyRef != ref else { return }
+        watchdog?.cancel()
+        problem = .missing
         readyRef = ref
-        if let ref { ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .missing) }
+        ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .missing)
+    }
+
+    fileprivate func webContentTerminated() {
+        ArticleLoadMonitor.shared.webContentTerminated(.page)
+        guard ref != nil else { return }
+        pendingScrollY = scrollY
+        guard retries < 3 else {
+            problem = .stalled
+            return
+        }
+        retries += 1
+        load()
     }
 
     fileprivate func receive(_ body: Any) {
         guard let dict = body as? [String: Any], let type = dict["type"] as? String else { return }
         switch type {
+        case "ready":
+            if let ref, let href = dict["href"] as? String,
+                ArticleRenderer.url(URL(string: href), shows: ref.archiveID, ref.path)
+            {
+                reveal(ref)
+            }
         case "section":
             let id = dict["id"] as? String
             currentSection = (id?.isEmpty ?? true) ? nil : id
@@ -363,21 +506,32 @@ final class ArticlePageController: NSObject, ObservableObject {
             break
         }
     }
+
+    /// A load that was replaced or stopped, which isn't a failure of the article.
+    nonisolated static func isCancellation(_ error: Error) -> Bool {
+        let e = error as NSError
+        return (e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled)
+            || (e.domain == "WebKitErrorDomain" && e.code == 102)
+    }
 }
 
 extension ArticlePageController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        didFinish(webView)
+        didFinish(navigation)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        didFail()
+        didFail(navigation, error: error)
     }
 
     func webView(
         _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error
     ) {
-        didFail()
+        didFail(navigation, error: error)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webContentTerminated()
     }
 
     func webView(
@@ -389,22 +543,60 @@ extension ArticlePageController: WKNavigationDelegate {
             NSWorkspace.shared.open(url)
             return decisionHandler(.cancel)
         }
-        // Links within the page (footnotes, sections) scroll; links to other articles go through
-        // the Library's own history so back and forward cover every screen.
-        if action.navigationType == .linkActivated, let target = ArticleRenderer.article(from: url) {
-            let current = webView.url.flatMap(ArticleRenderer.article(from:))
-            if url.fragment != nil, target.path == current?.path, target.archiveID == current?.archiveID {
-                return decisionHandler(.allow)
-            }
-            decisionHandler(.cancel)
-            let title =
-                target.path.split(separator: "/").last.map {
-                    $0.replacingOccurrences(of: "_", with: " ")
-                } ?? target.path
-            onNavigate?(ArticleRef(archiveID: target.archiveID, path: target.path, title: title))
-            return
+        guard action.targetFrame?.isMainFrame != false, let target = ArticleRenderer.article(from: url) else {
+            return decisionHandler(.allow)
         }
-        decisionHandler(.allow)
+        let key = target.archiveID + "/" + target.path
+        let requestedHere = action.navigationType == .other && requested.contains(key)
+        if requestedHere { requested.removeAll { $0 == key } }
+        switch Self.decide(url, type: action.navigationType, showing: ref, requested: requestedHere) {
+        case .allow:
+            decisionHandler(.allow)
+        case .ignore:
+            decisionHandler(.cancel)
+        case .open(let next, let fragment):
+            decisionHandler(.cancel)
+            nextFragment = fragment
+            onNavigate?(next)
+        case .replace(let next, let fragment):
+            decisionHandler(.cancel)
+            nextFragment = fragment
+            onRedirect?(next)
+        }
+    }
+}
+
+extension ArticlePageController {
+    enum NavigationDecision: Equatable {
+        /// Let the web view go there: the article being shown, or a section of it.
+        case allow
+        /// A load a later `show` replaced.
+        case ignore
+        /// Open another article as a new step in the Library's history.
+        case open(ArticleRef, fragment: String?)
+        /// The page forwarded to another article, which takes its place in the history.
+        case replace(ArticleRef, fragment: String?)
+    }
+
+    /// What a main-frame navigation in the article web view should do. Links within the page
+    /// (footnotes, sections) scroll. Anything else that would take the web view to another article
+    /// goes through the Library's own history, so back and forward cover every screen and only
+    /// loads started by `show` are ever in flight. `requested` says `show` asked for this article.
+    nonisolated static func decide(
+        _ url: URL, type: WKNavigationType, showing ref: ArticleRef?, requested: Bool
+    ) -> NavigationDecision {
+        guard let target = ArticleRenderer.article(from: url) else { return .allow }
+        if let ref, target.archiveID == ref.archiveID, target.path == ref.path,
+            type != .linkActivated || url.fragment != nil
+        {
+            return .allow
+        }
+        if requested { return .ignore }
+        let title = target.path.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? target.path
+        let next = ArticleRef(archiveID: target.archiveID, path: target.path, title: title)
+        // A navigation the reader didn't start (a forwarding page's refresh or script).
+        if type == .other, ref != nil { return .replace(next, fragment: url.fragment) }
+        return .open(next, fragment: url.fragment)
     }
 }
 
@@ -421,5 +613,30 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         MainActor.assumeIsolated { target?.userContentController(controller, didReceive: message) }
+    }
+}
+
+extension WKWebView {
+    /// Evaluates `js` to a string, giving up after `timeout` (a hung or crashed page never answers).
+    func evaluateString(_ js: String, timeout: Duration) async -> String? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            let once = ResumeOnce(continuation)
+            evaluateJavaScript(js) { result, _ in once.resume(result as? String) }
+            Task { @MainActor in
+                try? await Task.sleep(for: timeout)
+                once.resume(nil)
+            }
+        }
+    }
+}
+
+/// Resumes a continuation from whichever of two callbacks comes first. Main actor only.
+private final class ResumeOnce: @unchecked Sendable {
+    private var continuation: CheckedContinuation<String?, Never>?
+    init(_ continuation: CheckedContinuation<String?, Never>) { self.continuation = continuation }
+
+    func resume(_ value: String?) {
+        continuation?.resume(returning: value)
+        continuation = nil
     }
 }

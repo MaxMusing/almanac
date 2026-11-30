@@ -4,7 +4,7 @@
 # checks each one is shown with text on screen. Times are request → shown, in ms.
 # Runs on a throwaway data root that links to the real Library. Exits 1 on any stall or blank.
 #
-#   Scripts/library-bench.sh <out-dir> [--appearance dark]
+#   [BENCH_APPEARANCE=dark] Scripts/library-bench.sh <out-dir>
 set -euo pipefail
 OUT="${1:?usage: library-bench.sh <out-dir> [app args]}"
 shift
@@ -20,7 +20,7 @@ rm -f "$OUT/tour.log" "$OUT"/fail-*.png
 
 # The flag goes first: AppKit treats a bare trailing word as a file to open (see ui-tour.sh).
 set +e
-ALMANAC_DATA_ROOT="$BENCH_ROOT" "$APP" -ApplePersistenceIgnoreState YES --library-bench "$OUT" --appearance light "$@" &
+ALMANAC_DATA_ROOT="$BENCH_ROOT" "$APP" -ApplePersistenceIgnoreState YES --library-bench "$OUT" --appearance "${BENCH_APPEARANCE:-light}" "$@" &
 PID=$!
 for _ in $(seq 1 $(( ${BENCH_TIMEOUT:-240} * 2 ))); do
   kill -0 "$PID" 2>/dev/null || break

@@ -10,13 +10,25 @@ struct LibraryDestinationView: View {
     var body: some View {
         ZStack {
             DS.Color.surface
-            screen
+            LibraryArticleView(page: browser.page, active: isArticle)
+                .opacity(isArticle ? 1 : 0)
+                .allowsHitTesting(isArticle)
+                .accessibilityHidden(!isArticle)
+            if !isArticle {
+                screen
+            }
         }
         .toolbar { toolbar }
         .navigationTitle(title)
         .toolbarBackground(.hidden, for: .windowToolbar)
     }
 
+    private var isArticle: Bool {
+        if case .article = browser.route { return true }
+        return false
+    }
+
+    /// Every screen but the article, which stays mounted underneath.
     @ViewBuilder private var screen: some View {
         switch browser.route {
         case .home:
@@ -24,7 +36,7 @@ struct LibraryDestinationView: View {
         case .search:
             LibrarySearchResultsView(search: browser.results)
         case .article:
-            LibraryArticleView(page: browser.page)
+            EmptyView()
         case .map:
             MapScreen(map: maps.controller)
         }
