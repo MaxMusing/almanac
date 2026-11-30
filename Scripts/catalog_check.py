@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Validate catalog/catalog.json: structure, HF URLs, sizes, LFS sha256 when present."""
+"""Validate catalog/catalog.json: structure, Kiwix and map sources, and every model file
+(MLX entries must list the config, tokenizer and chat template, not just the weights),
+each pinned by size and sha256 at the model's Hugging Face revision."""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -16,8 +21,40 @@ def fetch_json(url: str):
         return json.load(resp)
 
 
+# Repo files an MLX install never reads.
+MLX_IGNORED = {"README.md", ".gitattributes", "configuration.json"}
+# Without these mlx-swift-lm can't load the model ("Error reading 'config.json'") or render a
+# prompt ("This tokenizer does not have a chat template").
+MLX_REQUIRED = ["config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja"]
+SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def check_model_files(model: dict) -> list[str]:
+    """Offline: an MLX entry lists everything a load needs, each file pinned by size and sha256."""
+    ident = model.get("id")
+    files = model.get("files") or []
+    paths = [f.get("path") for f in files]
+    errors = [f"{ident}: duplicate file {p}" for p in {p for p in paths if paths.count(p) > 1}]
+    for f in files:
+        if not isinstance(f.get("bytes"), int) or f["bytes"] <= 0:
+            errors.append(f"{ident}: {f.get('path')} needs bytes")
+        if not SHA256.match(f.get("sha256") or ""):
+            errors.append(f"{ident}: {f.get('path')} needs a sha256")
+    if model.get("engine") == "mlx":
+        errors += [f"{ident}: MLX model must list {p}" for p in MLX_REQUIRED if p not in paths]
+        shards = [p for p in paths if p.endswith(".safetensors")]
+        if not shards:
+            errors.append(f"{ident}: MLX model lists no .safetensors weights")
+        if len(shards) > 1 and "model.safetensors.index.json" not in paths:
+            errors.append(f"{ident}: sharded MLX model must list model.safetensors.index.json")
+    total = sum(f.get("bytes") or 0 for f in files)
+    if model.get("bytes") != total:
+        errors.append(f"{ident}: bytes {model.get('bytes')} != sum of files {total}")
+    return errors
+
+
 def check_model(model: dict) -> list[str]:
-    errors: list[str] = []
+    errors: list[str] = check_model_files(model)
     hf = model.get("hf") or {}
     repo = hf.get("repo")
     revision = hf.get("revision")
@@ -42,34 +79,38 @@ def check_model(model: dict) -> list[str]:
         print(f"  note: {model['id']} pinned {revision[:12]}… remote tip {str(remote_sha)[:12]}…")
 
     try:
-        tree = fetch_json(f"https://huggingface.co/api/models/{repo}/tree/{revision}")
-    except Exception:
-        tree = fetch_json(f"https://huggingface.co/api/models/{repo}/tree/main")
+        tree = fetch_json(f"https://huggingface.co/api/models/{repo}/tree/{revision}?recursive=true")
+    except Exception as e:
+        errors.append(f"{model['id']}: cannot list {repo} at {revision[:12]}: {e}")
+        return errors
 
     by_path = {f["path"]: f for f in tree if f.get("type") == "file"}
-    total = 0
+    listed = {entry["path"] for entry in model.get("files") or []}
+    if model.get("engine") == "mlx":
+        for path in sorted(set(by_path) - listed - MLX_IGNORED):
+            errors.append(f"{model['id']}: repo file {path} is not in the catalog")
     for entry in model.get("files") or []:
         path = entry["path"]
         remote = by_path.get(path)
         if not remote:
             errors.append(f"{model['id']}: missing remote file {path}")
             continue
-        size = remote.get("size") or (remote.get("lfs") or {}).get("size")
-        if entry.get("bytes") and size and abs(int(entry["bytes"]) - int(size)) > 1024:
-            errors.append(
-                f"{model['id']}: size mismatch {path}: catalog={entry['bytes']} remote={size}"
-            )
-        total += int(size or 0)
+        size = remote.get("size")
+        if entry.get("bytes") != size:
+            errors.append(f"{model['id']}: size mismatch {path}: catalog={entry.get('bytes')} remote={size}")
         lfs = remote.get("lfs") or {}
-        if entry.get("sha256") and len(entry["sha256"]) == 64 and lfs.get("oid"):
-            if entry["sha256"] != lfs["oid"]:
-                errors.append(f"{model['id']}: sha256 mismatch {path}")
-
-    expected = model.get("bytes")
-    if expected and total and abs(int(expected) - total) > 5_000_000:
-        # Allow tokenizer/config drift
-        print(f"  note: {model['id']} total remote {total} vs catalog {expected}")
-
+        if lfs.get("oid"):
+            remote_sha = lfs["oid"]
+        else:
+            # Small files live in git, whose ids are sha1; hash the bytes the app will download.
+            url = f"https://huggingface.co/{repo}/resolve/{revision}/{urllib.parse.quote(path)}"
+            req = urllib.request.Request(url, headers={"User-Agent": "AlmanacCatalogCheck/0.1"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                remote_sha = hashlib.sha256(resp.read()).hexdigest()
+        if entry.get("sha256") != remote_sha:
+            errors.append(f"{model['id']}: sha256 mismatch {path}: catalog={entry.get('sha256')} remote={remote_sha}")
+    if not errors:
+        print(f"  ok: {len(listed)} files pinned at {revision[:12]}")
     return errors
 
 
@@ -144,9 +185,6 @@ def check_map(item: dict) -> list[str]:
 
 
 def check_map_assets(assets: dict) -> list[str]:
-    import hashlib
-    import urllib.parse
-
     errors: list[str] = []
     for f in assets.get("files") or []:
         url = assets["base"] + urllib.parse.quote(f["path"])
