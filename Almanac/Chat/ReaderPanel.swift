@@ -367,7 +367,10 @@ struct ZimWebView: NSViewRepresentable {
             let query = (snippet ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if snippet != nil { lastSnippet = snippet }
             snippet = nil
-            let js = "window.almanacHighlight && window.almanacHighlight(\(Self.jsString(query)), \(Self.jsString(articleTitle ?? "")));"
+            var js = "window.almanacHighlight && window.almanacHighlight(\(Self.jsString(query)), \(Self.jsString(articleTitle ?? "")));"
+            if let shown = ArticleRenderer.article(from: url) {
+                js += LibraryService.shared.attribution(archiveID: shown.archiveID).script
+            }
             webView.evaluateJavaScript(js) { [weak self] _, _ in
                 MainActor.assumeIsolated { self?.reveal() }
             }

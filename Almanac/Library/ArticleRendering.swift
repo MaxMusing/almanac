@@ -88,6 +88,11 @@ enum ArticleRenderer {
           blockquote { border-left: 3px solid rgba(0,0,0,.15); margin-left: 0; padding-left: 14px; color: #5d5d5d; }
           mark.almanac-cite { background: rgba(255, 214, 10, .40); color: inherit; border-radius: 3px; padding: 1px 1px;
                  box-shadow: 0 0 0 2px rgba(255, 214, 10, .40); }
+          footer.almanac-attribution { display: block !important; clear: both; margin: 44px 0 0 !important; padding: 14px 0 0 !important;
+                 border-top: 1px solid rgba(0,0,0,.08); font-size: 12px !important; line-height: 1.5 !important;
+                 color: #8f8f8f !important; letter-spacing: 0; }
+          footer.almanac-attribution a { color: inherit !important; text-decoration: underline !important;
+                 text-decoration-color: rgba(0,0,0,.18) !important; text-underline-offset: 2px; }
           @media (prefers-color-scheme: dark) {
             :root { --background-color-base: transparent !important; --color-base: #ececec !important;
                     --background-color-neutral-subtle: rgba(255,255,255,.04) !important;
@@ -100,6 +105,8 @@ enum ArticleRenderer {
             table, tr, th, td { background-color: transparent !important; color: inherit !important; }
             blockquote { color: #b4b4b4; border-color: rgba(255,255,255,.2); }
             mark.almanac-cite { background: rgba(255, 214, 10, .30); box-shadow: 0 0 0 2px rgba(255, 214, 10, .30); }
+            footer.almanac-attribution { color: #8a8a8a !important; border-top-color: rgba(255,255,255,.10); }
+            footer.almanac-attribution a { text-decoration-color: rgba(255,255,255,.22) !important; }
           }`;
           var s = document.createElement('style'); s.textContent = css;
           (document.head || document.documentElement).appendChild(s);
@@ -127,6 +134,23 @@ enum ArticleRenderer {
             });
             setTimeout(send, 800);
           });
+          // The credit line at the end of the article: source · license · edition.
+          window.almanacAttribution = function(a) {
+            if (!a || !document.body || document.querySelector('footer.almanac-attribution')) return;
+            var f = document.createElement('footer'); f.className = 'almanac-attribution';
+            var add = function(node) {
+              if (f.childNodes.length) f.appendChild(document.createTextNode(' · '));
+              f.appendChild(node);
+            };
+            add(document.createTextNode(a.source));
+            if (a.license) {
+              var l = document.createTextNode(a.license);
+              if (a.licenseURL) { l = document.createElement('a'); l.href = a.licenseURL; l.textContent = a.license; }
+              add(l);
+            }
+            if (a.edition) add(document.createTextNode(a.edition));
+            document.body.appendChild(f);
+          };
           window.almanacHighlight = function(q, title) {
             var h1 = document.querySelector('h1');
             if (h1 && title && h1.textContent.trim().toLowerCase() === title.trim().toLowerCase()) { h1.style.display = 'none'; }

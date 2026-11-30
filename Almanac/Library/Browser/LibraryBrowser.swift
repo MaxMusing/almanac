@@ -432,6 +432,7 @@ final class ArticlePageController: NSObject, ObservableObject {
         let js = """
             (function(){
               window.almanacPage.decorate(\(ArticleRenderer.jsString(sourceLine)));
+              \(LibraryService.shared.attribution(archiveID: ref.archiveID).script)
               \(place)
               return JSON.stringify(window.almanacPage.outline());
             })();
