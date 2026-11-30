@@ -56,6 +56,7 @@ final class AppState: ObservableObject {
         library.refreshFromDisk()
         maps.configure(catalog: catalog)
         let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        restoreDownloads(resume: !UITour.isActive && !isTestHost)
         if !UITour.isActive && !isTestHost {
             Task { await warmEngine() }
         }
@@ -120,16 +121,23 @@ final class AppState: ObservableObject {
     /// its config and tokenizer have only the weights), then loads it.
     func repairModel(_ model: CatalogModel) async {
         if prefs.prefs.activeModelID == model.id { chat.modelStatus = .repairing(name: model.name) }
-        if let group = downloads.group(model.id), group.state == .running || group.state == .verifying { return }
+        // Already going, or paused by the user (Resume carries on).
+        if downloads.group(model.id)?.isUnfinished == true { return }
         retryActions[model.id] = { [weak self] in Task { await self?.repairModel(model) } }
-        do {
-            _ = try await downloads.downloadHuggingFaceModel(model)
-            objectWillChange.send()
-            if prefs.prefs.activeModelID == model.id { await warmEngine() }
-        } catch {
-            Self.log.error("Repairing \(model.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
-            if prefs.prefs.activeModelID == model.id {
-                chat.modelStatus = .failed(name: model.name, message: Self.repairOfflineMessage)
+        downloads.remember(modelRecord(model))
+        downloads.run(model.id) { [weak self] in
+            guard let self else { return }
+            do {
+                _ = try await downloads.downloadHuggingFaceModel(model)
+                downloads.forget(model.id)
+                objectWillChange.send()
+                if prefs.prefs.activeModelID == model.id { await warmEngine() }
+            } catch {
+                guard !DownloadManager.isCancellation(error) else { return }
+                Self.log.error("Repairing \(model.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                if prefs.prefs.activeModelID == model.id {
+                    chat.modelStatus = .failed(name: model.name, message: Self.repairOfflineMessage)
+                }
             }
         }
     }
@@ -145,21 +153,31 @@ final class AppState: ObservableObject {
     func getModel(_ model: CatalogModel, activate: Bool = true) {
         guard ModelFit(model).fits else { return }
         if activate { prefs.prefs.activeModelID = model.id }
-        retryActions[model.id] = { [weak self] in self?.getModel(model, activate: activate) }
-        if activate, installedDirectory(for: model) == nil {
-            chat.modelStatus = .downloading(name: model.name, fraction: 0)
+        // Retry and Resume carry on without switching models again.
+        retryActions[model.id] = { [weak self] in self?.getModel(model, activate: false) }
+        if prefs.prefs.activeModelID == model.id, installedDirectory(for: model) == nil {
+            chat.modelStatus = .downloading(name: model.name, fraction: downloads.group(model.id)?.fraction ?? 0)
         }
-        Task {
+        downloads.remember(modelRecord(model))
+        downloads.run(model.id) { [weak self] in
+            guard let self else { return }
             do {
                 let url = try await downloads.downloadHuggingFaceModel(model)
+                downloads.forget(model.id)
+                objectWillChange.send()
                 if prefs.prefs.activeModelID == model.id {
                     prefs.prefs.activeModelPath = url.path
                     await warmEngine()
                 }
             } catch {
-                print("model download error \(error)")
+                guard !DownloadManager.isCancellation(error) else { return }
+                Self.log.error("Downloading \(model.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             }
         }
+    }
+
+    private func modelRecord(_ model: CatalogModel) -> DownloadRecord {
+        DownloadRecord(id: model.id, kind: .model, catalogID: model.id, label: model.name, totalBytes: model.bytes)
     }
 
     func useModel(_ model: CatalogModel) {
@@ -178,7 +196,22 @@ final class AppState: ObservableObject {
     func getLibraryItem(_ item: CatalogLibraryItem, variant: CatalogZimVariant? = nil) {
         if item.source == "pmtiles" {
             retryActions[item.id] = { [weak self] in self?.getLibraryItem(item) }
-            Task { try? await maps.install(item, downloads: downloads) }
+            // MapLibrary builds an extracted pack at this staging path (with a .journal beside it).
+            let staging = AppPaths.downloads.appendingPathComponent("\(item.id).pmtiles.part")
+            downloads.remember(
+                DownloadRecord(
+                    id: item.id, kind: .library, catalogID: item.id, label: item.name, totalBytes: item.bytes ?? 0,
+                    files: [staging.path]))
+            downloads.run(item.id) { [weak self] in
+                guard let self else { return }
+                do {
+                    try await maps.install(item, downloads: downloads)
+                    downloads.forget(item.id)
+                } catch {
+                    guard !DownloadManager.isCancellation(error) else { return }
+                    Self.log.error("Map \(item.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                }
+            }
             return
         }
         let name = variant?.kiwixName ?? item.kiwixName
@@ -188,14 +221,84 @@ final class AppState: ObservableObject {
         let bytes = variant?.bytes ?? item.bytes ?? 0
         let groupID = variant.map { "\(item.id):\($0.kiwixName)_\($0.flavour)" } ?? item.id
         retryActions[groupID] = { [weak self] in self?.getLibraryItem(item, variant: variant) }
-        Task {
+        downloads.remember(
+            DownloadRecord(
+                id: groupID, kind: .library, catalogID: item.id, kiwixName: variant?.kiwixName,
+                flavour: variant?.flavour, label: label, totalBytes: bytes))
+        downloads.run(groupID) { [weak self] in
+            guard let self else { return }
             do {
                 let url = try await downloads.downloadKiwix(
                     name: name, flavour: flavour, label: label, bytes: bytes, itemID: groupID)
+                downloads.forget(groupID)
                 try library.open(url: url)
             } catch {
-                print("library download error \(error)")
+                guard !DownloadManager.isCancellation(error) else { return }
+                Self.log.error("Library \(groupID, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             }
+        }
+    }
+
+    // MARK: Pause, resume, cancel
+
+    func pauseDownload(_ id: String) {
+        downloads.pause(id)
+    }
+
+    func resumeDownload(_ id: String) {
+        guard let group = downloads.group(id), group.state == .paused || group.state == .failed else { return }
+        retryActions[id]?()
+    }
+
+    /// Stops a download and deletes what it downloaded. A model's finished shards go too: they
+    /// are no use without the rest.
+    func cancelDownload(_ id: String) {
+        Task {
+            await downloads.cancel(id)
+            retryActions[id] = nil
+            if let model = catalog.models.first(where: { $0.id == id }), installedDirectory(for: model) == nil {
+                let dir = AppPaths.models.appendingPathComponent(
+                    "\(model.id)@\(model.hf.revision.prefix(12))", isDirectory: true)
+                try? FileManager.default.removeItem(at: dir)
+                if prefs.prefs.activeModelID == model.id {
+                    let fallback = catalog.models.first { installedDirectory(for: $0) != nil && ModelFit($0).fits }
+                    prefs.prefs.activeModelID = fallback?.id
+                    prefs.prefs.activeModelPath = fallback.flatMap { installedDirectory(for: $0)?.path }
+                    await warmEngine()
+                }
+            }
+            objectWillChange.send()
+        }
+    }
+
+    /// Shows the downloads the last run left unfinished as paused, and carries on with the ones
+    /// that were going when Almanac quit (not the ones the user paused).
+    private func restoreDownloads(resume: Bool) {
+        for record in downloads.restore() {
+            var action: (() -> Void)?
+            switch record.kind {
+            case .model:
+                if let model = catalog.models.first(where: { $0.id == record.catalogID }), ModelFit(model).fits {
+                    action = { [weak self] in self?.getModel(model, activate: false) }
+                }
+            case .library:
+                if let item = catalog.library.first(where: { $0.id == record.catalogID }) {
+                    let variants = [item.testVariant].compactMap { $0 } + (item.chooseOne?.values.map { $0 } ?? [])
+                    let variant = variants.first { $0.kiwixName == record.kiwixName && $0.flavour == record.flavour }
+                    action = { [weak self] in self?.getLibraryItem(item, variant: variant) }
+                }
+            }
+            guard let action else {
+                // Its model or Library item left the catalog.
+                if resume {
+                    Task { await downloads.cancel(record.id) }
+                } else {
+                    downloads.groups.removeAll { $0.id == record.id }
+                }
+                continue
+            }
+            retryActions[record.id] = action
+            if resume && !record.userPaused { action() }
         }
     }
 

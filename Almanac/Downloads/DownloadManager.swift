@@ -1,9 +1,9 @@
-import CryptoKit
 import Foundation
+import os
 
 /// One user-visible download (a whole model, or one Library item), made of one or more files.
 struct DownloadGroup: Identifiable, Hashable, Sendable {
-    enum State: String, Sendable { case running, verifying, done, failed }
+    enum State: String, Sendable { case running, waiting, paused, verifying, done, failed }
     var id: String
     var label: String
     var totalBytes: Int64
@@ -11,38 +11,80 @@ struct DownloadGroup: Identifiable, Hashable, Sendable {
     var inFlightBytes: Int64 = 0
     var state: State = .running
     var error: String?
+    /// Why it is `.waiting`: "Waiting for connection" or "Reconnecting…".
+    var note: String?
+    /// How much of the file has been checked while `.verifying`.
+    var verifiedFraction: Double?
+
+    /// Cancel asks first once this much would be lost.
+    static let confirmCancelBytes: Int64 = 100_000_000
 
     var downloadedBytes: Int64 { completedBytes + inFlightBytes }
     var fraction: Double {
         guard totalBytes > 0 else { return 0 }
         return min(1, Double(downloadedBytes) / Double(totalBytes))
     }
+
+    /// Downloading, waiting for a connection, or checking the file.
+    var isActive: Bool { state == .running || state == .waiting || state == .verifying }
+    /// Started and not finished: active or paused.
+    var isUnfinished: Bool { isActive || state == .paused }
+
+    /// What a progress bar shows: download progress, or how far the check has got.
+    var barFraction: Double { state == .verifying ? (verifiedFraction ?? 1) : fraction }
+
+    /// "Paused · 12.3 GB of 52.7 GB", "Waiting for connection · …", "Verifying… 40%".
+    var statusText: String {
+        let progress = Format.progress(downloadedBytes, of: totalBytes)
+        switch state {
+        case .paused: return "Paused · \(progress)"
+        case .waiting: return "\(note ?? "Waiting for connection") · \(progress)"
+        case .verifying: return verifiedFraction.map { "Verifying… \(Int($0 * 100))%" } ?? "Verifying…"
+        case .failed: return error ?? "The download didn't finish."
+        case .running, .done: return progress
+        }
+    }
 }
 
+/// Runs every download in the app (models, Library files, map packs): each file is fetched with
+/// HTTP ranges into a `.partial` file under Application Support, so pausing, quitting, a crash or
+/// a restart continues where it left off; lost connections are waited out; files with a SHA-256
+/// are checked before they are used; and the Mac stays awake while anything downloads.
 @MainActor
-final class DownloadManager: NSObject, ObservableObject {
+final class DownloadManager: ObservableObject {
     static let shared = DownloadManager()
+    private static let log = Logger(subsystem: "io.github.maxmusing.almanac", category: "downloads")
 
-    @Published var items: [DownloadProgress] = []
-    @Published var groups: [DownloadGroup] = []
+    @Published var groups: [DownloadGroup] = [] {
+        didSet { updateKeepAwake() }
+    }
     /// "About 12 min left" for everything downloading, smoothed and rate-limited by `DownloadETA`.
     @Published var timeLeft: String?
 
-    private var session: URLSession!
-    private var tasks: [String: URLSessionDownloadTask] = [:]
-    private var destinations: [Int: (id: String, group: String, dest: URL, sha256: String?)] = [:]
-    private var resumeData: [String: Data] = [:]
-    private var continuationHandlers: [String: CheckedContinuation<URL, Error>] = [:]
+    /// Server errors are retried this many times in a row; lost connections are waited out for as long as it takes.
+    var maxAttempts = 8
+
+    private let downloader: RangeDownloader
+    private let network: NetworkMonitor
+    private let recordsURL: URL
+    private let stagingDirectory: URL
+    private var records: [DownloadRecord] = []
+    private var lastRecordSave = Date.distantPast
+    private var flows: [String: Task<Void, Never>] = [:]
+    private var flowTokens: [String: UUID] = [:]
+    private var activity: (any NSObjectProtocol)?
     private var eta = DownloadETA()
     private var etaGroupIDs: [String] = []
 
-    override init() {
-        super.init()
-        let config = URLSessionConfiguration.default
-        config.httpMaximumConnectionsPerHost = 4
-        config.timeoutIntervalForRequest = 60
-        config.timeoutIntervalForResource = 60 * 60 * 24
-        session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
+    init(
+        downloader: RangeDownloader = .shared, network: NetworkMonitor = .shared,
+        recordsURL: URL = AppPaths.downloads.appendingPathComponent("active.json"),
+        stagingDirectory: URL = AppPaths.downloads
+    ) {
+        self.downloader = downloader
+        self.network = network
+        self.recordsURL = recordsURL
+        self.stagingDirectory = stagingDirectory
     }
 
     struct Summary: Equatable {
@@ -50,15 +92,28 @@ final class DownloadManager: NSObject, ObservableObject {
         var detail: String
         var fraction: Double
         var failed: Bool
+        var paused = false
+        /// The downloads the card's Pause, Resume and Cancel act on.
+        var groupIDs: [String] = []
     }
 
-    /// What the sidebar shows: active downloads combined, or the first failure.
+    /// What the sidebar shows: active downloads combined, else paused ones, else the first failure.
     var summary: Summary? {
-        let active = groups.filter { $0.state == .running || $0.state == .verifying }
+        let active = groups.filter(\.isActive)
+        let paused = groups.filter { $0.state == .paused }
         if let failed = groups.first(where: { $0.state == .failed }), active.isEmpty {
             return Summary(
                 title: "Download stopped", detail: "\(failed.label) · \(failed.error ?? "Check your connection.")",
-                fraction: failed.fraction, failed: true)
+                fraction: failed.fraction, failed: true, groupIDs: [failed.id])
+        }
+        if active.isEmpty, !paused.isEmpty {
+            let total = paused.reduce(Int64(0)) { $0 + $1.totalBytes }
+            let done = paused.reduce(Int64(0)) { $0 + $1.downloadedBytes }
+            return Summary(
+                title: paused.count == 1 ? paused[0].label : "\(paused.count) downloads",
+                detail: "Paused · " + Format.progress(done, of: total),
+                fraction: total > 0 ? Double(done) / Double(total) : 0, failed: false, paused: true,
+                groupIDs: paused.map(\.id))
         }
         guard !active.isEmpty else { return nil }
         let total = active.reduce(Int64(0)) { $0 + $1.totalBytes }
@@ -67,12 +122,14 @@ final class DownloadManager: NSObject, ObservableObject {
         var detail = Format.progress(done, of: total)
         if active.allSatisfy({ $0.state == .verifying }) {
             detail = "Verifying…"
+        } else if active.allSatisfy({ $0.state == .waiting }) {
+            detail = "\(active[0].note ?? "Waiting for connection") · \(detail)"
         } else if let timeLeft, total > done {
             detail += " · " + timeLeft
         }
         return Summary(
             title: title, detail: detail, fraction: total > 0 ? Double(done) / Double(total) : 0,
-            failed: false)
+            failed: false, groupIDs: active.map(\.id))
     }
 
     func group(_ id: String) -> DownloadGroup? { groups.first { $0.id == id } }
@@ -104,13 +161,32 @@ final class DownloadManager: NSObject, ObservableObject {
             g.totalBytes = totalBytes
             g.state = .running
             g.error = nil
+            g.note = nil
+            g.verifiedFraction = nil
+            // Keep showing what a paused download had until its files report in again.
+            g.inFlightBytes = g.downloadedBytes
+            g.completedBytes = 0
         } create: {
             DownloadGroup(id: id, label: label, totalBytes: totalBytes)
         }
     }
 
     func finishGroup(id: String, error: Error?) {
+        if let error, Self.isCancellation(error) {
+            // Paused, or about to be cancelled: keep what's there for Resume.
+            updateGroup(id) { g in
+                g.state = .paused
+                g.note = nil
+                g.verifiedFraction = nil
+            }
+            syncRecord(id)
+            saveRecords()
+            refreshTimeLeft()
+            return
+        }
         updateGroup(id) { g in
+            g.note = nil
+            g.verifiedFraction = nil
             if let error {
                 g.state = .failed
                 g.error = Self.describe(error)
@@ -120,28 +196,71 @@ final class DownloadManager: NSObject, ObservableObject {
                 g.inFlightBytes = 0
             }
         }
-        if error == nil {
+        if let error {
+            Self.log.error("Download \(id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            syncRecord(id)
+            saveRecords()
+        } else {
+            forget(id)
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
                 self?.groups.removeAll { $0.id == id && $0.state == .done }
             }
         }
+        refreshTimeLeft()
     }
 
     func dismissFailed() {
         groups.removeAll { $0.state == .failed }
     }
 
-    private static func describe(_ error: Error) -> String {
+    /// Plain words for why a download stopped.
+    nonisolated static func describe(_ error: Error) -> String {
+        if let failure = error as? DownloadFailure {
+            switch failure {
+            case .damaged: return "The download was damaged. Try again."
+            case .sourceChanged: return "The file changed on the server. Try again."
+            case .http(let status) where status == 404 || status == 410: return "This file isn't available right now."
+            case .http: return "The server had a problem. Try again later."
+            }
+        }
         let ns = error as NSError
         if ns.domain == NSURLErrorDomain {
             switch ns.code {
-            case NSURLErrorNotConnectedToInternet: return "You're offline. It resumes when you retry."
+            case NSURLErrorNotConnectedToInternet: return "You're offline. It continues when you retry."
             case NSURLErrorTimedOut: return "The server stopped responding."
-            case NSURLErrorCannotDecodeContentData: return "The file didn't match its checksum."
+            case NSURLErrorCannotDecodeContentData: return "The download was damaged. Try again."
             default: break
             }
         }
+        if (ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteOutOfSpaceError)
+            || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOSPC))
+        {
+            return "This Mac is out of space. Free some up and try again."
+        }
         return ns.localizedDescription
+    }
+
+    nonisolated static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    /// Errors worth waiting out and retrying: lost connections and busy servers.
+    nonisolated static func isTransient(_ error: Error) -> Bool {
+        if case .http(let status)? = error as? DownloadFailure { return status == 408 || status == 429 || status >= 500 }
+        let ns = error as NSError
+        guard ns.domain == NSURLErrorDomain else { return false }
+        return [
+            NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorTimedOut,
+            NSURLErrorCannotConnectToHost, NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed,
+            NSURLErrorInternationalRoamingOff, NSURLErrorDataNotAllowed, NSURLErrorSecureConnectionFailed,
+            NSURLErrorCallIsActive,
+        ].contains(ns.code)
+    }
+
+    private nonisolated static func isOffline(_ error: Error) -> Bool {
+        let ns = error as NSError
+        return ns.domain == NSURLErrorDomain
+            && [NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff].contains(ns.code)
     }
 
     private func updateGroup(_ id: String, _ change: (inout DownloadGroup) -> Void, create: (() -> DownloadGroup)? = nil) {
@@ -153,6 +272,133 @@ final class DownloadManager: NSObject, ObservableObject {
         }
     }
 
+    // MARK: Pause, resume, cancel
+
+    /// Runs `work` as download `id`, so it can be paused and cancelled. Returns false when that
+    /// download is already going. After a pause, the new run starts once the old one has stopped.
+    @discardableResult
+    func run(_ id: String, _ work: @escaping @MainActor () async -> Void) -> Bool {
+        let previous = flows[id]
+        if let previous, !previous.isCancelled { return false }
+        let token = UUID()
+        flowTokens[id] = token
+        flows[id] = Task { [weak self] in
+            await previous?.value
+            await work()
+            guard let self, self.flowTokens[id] == token else { return }
+            self.flows[id] = nil
+            self.flowTokens[id] = nil
+        }
+        return true
+    }
+
+    /// Stops a download and keeps what it has, for Resume (also after a relaunch).
+    func pause(_ id: String) {
+        guard let g = group(id), g.isActive else { return }
+        updateGroup(id) { g in
+            g.state = .paused
+            g.note = nil
+            g.verifiedFraction = nil
+        }
+        if let i = records.firstIndex(where: { $0.id == id }) { records[i].userPaused = true }
+        flows[id]?.cancel()
+        syncRecord(id)
+        saveRecords()
+        refreshTimeLeft()
+    }
+
+    /// Stops a download and deletes its partial files. Finished files that belong to other
+    /// things (a model's other shards, shared map fonts) are the caller's to remove.
+    func cancel(_ id: String) async {
+        if let flow = flows[id] {
+            flow.cancel()
+            await flow.value
+        }
+        if let record = record(id) {
+            for url in record.cancelDebris(staging: stagingDirectory) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        forget(id)
+        groups.removeAll { $0.id == id }
+        refreshTimeLeft()
+    }
+
+    // MARK: Records kept across launches
+
+    func record(_ id: String) -> DownloadRecord? { records.first { $0.id == id } }
+
+    /// Keeps `record` across launches, or marks a kept one as running again.
+    func remember(_ record: DownloadRecord) {
+        if let i = records.firstIndex(where: { $0.id == record.id }) {
+            records[i].label = record.label
+            records[i].userPaused = false
+            for file in record.files where !records[i].files.contains(file) { records[i].files.append(file) }
+        } else {
+            records.append(record)
+        }
+        saveRecords()
+    }
+
+    func forget(_ id: String) {
+        guard records.contains(where: { $0.id == id }) else { return }
+        records.removeAll { $0.id == id }
+        saveRecords()
+    }
+
+    /// Loads the downloads the last run left unfinished and shows them as paused.
+    func restore() -> [DownloadRecord] {
+        records = DownloadRecordStore.load(recordsURL)
+        for r in records where group(r.id) == nil {
+            var g = DownloadGroup(id: r.id, label: r.label, totalBytes: r.totalBytes)
+            g.completedBytes = min(r.downloadedBytes, r.totalBytes)
+            g.state = .paused
+            groups.append(g)
+        }
+        return records
+    }
+
+    /// Stores how far every download has got, e.g. when Almanac quits.
+    func saveProgress() {
+        for record in records { syncRecord(record.id) }
+        saveRecords()
+    }
+
+    func saveRecords() {
+        lastRecordSave = Date()
+        DownloadRecordStore.save(records, to: recordsURL)
+    }
+
+    private func syncRecord(_ id: String) {
+        guard let i = records.firstIndex(where: { $0.id == id }), let g = group(id) else { return }
+        records[i].downloadedBytes = g.downloadedBytes
+        records[i].totalBytes = g.totalBytes
+    }
+
+    private func noteFile(_ url: URL, group id: String) {
+        guard let i = records.firstIndex(where: { $0.id == id }), !records[i].files.contains(url.path) else { return }
+        records[i].files.append(url.path)
+        saveRecords()
+    }
+
+    // MARK: Keeping the Mac awake
+
+    private func updateKeepAwake() {
+        let busy = groups.contains(where: \.isActive)
+        if busy, activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .idleSystemSleepDisabled], reason: "Downloading to Almanac")
+        } else if !busy, let activity {
+            ProcessInfo.processInfo.endActivity(activity)
+            self.activity = nil
+        }
+    }
+
+    // MARK: Files
+
+    /// Downloads one file of group `group` to `destination`, continuing a partial download when
+    /// there is one, and checks it against `sha256` when given. `expectedBytes` is treated as exact
+    /// only alongside a hash (both pinned together); otherwise it only feeds the progress.
     func download(
         id: String,
         label: String,
@@ -163,37 +409,101 @@ final class DownloadManager: NSObject, ObservableObject {
         sha256: String?
     ) async throws -> URL {
         let groupID = group ?? id
-        if FileManager.default.fileExists(atPath: destination.path) {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: destination.path) {
             updateGroup(groupID) { $0.completedBytes += expectedBytes ?? 0 }
             return destination
         }
-        try? FileManager.default.createDirectory(
-            at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-
-        update(
-            DownloadProgress(
-                id: id, label: label, fraction: 0, bytesDownloaded: 0,
-                bytesTotal: expectedBytes ?? 0, state: .running))
-
-        let url = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<URL, Error>) in
-            continuationHandlers[id] = cont
-            let task: URLSessionDownloadTask
-            if let data = resumeData[id] {
-                task = session.downloadTask(withResumeData: data)
-                resumeData[id] = nil
-            } else {
-                task = session.downloadTask(with: url)
+        noteFile(destination, group: groupID)
+        let hash = sha256.flatMap { $0.count == 64 ? $0.lowercased() : nil }
+        let exact = hash != nil ? expectedBytes : nil
+        let downloader = downloader
+        let partial = try await withRetries(group: groupID) {
+            try await downloader.fetch(url, to: destination, exactBytes: exact, sha256: hash) { written in
+                Task { @MainActor in self.progress(group: groupID, written: written) }
             }
-            tasks[id] = task
-            destinations[task.taskIdentifier] = (id, groupID, destination, sha256)
-            task.resume()
         }
+        if let hash {
+            updateGroup(groupID) { g in
+                g.state = .verifying
+                g.verifiedFraction = 0
+            }
+            let ok = try await FileHasher.verify(partial, sha256: hash) { fraction in
+                Task { @MainActor in
+                    self.updateGroup(groupID) { if $0.state == .verifying { $0.verifiedFraction = fraction } }
+                }
+            }
+            guard ok else {
+                Self.log.error("\(destination.lastPathComponent, privacy: .public) didn't match its SHA-256")
+                RangeDownloader.removePartial(for: destination)
+                throw DownloadFailure.damaged
+            }
+        }
+        try? fm.removeItem(at: destination)
+        try fm.moveItem(at: partial, to: destination)
+        try? fm.removeItem(at: RangeDownloader.sidecarURL(for: destination))
+        let size = RangeDownloader.fileSize(destination)
         updateGroup(groupID) { g in
-            g.completedBytes += expectedBytes ?? 0
+            g.completedBytes += expectedBytes ?? size
             g.inFlightBytes = 0
+            g.verifiedFraction = nil
+            if g.state == .verifying { g.state = .running }
         }
-        return url
+        return destination
     }
+
+    /// Runs `attempt` until it succeeds: a lost connection shows "Waiting for connection" and
+    /// continues when it's back; server hiccups are retried with backoff, then reported.
+    private func withRetries<T: Sendable>(group id: String, _ attempt: () async throws -> T) async throws -> T {
+        var failures = 0
+        while true {
+            try Task.checkCancellation()
+            let before = group(id)?.downloadedBytes ?? 0
+            do {
+                let value = try await attempt()
+                updateGroup(id) { g in
+                    if g.state == .waiting { g.state = .running }
+                    g.note = nil
+                }
+                return value
+            } catch {
+                if Task.isCancelled || Self.isCancellation(error) { throw CancellationError() }
+                guard Self.isTransient(error) else { throw error }
+                let offline = !network.isOnline || Self.isOffline(error)
+                if (group(id)?.downloadedBytes ?? 0) > before { failures = 0 }
+                failures += 1
+                if !offline && failures > maxAttempts { throw error }
+                Self.log.info("Download \(id, privacy: .public) waiting to retry: \(String(describing: error), privacy: .public)")
+                updateGroup(id) { g in
+                    g.state = .waiting
+                    g.note = offline ? "Waiting for connection" : "Reconnecting…"
+                }
+                refreshTimeLeft()
+                try await network.waitBeforeRetry(seconds: NetworkMonitor.backoff(attempt: failures))
+                updateGroup(id) { g in
+                    if g.state == .waiting { g.state = .running }
+                    g.note = nil
+                }
+            }
+        }
+    }
+
+    private func progress(group id: String, written: Int64) {
+        updateGroup(id) { g in
+            g.inFlightBytes = written
+            if g.state == .waiting {
+                g.state = .running
+                g.note = nil
+            }
+        }
+        if Date().timeIntervalSince(lastRecordSave) > 5, records.contains(where: { $0.id == id }) {
+            syncRecord(id)
+            saveRecords()
+        }
+        refreshTimeLeft()
+    }
+
+    // MARK: Models
 
     func downloadHuggingFaceModel(_ model: CatalogModel) async throws -> URL {
         let destRoot = AppPaths.models.appendingPathComponent(
@@ -210,7 +520,13 @@ final class DownloadManager: NSObject, ObservableObject {
         for file in missing {
             try? FileManager.default.removeItem(at: destRoot.appendingPathComponent(file.path))
         }
-        beginGroup(id: model.id, label: model.name, totalBytes: missing.reduce(0) { $0 + ($1.bytes ?? 0) })
+        // Progress covers the whole model, so a resumed download picks up where the bar left off.
+        let missingBytes = missing.reduce(Int64(0)) { $0 + ($1.bytes ?? 0) }
+        beginGroup(id: model.id, label: model.name, totalBytes: model.bytes)
+        updateGroup(model.id) { g in
+            g.completedBytes = max(0, model.bytes - missingBytes)
+            g.inFlightBytes = 0
+        }
         do {
             for file in missing {
                 let url = URL(
@@ -230,7 +546,7 @@ final class DownloadManager: NSObject, ObservableObject {
                     sha256: file.sha256
                 )
             }
-            guard model.missingFiles(in: destRoot).isEmpty else { throw URLError(.cannotDecodeContentData) }
+            guard model.missingFiles(in: destRoot).isEmpty else { throw DownloadFailure.damaged }
             try Data().write(to: ready)
             finishGroup(id: model.id, error: nil)
             return destRoot
@@ -239,6 +555,8 @@ final class DownloadManager: NSObject, ObservableObject {
             throw error
         }
     }
+
+    // MARK: Library
 
     /// Library file already on disk for a Kiwix name (any edition), if any.
     static func existingZim(named name: String, flavour: String) -> URL? {
@@ -251,6 +569,14 @@ final class DownloadManager: NSObject, ObservableObject {
             .first
     }
 
+    private struct KiwixSource {
+        var url: URL
+        var bytes: Int64?
+        var sha256: String?
+        /// Kept from an earlier run rather than looked up now.
+        var remembered: Bool
+    }
+
     func downloadKiwix(name: String, flavour: String, label: String, bytes: Int64, itemID: String)
         async throws -> URL
     {
@@ -259,13 +585,17 @@ final class DownloadManager: NSObject, ObservableObject {
         }
         beginGroup(id: itemID, label: label, totalBytes: bytes)
         do {
-            let zimURL = try await resolveKiwixURL(name: name, flavour: flavour)
-            let filename = zimURL.lastPathComponent
-            let finalURL = AppPaths.library.appendingPathComponent(filename)
-            let staging = AppPaths.downloads.appendingPathComponent(filename + ".new")
-            let downloaded = try await download(
-                id: itemID, label: label, group: itemID, from: zimURL, to: staging,
-                expectedBytes: bytes, sha256: nil)
+            var source = try await kiwixSource(itemID: itemID, name: name, flavour: flavour, fresh: false)
+            let downloaded: URL
+            do {
+                downloaded = try await downloadKiwixFile(source, itemID: itemID, label: label, fallbackBytes: bytes)
+            } catch DownloadFailure.http(let status) where source.remembered && (status == 404 || status == 410) {
+                // The edition it started on is gone from the server; get the current one.
+                RangeDownloader.removePartial(for: kiwixStaging(source.url))
+                source = try await kiwixSource(itemID: itemID, name: name, flavour: flavour, fresh: true)
+                downloaded = try await downloadKiwixFile(source, itemID: itemID, label: label, fallbackBytes: bytes)
+            }
+            let finalURL = AppPaths.library.appendingPathComponent(source.url.lastPathComponent)
             if FileManager.default.fileExists(atPath: finalURL.path) {
                 try FileManager.default.removeItem(at: finalURL)
             }
@@ -278,7 +608,42 @@ final class DownloadManager: NSObject, ObservableObject {
         }
     }
 
-    private func resolveKiwixURL(name: String, flavour: String) async throws -> URL {
+    private func kiwixStaging(_ url: URL) -> URL {
+        stagingDirectory.appendingPathComponent(url.lastPathComponent + ".new")
+    }
+
+    private func downloadKiwixFile(_ source: KiwixSource, itemID: String, label: String, fallbackBytes: Int64)
+        async throws -> URL
+    {
+        if let exact = source.bytes { updateGroup(itemID) { $0.totalBytes = exact } }
+        return try await download(
+            id: itemID, label: label, group: itemID, from: source.url, to: kiwixStaging(source.url),
+            expectedBytes: source.bytes ?? fallbackBytes, sha256: source.sha256)
+    }
+
+    /// The file to download, with the size and SHA-256 Kiwix publishes for it. A download that was
+    /// already under way keeps its file, so a newer edition doesn't strand the partial.
+    private func kiwixSource(itemID: String, name: String, flavour: String, fresh: Bool) async throws -> KiwixSource {
+        if !fresh, let r = record(itemID), let url = r.sourceURL {
+            return KiwixSource(url: url, bytes: r.sourceBytes, sha256: r.sourceSHA256, remembered: true)
+        }
+        let resolved = try await withRetries(group: itemID) {
+            try await Self.resolveKiwixURL(name: name, flavour: flavour)
+        }
+        let info = await KiwixChecksum.fetch(for: resolved.file, meta4: resolved.meta4)
+        if info.sha256 == nil {
+            Self.log.error("No SHA-256 published for \(resolved.file.lastPathComponent, privacy: .public)")
+        }
+        if let i = records.firstIndex(where: { $0.id == itemID }) {
+            records[i].sourceURL = resolved.file
+            records[i].sourceBytes = info.bytes
+            records[i].sourceSHA256 = info.sha256
+            saveRecords()
+        }
+        return KiwixSource(url: resolved.file, bytes: info.bytes, sha256: info.sha256, remembered: false)
+    }
+
+    private nonisolated static func resolveKiwixURL(name: String, flavour: String) async throws -> ResolvedKiwixFile {
         let query = "https://opds.library.kiwix.org/catalog/v2/entries?count=5&name=\(name)"
         let (data, _) = try await URLSession.shared.data(from: URL(string: query)!)
         let xml = String(data: data, encoding: .utf8) ?? ""
@@ -293,137 +658,16 @@ final class DownloadManager: NSObject, ObservableObject {
             } ?? hrefs.first
         guard let meta4 else {
             if name == "wikipedia_en_100" {
-                return URL(string: "https://download.kiwix.org/zim/wikipedia/wikipedia_en_100_full_2026-11.zim")!
+                let file = "https://download.kiwix.org/zim/wikipedia/wikipedia_en_100_full_2026-11.zim"
+                return ResolvedKiwixFile(file: URL(string: file)!, meta4: URL(string: file + ".meta4"))
             }
             throw URLError(.badURL)
         }
-        return URL(string: String(meta4.dropLast(6)))!
-    }
-
-    private func update(_ item: DownloadProgress) {
-        if let idx = items.firstIndex(where: { $0.id == item.id }) {
-            items[idx] = item
-        } else {
-            items.append(item)
-        }
-    }
-
-    private func finish(id: String, result: Result<URL, Error>) {
-        switch result {
-        case .success(let url):
-            update(
-                DownloadProgress(
-                    id: id, label: items.first(where: { $0.id == id })?.label ?? id,
-                    fraction: 1, bytesDownloaded: 0, bytesTotal: 0, state: .done))
-            continuationHandlers[id]?.resume(returning: url)
-        case .failure(let error):
-            update(
-                DownloadProgress(
-                    id: id, label: items.first(where: { $0.id == id })?.label ?? id,
-                    fraction: 0, bytesDownloaded: 0, bytesTotal: 0, state: .failed))
-            continuationHandlers[id]?.resume(throwing: error)
-        }
-        continuationHandlers[id] = nil
-        tasks[id] = nil
-    }
-
-    fileprivate func progress(taskID: Int, written: Int64, expected: Int64) {
-        guard let meta = destinations[taskID] else { return }
-        let total = expected > 0 ? expected : 0
-        update(
-            DownloadProgress(
-                id: meta.id, label: items.first(where: { $0.id == meta.id })?.label ?? meta.id,
-                fraction: total > 0 ? Double(written) / Double(total) : 0,
-                bytesDownloaded: written, bytesTotal: total, state: .running))
-        updateGroup(meta.group) { g in
-            g.inFlightBytes = written
-            g.state = .running
-        }
-        refreshTimeLeft()
-    }
-
-    fileprivate func completed(taskID: Int, tmp: URL) {
-        guard let meta = destinations[taskID] else { return }
-        do {
-            try? FileManager.default.removeItem(at: meta.dest)
-            try FileManager.default.createDirectory(
-                at: meta.dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try FileManager.default.moveItem(at: tmp, to: meta.dest)
-            if let expected = meta.sha256, expected.count == 64 {
-                updateGroup(meta.group) { $0.state = .verifying }
-                let dest = meta.dest
-                Task.detached(priority: .utility) {
-                    let ok = (try? verifySHA256(file: dest, expected: expected)) ?? false
-                    await MainActor.run {
-                        if ok {
-                            self.finish(id: meta.id, result: .success(dest))
-                        } else {
-                            try? FileManager.default.removeItem(at: dest)
-                            self.finish(id: meta.id, result: .failure(URLError(.cannotDecodeContentData)))
-                        }
-                    }
-                }
-                return
-            }
-            finish(id: meta.id, result: .success(meta.dest))
-        } catch {
-            finish(id: meta.id, result: .failure(error))
-        }
-    }
-
-    fileprivate func failed(taskID: Int, error: Error) {
-        guard let meta = destinations[taskID] else { return }
-        if let resume = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
-            resumeData[meta.id] = resume
-        }
-        finish(id: meta.id, result: .failure(error))
+        return ResolvedKiwixFile(file: URL(string: String(meta4.dropLast(6)))!, meta4: URL(string: meta4))
     }
 }
 
-extension DownloadManager: URLSessionDownloadDelegate {
-    nonisolated func urlSession(
-        _ session: URLSession, downloadTask: URLSessionDownloadTask,
-        didFinishDownloadingTo location: URL
-    ) {
-        let taskID = downloadTask.taskIdentifier
-        // The system deletes `location` when this returns, so move it first.
-        let keep = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try? FileManager.default.moveItem(at: location, to: keep)
-        Task { @MainActor in self.completed(taskID: taskID, tmp: keep) }
-    }
-
-    nonisolated func urlSession(
-        _ session: URLSession, downloadTask: URLSessionDownloadTask,
-        didWriteData bytesWritten: Int64, totalBytesWritten: Int64,
-        totalBytesExpectedToWrite: Int64
-    ) {
-        let taskID = downloadTask.taskIdentifier
-        Task { @MainActor in
-            self.progress(taskID: taskID, written: totalBytesWritten, expected: totalBytesExpectedToWrite)
-        }
-    }
-
-    nonisolated func urlSession(
-        _ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?
-    ) {
-        guard let error else { return }
-        let taskID = task.taskIdentifier
-        Task { @MainActor in self.failed(taskID: taskID, error: error) }
-    }
-}
-
-private func verifySHA256(file: URL, expected: String) throws -> Bool {
-    let handle = try FileHandle(forReadingFrom: file)
-    defer { try? handle.close() }
-    var hasher = SHA256()
-    while autoreleasepool(invoking: {
-        let chunk = try? handle.read(upToCount: 4 * 1024 * 1024)
-        if let chunk, !chunk.isEmpty {
-            hasher.update(data: chunk)
-            return true
-        }
-        return false
-    }) {}
-    let hex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
-    return hex == expected.lowercased()
+private struct ResolvedKiwixFile: Sendable {
+    var file: URL
+    var meta4: URL?
 }

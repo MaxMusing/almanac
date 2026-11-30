@@ -190,7 +190,7 @@ extension DownloadManager {
     func setInFlight(_ bytes: Int64, group id: String) {
         guard let i = groups.firstIndex(where: { $0.id == id }) else { return }
         groups[i].inFlightBytes = bytes
-        groups[i].state = .running
+        if groups[i].state != .paused { groups[i].state = .running }
         refreshTimeLeft()
     }
 }
