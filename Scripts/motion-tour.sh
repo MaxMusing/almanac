@@ -6,6 +6,7 @@
 #   Scripts/motion-tour.sh <out-dir> [--only m1-palette,m3-reader] [--appearance dark]
 #   Scripts/motion-tour.sh <out-dir> --slow-motion 4          # Debug: every animation 4x slower
 #   TOUR_TIMEOUT=600 Scripts/motion-tour.sh <out-dir> --only m6-stream --e2e "question"
+#   TOUR_NO_VIDEO=1 Scripts/motion-tour.sh <out-dir> ...       # frame pacing only, no capture load
 set -euo pipefail
 OUT="${1:?usage: motion-tour.sh <out-dir> [app args]}"
 shift
@@ -21,7 +22,10 @@ for d in models library; do
 done
 rm -f "$OUT/tour.log"
 
-ALMANAC_DATA_ROOT="$TOUR_ROOT" "$APP" --motion-tour "$OUT" "$@" &
+# Saved window state is shared per bundle ID; a run that ended windowless must not start the
+# next one without a window. It goes first: AppKit reads "-key value" pairs, so a trailing bare
+# flag like --reduce-motion would swallow it.
+ALMANAC_DATA_ROOT="$TOUR_ROOT" "$APP" -ApplePersistenceIgnoreState YES --motion-tour "$OUT" "$@" &
 PID=$!
 for _ in $(seq 1 $(( ${TOUR_TIMEOUT:-180} * 2 ))); do
   kill -0 "$PID" 2>/dev/null || break

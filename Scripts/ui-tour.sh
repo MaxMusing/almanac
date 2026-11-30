@@ -20,7 +20,10 @@ for d in models library; do
 done
 rm -f "$OUT/tour.log"
 
-ALMANAC_DATA_ROOT="$TOUR_ROOT" "$APP" --ui-tour "$OUT" "$@" &
+# Saved window state is shared per bundle ID; a run that ended windowless must not start the
+# next one without a window. It goes first: AppKit reads "-key value" pairs, so a trailing bare
+# flag would swallow it.
+ALMANAC_DATA_ROOT="$TOUR_ROOT" "$APP" -ApplePersistenceIgnoreState YES --ui-tour "$OUT" "$@" &
 PID=$!
 for _ in $(seq 1 $(( ${TOUR_TIMEOUT:-120} * 2 ))); do
   kill -0 "$PID" 2>/dev/null || break

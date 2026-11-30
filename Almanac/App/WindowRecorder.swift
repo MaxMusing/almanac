@@ -128,19 +128,29 @@ final class FrameMonitor: NSObject {
         var hz: Int
         var dropped: Int
         var longestMs: Double
+        /// Gaps of 50 ms or more, as (seconds into the scene, gap in ms).
+        var stalls: [(at: Double, ms: Double)]
         var description: String {
             let pct = frames > 0 ? Double(frames - dropped) / Double(frames) * 100 : 100
-            return "\(frames) frames at \(hz) Hz, \(dropped) late (\(String(format: "%.1f", pct))% on time), longest \(String(format: "%.0f", longestMs)) ms"
+            var s = "\(frames) frames at \(hz) Hz, \(dropped) late (\(String(format: "%.1f", pct))% on time), longest \(String(format: "%.0f", longestMs)) ms"
+            if !stalls.isEmpty {
+                s += "; stalls " + stalls.map { String(format: "%.2fs:%.0fms", $0.at, $0.ms) }.joined(separator: " ")
+            }
+            return s
         }
     }
 
     private var link: CADisplayLink?
+    private var first: CFTimeInterval = 0
     private var last: CFTimeInterval = 0
     private var period: CFTimeInterval = 1 / 60
     private var intervals: [CFTimeInterval] = []
+    private var stalls: [(at: Double, ms: Double)] = []
 
     func start(in view: NSView) {
         intervals = []
+        stalls = []
+        first = 0
         last = 0
         let link = view.displayLink(target: self, selector: #selector(tick(_:)))
         link.add(to: .main, forMode: .common)
@@ -149,7 +159,13 @@ final class FrameMonitor: NSObject {
 
     @objc private func tick(_ link: CADisplayLink) {
         if link.duration > 0 { period = link.duration }
-        if last > 0 { intervals.append(link.timestamp - last) }
+        if last > 0 {
+            let gap = link.timestamp - last
+            intervals.append(gap)
+            if gap >= 0.05 { stalls.append((last - first, gap * 1000)) }
+        } else {
+            first = link.timestamp
+        }
         last = link.timestamp
     }
 
@@ -160,6 +176,6 @@ final class FrameMonitor: NSObject {
         let missed = late.reduce(0) { $0 + max(1, Int(($1 / period).rounded()) - 1) }
         return Summary(
             frames: intervals.count + missed, hz: Int((1 / period).rounded()), dropped: missed,
-            longestMs: (intervals.max() ?? 0) * 1000)
+            longestMs: (intervals.max() ?? 0) * 1000, stalls: stalls)
     }
 }

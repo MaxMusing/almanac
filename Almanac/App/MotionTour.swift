@@ -27,14 +27,18 @@ enum MotionTour {
             await scene.prepare(app)
             try? await Task.sleep(for: .seconds(0.8))
             guard let window = UITour.mainWindow(), let view = window.contentView else { continue }
-            let recorder = WindowRecorder(
-                windowNumber: window.windowNumber, url: dir.appendingPathComponent("\(scene.name).mov"))
+            // TOUR_NO_VIDEO=1 measures frame pacing without the capture's own WindowServer load.
+            let recorder =
+                ProcessInfo.processInfo.environment["TOUR_NO_VIDEO"] == "1"
+                ? nil
+                : WindowRecorder(
+                    windowNumber: window.windowNumber, url: dir.appendingPathComponent("\(scene.name).mov"))
             let monitor = FrameMonitor()
-            recorder.start()
+            recorder?.start()
             monitor.start(in: view)
             await scene.play(app)
             let summary = monitor.stop()
-            let frames = await recorder.stop()
+            let frames = await recorder?.stop() ?? 0
             UITour.log("\(scene.name): \(summary); video \(frames) frames")
             await TourScript.reset(app)
         }
@@ -126,6 +130,11 @@ enum MotionTour {
                     name: "m6-stream",
                     prepare: { app in
                         await chatReady(app)
+                        if app.activeModel == nil,
+                            let installed = app.catalog.models.first(where: { app.installedDirectory(for: $0) != nil })
+                        {
+                            app.prefs.prefs.activeModelID = installed.id
+                        }
                         await app.warmEngine()
                         UITour.log("m6-stream: model status \(app.chat.modelStatus)")
                         app.chat.newChat()
@@ -135,6 +144,12 @@ enum MotionTour {
                     await type(question)
                     await key("\r", code: 36)
                     let started = Date()
+                    while app.chat.isGenerating, app.chat.live.message?.content.isEmpty ?? true,
+                        Date().timeIntervalSince(started) < 120
+                    {
+                        await wait(0.05)
+                    }
+                    UITour.log(String(format: "m6-stream: first words after %.1fs", Date().timeIntervalSince(started)))
                     await waitForAnswer(app, timeout: 240)
                     UITour.log("m6-stream: answered in \(Int(Date().timeIntervalSince(started)))s")
                     await wait(1.0)
