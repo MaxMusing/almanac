@@ -32,6 +32,15 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
     private static let parameters = GenerateParameters(
         maxTokens: 2048, temperature: 0.6, topP: 0.95, toolCallPolicy: .init(recovery: .permissive))
 
+    /// While the model runs, its weights and cache stay resident instead of being paged out
+    /// under memory pressure (mid-answer stalls); the limit drops back once it's idle.
+    private static let wiredPolicy = WiredFixedPolicy(limit: GPU.maxRecommendedWorkingSetBytes() ?? 0)
+
+    private static func wired<R>(_ body: () async throws -> R) async rethrows -> R {
+        guard wiredPolicy.bytes > 0 else { return try await body() }
+        return try await WiredMemoryTicket(size: wiredPolicy.bytes, policy: wiredPolicy).withWiredLimit(body)
+    }
+
     func load(modelDirectory: URL, modelID: String) async throws {
         await unload()
         let tokenizerLoader = HuggingFaceTokenizerLoader()
@@ -82,7 +91,9 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
             try? await container.perform(nonSendable: request) { context, request in
                 let prompt = try await request.tokens(context)
                 guard !cache.covers(prompt) else { return }
-                _ = try await Self.prefixCache(for: prompt, request: request, context: context, store: cache)
+                _ = try await Self.wired {
+                    try await Self.prefixCache(for: prompt, request: request, context: context, store: cache)
+                }
             }
         }
     }
@@ -103,8 +114,10 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
                     }
                     let reuses = reusesCache
                     try await container.perform(nonSendable: request) { context, request in
-                        try await Self.generate(
-                            request, context: context, store: reuses ? cache : nil, continuation: continuation)
+                        try await Self.wired {
+                            try await Self.generate(
+                                request, context: context, store: reuses ? cache : nil, continuation: continuation)
+                        }
                     }
                     continuation.yield(.init(kind: .finished))
                     continuation.finish()
