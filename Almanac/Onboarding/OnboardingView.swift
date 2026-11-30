@@ -338,6 +338,7 @@ struct CheckRow<Content: View>: View {
         }
         .buttonStyle(.plain)
         .pointerHover($hovering)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -352,6 +353,8 @@ struct StepPills: View {
                     .frame(width: i == current ? 22 : 8, height: 4)
             }
         }
+        .accessibilityElement()
+        .accessibilityLabel("Step \(current) of \(total)")
     }
 }
 
@@ -386,6 +389,7 @@ struct OptionCard<Content: View>: View {
         }
         .buttonStyle(PressableButtonStyle(scale: DS.Motion.cardPressScale))
         .pointerHover($hovering)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder private var indicator: some View {

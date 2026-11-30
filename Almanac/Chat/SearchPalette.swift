@@ -62,6 +62,12 @@ struct SearchPalette: View {
                                         selection = index
                                         openSelected()
                                     }
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityAddTraits(index == selection ? [.isButton, .isSelected] : .isButton)
+                                    .accessibilityAction {
+                                        selection = index
+                                        openSelected()
+                                    }
                                     .onContinuousHover { phase in
                                         guard case .active = phase else { return }
                                         let location = NSEvent.mouseLocation

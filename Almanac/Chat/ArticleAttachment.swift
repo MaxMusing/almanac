@@ -76,6 +76,9 @@ struct ArticleChip: View {
                     .font(DS.Font.caption)
                     .foregroundStyle(DS.Color.textTertiary)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
+            .accessibilityAction { onOpen?() }
             if let onRemove {
                 Button(action: onRemove) {
                     Icon(.x, size: 10, weight: .bold)
@@ -86,6 +89,7 @@ struct ArticleChip: View {
                 }
                 .buttonStyle(PressableButtonStyle(scale: DS.Motion.iconPressScale))
                 .help("Remove article")
+                .accessibilityLabel("Remove article")
                 .opacity(hovering ? 1 : 0.7)
             }
         }

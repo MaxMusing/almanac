@@ -11,7 +11,7 @@ make build          # Debug .app
 make run            # build + launch
 make test           # unit tests
 make test-e2e       # tiny model + WikiMed mini ZIM (needs fixtures)
-make lint           # swift-format --lint
+make lint           # swift-format --lint + design and accessibility rules
 make catalog-check  # validate catalog/catalog.json
 make release VERSION=0.1.0   # dist/Almanac.dmg — see docs/RELEASING.md
 ```

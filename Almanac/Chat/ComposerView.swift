@@ -94,6 +94,7 @@ private struct ComposerBody: View {
         .buttonStyle(PressableButtonStyle(scale: DS.Motion.iconPressScale))
         .disabled(!active)
         .help(generating ? "Stop" : "Send")
+        .accessibilityLabel(generating ? "Stop answering" : "Send")
         .tourAnchor("composer-send")
     }
 }
@@ -108,6 +109,8 @@ struct ComposerTextView: NSViewRepresentable {
     var onCancel: (() -> Void)? = nil
     var minHeight: CGFloat = 22
     var maxHeight: CGFloat = 220
+    /// What VoiceOver calls the field.
+    var accessibilityLabel = "Ask anything"
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -124,6 +127,7 @@ struct ComposerTextView: NSViewRepresentable {
         tv.onSubmit = { context.coordinator.parent.onSubmit() }
         tv.onCancel = onCancel
         tv.isRichText = false
+        tv.setAccessibilityLabel(accessibilityLabel)
         tv.allowsUndo = true
         tv.font = .systemFont(ofSize: 15)
         tv.textColor = .labelColor

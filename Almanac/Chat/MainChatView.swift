@@ -30,6 +30,7 @@ struct MainChatView: View {
                                     Image(icon: .notePencil)
                                 }
                                 .help("New chat (⌘N)")
+                .accessibilityLabel("New chat")
                             }
                         }
                         if #available(macOS 26.0, *) {
@@ -43,6 +44,7 @@ struct MainChatView: View {
                                     Image(icon: .book)
                                 }
                                 .help("Reader (⌥⌘R)")
+                                .accessibilityLabel("Show reader")
                             }
                         }
                     }

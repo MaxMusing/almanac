@@ -13,6 +13,7 @@ struct MapScreen: View {
             ZStack {
                 DS.Color.surfaceSecondary
                 MapWebView(map: map)
+                    .accessibilityLabel("Map")
                     .opacity(map.ready ? 1 : 0)
                     .animation(DS.Motion.reveal, value: map.ready)
             }
@@ -93,6 +94,7 @@ private struct MapResultsPanel: View {
                     row(result)
                 }
                 .buttonStyle(RowButtonStyle(selected: map.resultIndex == i))
+                .accessibilityAddTraits(map.resultIndex == i ? .isSelected : [])
             }
         }
         .padding(6)
@@ -280,6 +282,8 @@ struct MapPackRow: View {
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .help("More")
+                .accessibilityLabel("More for \(status.item.name)")
             } else {
                 Button("Get") { app.getLibraryItem(status.item) }
                     .buttonStyle(SecondaryButtonStyle())

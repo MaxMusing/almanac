@@ -186,6 +186,7 @@ private struct FeaturedArticleCard: View {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
+                    .accessibilityHidden(true)
                     .frame(width: 300)
                     .frame(maxHeight: .infinity)
                     .clipped()
@@ -291,6 +292,7 @@ private struct CollectionCard: View {
                 }
                 .buttonStyle(GhostButtonStyle(height: 26))
                 .help("Random article")
+                .accessibilityLabel("Random article from \(info.name)")
                 if info.mainPath != nil {
                     Button("Open") { browser.openMainPage(archiveID: info.id) }
                         .buttonStyle(SecondaryButtonStyle(height: 26))
@@ -333,5 +335,6 @@ struct CollectionIcon: View {
         .background(RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).fill(DS.Color.surface))
         .overlay(
             RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).strokeBorder(DS.Color.borderLight, lineWidth: 1))
+        .accessibilityHidden(true)
     }
 }

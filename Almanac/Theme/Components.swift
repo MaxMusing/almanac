@@ -125,7 +125,13 @@ struct IconButton: View {
         .buttonStyle(PressableButtonStyle(scale: DS.Motion.iconPressScale))
         .help(help)
         .pointerHover($hovering)
-        .accessibilityLabel(help)
+        .accessibilityLabel(Self.spoken(help))
+    }
+
+    /// The tooltip without its shortcut: "Previous (⇧⌘G)" is read as "Previous".
+    nonisolated static func spoken(_ help: String) -> String {
+        guard help.hasSuffix(")"), let open = help.range(of: " (", options: .backwards) else { return help }
+        return String(help[..<open.lowerBound])
     }
 }
 
@@ -232,6 +238,9 @@ struct ThinProgressBar: View {
                 .clipShape(Capsule(style: .continuous))
         }
         .frame(height: height)
+        .accessibilityElement()
+        .accessibilityLabel("Progress")
+        .accessibilityValue("\(Int((min(max(value, 0), 1) * 100).rounded())) percent")
     }
 }
 
@@ -249,6 +258,9 @@ struct ProgressRing: View {
         }
         .frame(width: size, height: size)
         .animation(DS.Motion.progress, value: value)
+        .accessibilityElement()
+        .accessibilityLabel("Progress")
+        .accessibilityValue("\(Int((min(max(value, 0), 1) * 100).rounded())) percent")
     }
 }
 
@@ -265,6 +277,8 @@ struct Spinner: View {
             .rotationEffect(.degrees(turning ? 360 : 0))
             .animation(DS.Motion.spin, value: turning)
             .onAppear { turning = true }
+            .accessibilityElement()
+            .accessibilityLabel("Loading")
     }
 }
 
@@ -332,6 +346,8 @@ struct PulsingDot: View {
             .opacity(on ? 1 : 0.45)
             .animation(DS.Motion.pulse, value: on)
             .onAppear { on = true }
+            .accessibilityElement()
+            .accessibilityLabel("Thinking")
     }
 }
 
@@ -361,6 +377,7 @@ struct AlmanacMark: View {
         }
         .frame(width: size, height: size)
         .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+        .accessibilityHidden(true)
     }
 }
 

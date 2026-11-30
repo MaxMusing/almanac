@@ -17,7 +17,7 @@ help:
 	@echo "  run            build and launch"
 	@echo "  test           unit tests"
 	@echo "  test-e2e       e2e with fixtures (optional)"
-	@echo "  lint           swift-format lint (strict) + design rules"
+	@echo "  lint           swift-format lint (strict) + design and accessibility rules"
 	@echo "  format         swift-format in place"
 	@echo "  catalog-check  validate catalog.json"
 	@echo "  release        dist/Almanac.dmg (VERSION=0.1.0 optional; ad-hoc unless"
@@ -90,6 +90,7 @@ lint:
 	@echo "==> swift-format lint"
 	@xcrun swift-format lint --strict --parallel --recursive Almanac AlmanacTests Scripts
 	@bash Scripts/check-design.sh
+	@bash Scripts/check-a11y.sh
 
 format:
 	@xcrun swift-format format --in-place --parallel --recursive Almanac AlmanacTests Scripts

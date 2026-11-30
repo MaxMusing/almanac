@@ -44,7 +44,7 @@ Downloads land in:
 | `make run` | Build + open |
 | `make test` | Unit tests (includes ZIM search fixture) |
 | `make test-e2e` | End-to-end run with fixtures (optional) |
-| `make lint` | `swift-format` (strict) + design rules |
+| `make lint` | `swift-format` (strict) + design and accessibility rules |
 | `make format` | `swift-format` in place |
 | `make catalog-check` | Validate `catalog/catalog.json` |
 | `make release VERSION=0.1.0` | `dist/Almanac.dmg` (see [RELEASING.md](RELEASING.md)) |

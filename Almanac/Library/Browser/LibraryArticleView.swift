@@ -142,6 +142,7 @@ private struct ArticleContentsColumn: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(RowButtonStyle())
+        .accessibilityAddTraits(current ? .isSelected : [])
     }
 }
 

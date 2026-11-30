@@ -71,6 +71,7 @@ private struct PaneRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(RowButtonStyle(selected: selected))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -239,6 +240,8 @@ private struct ModelsPane: View {
                         .menuStyle(.borderlessButton)
                         .menuIndicator(.hidden)
                         .fixedSize()
+                        .help("More")
+                        .accessibilityLabel("More for \(model.name)")
                     }
                 } else {
                     Button("Get") { app.getModel(model) }
@@ -289,7 +292,7 @@ private struct LibraryPane: View {
                     title: "Update Library automatically",
                     subtitle: "Get new editions in the background when you're online."
                 ) {
-                    Toggle("", isOn: $prefs.prefs.autoUpdateLibrary)
+                    Toggle("Update Library automatically", isOn: $prefs.prefs.autoUpdateLibrary)
                         .toggleStyle(.switch)
                         .controlSize(.small)
                         .labelsHidden()
@@ -402,6 +405,8 @@ private struct LibraryPane: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .help("More")
+        .accessibilityLabel("More for \(library.displayName(archiveID: id))")
     }
 
     private func pickZim() {

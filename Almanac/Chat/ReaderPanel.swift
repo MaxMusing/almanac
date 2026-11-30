@@ -22,6 +22,7 @@ struct ReaderPanel: View {
                 if let c = chat.readerCitation {
                     ZimWebView(citation: c, state: web)
                         .id(c.id)
+                        .accessibilityLabel(web.title ?? c.title)
                         // Revealed once styled and scrolled to the cited passage.
                         .opacity(web.readyID == c.id ? 1 : 0)
                         .animation(DS.Motion.reveal, value: web.readyID)
@@ -118,6 +119,8 @@ struct LibraryBrowseView: View {
                         Icon(.xCircle, size: DS.IconSize.m, weight: .fill).foregroundStyle(DS.Color.textTertiary)
                     }
                     .buttonStyle(.plain)
+                    .help("Clear")
+                    .accessibilityLabel("Clear search")
                 }
             }
             .padding(.horizontal, 12)

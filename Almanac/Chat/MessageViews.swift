@@ -75,6 +75,8 @@ struct UserMessageView: View, Equatable {
         .padding(.leading, 64)
         .contentShape(Rectangle())
         .pointerHover($hovering)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("You")
     }
 }
 
@@ -92,7 +94,7 @@ private struct MessageEditor: View {
         VStack(alignment: .trailing, spacing: 12) {
             ComposerTextView(
                 text: $text, height: $height, focusToken: 0, onSubmit: submit, onCancel: onCancel,
-                maxHeight: 320
+                maxHeight: 320, accessibilityLabel: "Edit your question"
             )
             .frame(height: height)
             .padding(.horizontal, 6)
@@ -178,6 +180,8 @@ struct AssistantMessageView: View, Equatable {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .pointerHover($hovering)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Almanac")
     }
 
     private func actions(for message: ChatMessage) -> some View {
@@ -209,6 +213,7 @@ struct AssistantMessageView: View, Equatable {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityValue(showThinking ? "Expanded" : "Collapsed")
             .shimmer(message.isStreaming && message.content.isEmpty)
 
             if showThinking {
@@ -341,6 +346,8 @@ struct CitationChip: View {
         .buttonStyle(PressableButtonStyle())
         .tourAnchor("citation-\(citation.index)")
         .help("Open “\(citation.title)”")
+        .accessibilityLabel("Source \(citation.index): \(citation.title)")
+        .accessibilityHint("Opens the article beside the chat")
         .pointerHover($hovering)
     }
 }

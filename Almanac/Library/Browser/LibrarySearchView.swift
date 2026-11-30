@@ -166,6 +166,7 @@ struct LibrarySearchResultsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(RowButtonStyle(selected: search.selection == index))
+        .accessibilityAddTraits(search.selection == index ? .isSelected : [])
         .id(hit.id)
     }
 

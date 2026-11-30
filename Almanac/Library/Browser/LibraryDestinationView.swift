@@ -85,6 +85,7 @@ struct LibraryDestinationView: View {
                     Image(icon: .magnifyingGlass)
                 }
                 .help("Find in article (⌘F)")
+                .accessibilityLabel("Find in article")
             }
         }
     }
@@ -217,6 +218,7 @@ private struct LibrarySearchField: View {
                 }
                 .buttonStyle(.plain)
                 .help("Clear")
+                .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, 10)

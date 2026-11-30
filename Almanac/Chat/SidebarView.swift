@@ -86,6 +86,7 @@ struct SidebarActionRow: View {
         }
         .buttonStyle(RowButtonStyle(selected: selected))
         .pointerHover($hovering)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -133,6 +134,11 @@ struct ThreadRow: View {
         .hoverRow(selected: selected)
         .tourAnchor("thread-\(thread.title)")
         .onTapGesture { chat.selectThread(thread.id) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(thread.title)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { chat.selectThread(thread.id) }
+        .accessibilityAction(named: "Rename") { renamingID = thread.id }
         .pointerHover($hovering)
         .contextMenu { menuItems }
     }
@@ -150,6 +156,8 @@ struct ThreadRow: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        .help("More")
+        .accessibilityLabel("More for “\(thread.title)”")
     }
 
     @ViewBuilder private var menuItems: some View {
