@@ -98,6 +98,27 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         }
     }
 
+    func complete(messages: [EngineMessage], maxTokens: Int) -> Task<String, Error> {
+        let container = self.container
+        return Task.detached(priority: .utility) {
+            guard let container else { throw CancellationError() }
+            let session = ChatSession(
+                container,
+                instructions: messages.first(where: { $0.role == .system })?.content,
+                generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0.3, topP: 0.9),
+                additionalContext: ["enable_thinking": false]
+            )
+            var text = ""
+            for try await event in session.streamDetails(
+                to: messages.filter { $0.role != .system }.map(Self.chatMessage))
+            {
+                try Task.checkCancellation()
+                if case .chunk(let chunk) = event { text += chunk }
+            }
+            return text
+        }
+    }
+
     private static func chatMessage(_ m: EngineMessage) -> Chat.Message {
         switch m.role {
         case .system:

@@ -36,6 +36,14 @@ protocol InferenceEngine: AnyObject {
         messages: [EngineMessage],
         tools: [EngineToolSpec]
     ) -> AsyncThrowingStream<EngineStreamEvent, Error>
+    /// A short, non-streaming reply with thinking off and no tools, for chores like chat titles.
+    func complete(messages: [EngineMessage], maxTokens: Int) -> Task<String, Error>
+}
+
+extension InferenceEngine {
+    func complete(messages: [EngineMessage], maxTokens: Int) -> Task<String, Error> {
+        Task { throw CancellationError() }
+    }
 }
 
 struct EngineToolSpec: @unchecked Sendable {

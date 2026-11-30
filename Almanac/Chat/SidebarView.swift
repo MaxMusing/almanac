@@ -162,7 +162,7 @@ struct ThreadRow: View {
 
     private func commitRename() {
         guard renamingID == thread.id else { return }
-        chat.renameThread(thread.id, to: draftTitle)
+        if draftTitle != thread.title { chat.renameThread(thread.id, to: draftTitle) }
         renamingID = nil
     }
 }

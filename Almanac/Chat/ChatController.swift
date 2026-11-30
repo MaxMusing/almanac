@@ -433,6 +433,30 @@ final class ChatController: ObservableObject {
             try? db.upsertMessage(assistant)
         }
         threads = (try? db.allThreads()) ?? threads
+        if failure == nil && !assistant.content.isEmpty {
+            generateTitleIfNeeded(threadID: threadID)
+        }
+    }
+
+    /// After the first answer, asks the model for a short title in the background. It only
+    /// replaces the placeholder (the start of the question), never a title the user chose.
+    private func generateTitleIfNeeded(threadID: String) {
+        guard modelStatus.isReady, messages.count == 2,
+            let question = messages.first, question.role == .user,
+            let answer = messages.last, answer.role == .assistant,
+            let thread = threads.first(where: { $0.id == threadID }),
+            !thread.isPinned, !thread.hasCustomTitle,
+            thread.title == Self.title(from: question.content) || thread.title == "New chat"
+        else { return }
+        let request = engine.complete(
+            messages: ChatTitle.prompt(question: question.content, answer: answer.content),
+            maxTokens: ChatTitle.maxTokens)
+        Task { [weak self] in
+            guard let raw = try? await request.value, let title = ChatTitle.clean(raw), let self,
+                (try? self.db.setGeneratedTitle(id: threadID, title: title)) == true
+            else { return }
+            self.threads = (try? self.db.allThreads()) ?? self.threads
+        }
     }
 
     /// Keeps chips that the answer cites; if it cites none explicitly, keeps them all.
