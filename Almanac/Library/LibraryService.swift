@@ -73,6 +73,7 @@ final class LibraryService: ObservableObject {
             Format.bytes(Int64($0))
         }
         var parts: [String] = []
+        if name.hasPrefix("wikipedia_"), name.contains("_100_") { parts.append("Top 100 articles") }
         if let range = name.range(of: #"\d{4}-\d{2}$"#, options: .regularExpression) {
             let f = DateFormatter()
             f.dateFormat = "yyyy-MM"

@@ -45,7 +45,9 @@ struct SettingsView: View {
         }
         .ignoresSafeArea()
         .frame(width: 720, height: 520)
-        .navigationTitle(app.settingsPane.title)
+        .background(TitlebarHider())
+        .modifier(HiddenWindowTitle())
+        .toolbarBackground(.hidden, for: .windowToolbar)
     }
 }
 
@@ -257,7 +259,7 @@ private struct LibraryPane: View {
                     row(item)
                 }
                 ForEach(otherItems, id: \.id) { other in
-                    SettingsRow(title: other.title, subtitle: library.edition(archiveID: other.id)) {
+                    SettingsRow(title: library.displayName(archiveID: other.id), subtitle: library.edition(archiveID: other.id)) {
                         removeMenu(id: other.id)
                     }
                 }
@@ -363,11 +365,7 @@ private struct LibraryPane: View {
     }
 
     private func subtitle(for item: CatalogLibraryItem, open: (id: String, title: String, path: URL)) -> String {
-        var edition = library.edition(archiveID: open.id)
-        if item.id == "wikipedia", open.path.lastPathComponent.contains("_100_") {
-            edition = "Top 100 articles · " + edition
-        }
-        return edition
+        library.edition(archiveID: open.id)
     }
 
     private func removeMenu(id: String) -> some View {
@@ -477,5 +475,32 @@ private struct FactRow: View {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
+    }
+}
+
+private struct HiddenWindowTitle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.toolbar(removing: .title)
+        } else {
+            content
+        }
+    }
+}
+
+/// Hides the Settings window's title text and separator; the pane title is drawn in the content.
+private struct TitlebarHider: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.titlebarSeparatorStyle = .none
+            window.styleMask.insert(.fullSizeContentView)
+        }
     }
 }

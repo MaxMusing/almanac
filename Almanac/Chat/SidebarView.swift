@@ -252,7 +252,8 @@ struct DownloadCard: View {
             Text(summary.detail)
                 .font(DS.Font.footnote.monospacedDigit())
                 .foregroundStyle(DS.Color.textTertiary)
-                .lineLimit(1)
+                .lineLimit(summary.failed ? 2 : 1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
         .background(

@@ -55,7 +55,7 @@ final class DownloadManager: NSObject, ObservableObject {
         let active = groups.filter { $0.state == .running || $0.state == .verifying }
         if let failed = groups.first(where: { $0.state == .failed }), active.isEmpty {
             return Summary(
-                title: "\(failed.label) didn't finish", detail: failed.error ?? "Check your connection.",
+                title: "Download stopped", detail: "\(failed.label) · \(failed.error ?? "Check your connection.")",
                 fraction: failed.fraction, failed: true)
         }
         guard !active.isEmpty else { return nil }

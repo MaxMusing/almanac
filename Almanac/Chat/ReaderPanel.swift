@@ -174,7 +174,7 @@ struct LibraryBrowseView: View {
                     Button {
                         if let main = library.mainPage(archiveID: item.id) {
                             chat.openCitation(
-                                Citation(id: UUID().uuidString, index: 0, title: item.title, path: main, archiveID: item.id, snippet: nil))
+                                Citation(id: UUID().uuidString, index: 0, title: library.displayName(archiveID: item.id), path: main, archiveID: item.id, snippet: nil))
                         }
                     } label: {
                         HStack(spacing: 12) {
@@ -184,7 +184,7 @@ struct LibraryBrowseView: View {
                                 .frame(width: 32, height: 32)
                                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(DS.Color.bubble))
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(item.title)
+                                Text(library.displayName(archiveID: item.id))
                                     .font(DS.Font.calloutMedium)
                                     .foregroundStyle(DS.Color.textPrimary)
                                     .lineLimit(1)
@@ -367,7 +367,8 @@ struct ZimWebView: NSViewRepresentable {
             var h1 = document.querySelector('h1');
             if (h1 && title && h1.textContent.trim().toLowerCase() === title.trim().toLowerCase()) { h1.style.display = 'none'; }
             if (!q) return false;
-            var tries = [q.slice(0, 90), q.slice(0, 50), q.slice(0, 28)];
+            var words = function(n) { if (q.length <= n) return q; var c = q.slice(0, n); var i = c.lastIndexOf(' '); return i > 12 ? c.slice(0, i) : c; };
+            var tries = [words(300), words(120), words(60), words(30)];
             for (var i = 0; i < tries.length; i++) {
               var t = tries[i].trim(); if (t.length < 12) continue;
               var sel = window.getSelection(); sel.removeAllRanges();

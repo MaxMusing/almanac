@@ -18,8 +18,8 @@ struct OnboardingView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     Spacer(minLength: 40)
-                    AlmanacMark(size: 52)
-                        .padding(.bottom, 22)
+                    AlmanacMark(size: 48)
+                        .padding(.bottom, 20)
                     StepPills(current: step, total: 2)
                         .padding(.bottom, 18)
                     Group {
@@ -40,6 +40,7 @@ struct OnboardingView: View {
             }
         }
         .animation(DS.Motion.spring, value: step)
+        .toolbar(.hidden, for: .windowToolbar)
         .onAppear(perform: preselect)
     }
 
@@ -155,19 +156,28 @@ struct OnboardingView: View {
                 SectionHeader(title: "Add if you like")
                     .padding(.leading, 4)
                     .padding(.top, 14)
-                ForEach(app.catalog.library.filter { !$0.required && ($0.bytes ?? 0) > 0 }) { item in
-                    OptionCard(selected: selectedExtras.contains(item.id), style: .checkbox) {
-                        if selectedExtras.contains(item.id) {
-                            selectedExtras.remove(item.id)
-                        } else {
-                            selectedExtras.insert(item.id)
+                let extras = app.catalog.library.filter { !$0.required && ($0.bytes ?? 0) > 0 }
+                VStack(spacing: 0) {
+                    ForEach(Array(extras.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Hairline().padding(.leading, 48) }
+                        CheckRow(selected: selectedExtras.contains(item.id)) {
+                            if selectedExtras.contains(item.id) {
+                                selectedExtras.remove(item.id)
+                            } else {
+                                selectedExtras.insert(item.id)
+                            }
+                        } content: {
+                            optionText(
+                                title: item.name, detail: item.description,
+                                meta: sizeLabel(
+                                    item.bytes ?? 0, kiwixName: item.kiwixName ?? "", flavour: item.flavour ?? ""))
                         }
-                    } content: {
-                        optionText(
-                            title: item.name, detail: item.description,
-                            meta: sizeLabel(item.bytes ?? 0, kiwixName: item.kiwixName ?? "", flavour: item.flavour ?? ""))
                     }
                 }
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                        .strokeBorder(DS.Color.border, lineWidth: 1))
             }
 
             HStack(spacing: 6) {
@@ -251,7 +261,7 @@ struct OnboardingView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.bottom, 26)
+        .padding(.bottom, 22)
     }
 
     private func sizeLabel(_ bytes: Int64, kiwixName: String, flavour: String) -> (text: String, warn: Bool) {
@@ -277,6 +287,41 @@ struct OnboardingView: View {
         let extras = app.catalog.library.filter { selectedExtras.contains($0.id) }
         app.prefs.prefs.wikipediaChoice = wikipediaKey
         app.completeOnboarding(model: model, wikipedia: variant, extras: extras)
+    }
+}
+
+/// A checkbox row inside a grouped card, for optional extras.
+struct CheckRow<Content: View>: View {
+    let selected: Bool
+    let action: () -> Void
+    @ViewBuilder let content: () -> Content
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(selected ? DS.Color.ink : .clear)
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .strokeBorder(selected ? DS.Color.ink : DS.Color.borderHeavy, lineWidth: 1.5)
+                    if selected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(DS.Color.onInk)
+                    }
+                }
+                .frame(width: 18, height: 18)
+                content().frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background(hovering ? DS.Color.hover : DS.Color.surface)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(DS.Motion.hover, value: hovering)
     }
 }
 
@@ -311,7 +356,7 @@ struct OptionCard<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 13)
+            .padding(.vertical, 11)
             .background(
                 RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
                     .fill(hovering && !selected ? DS.Color.hover : DS.Color.surface)
