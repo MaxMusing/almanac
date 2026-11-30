@@ -9,7 +9,6 @@ struct SearchPalette: View {
     @State private var threads: [ChatThread] = []
     /// Hover selects only when the pointer really moves, not when rows scroll under it.
     @State private var pointer = NSEvent.mouseLocation
-    @FocusState private var focused: Bool
 
     private enum Entry: Identifiable {
         case newChat
@@ -34,15 +33,12 @@ struct SearchPalette: View {
 
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 16))
+                    Icon(.magnifyingGlass, size: DS.IconSize.l)
                         .foregroundStyle(DS.Color.textTertiary)
-                    TextField("Search chats…", text: $query)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 17))
-                        .focused($focused)
-                        .onSubmit(openSelected)
-                    IconButton(systemName: "xmark", help: "Close", size: 26, symbolSize: 12) { close() }
+                    PaletteSearchField(
+                        text: $query, placeholder: "Search chats…", onMove: move, onSubmit: openSelected,
+                        onCancel: close)
+                    IconButton(icon: .x, help: "Close", size: 26, iconSize: DS.IconSize.s) { close() }
                 }
                 .padding(.horizontal, 18)
                 .frame(height: 56)
@@ -106,39 +102,30 @@ struct SearchPalette: View {
             selection = 0
             threads = chat.searchThreads("")
             pointer = NSEvent.mouseLocation
-            // The field isn't in the window yet during onAppear; focusing now would leave
-            // typing in the composer behind the palette.
-            DispatchQueue.main.async { focused = true }
         }
         .onChange(of: query) { _, q in
             threads = chat.searchThreads(q)
             selection = 0
         }
-        .onKeyPress(.downArrow) {
-            selection = min(selection + 1, max(entries.count - 1, 0))
-            return .handled
-        }
-        .onKeyPress(.upArrow) {
-            selection = max(selection - 1, 0)
-            return .handled
-        }
         .onExitCommand { close() }
+    }
+
+    private func move(_ delta: Int) {
+        selection = min(max(selection + delta, 0), max(entries.count - 1, 0))
     }
 
     @ViewBuilder private func row(_ entry: Entry, selected: Bool) -> some View {
         HStack(spacing: 12) {
             switch entry {
             case .newChat:
-                Image(systemName: "square.and.pencil")
-                    .font(.system(size: 14))
+                Icon(.notePencil, size: DS.IconSize.m)
                     .frame(width: 20)
                 Text("New chat")
                     .font(DS.Font.callout)
                 Spacer()
                 KeyHint(keys: "⌘N")
             case .thread(let t):
-                Image(systemName: t.isPinned ? "pin" : "bubble.left")
-                    .font(.system(size: 13))
+                Icon(t.isPinned ? .pushPin : .chatCircle, size: DS.IconSize.m)
                     .foregroundStyle(DS.Color.textSecondary)
                     .frame(width: 20)
                 Text(t.title)
@@ -180,5 +167,71 @@ struct SearchPalette: View {
         if cal.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
         if cal.isDateInYesterday(date) { return "Yesterday" }
         return date.formatted(.dateTime.month(.abbreviated).day())
+    }
+}
+
+/// AppKit-backed so it takes focus the moment it joins the window, whether ⌘K or the sidebar
+/// opened the palette; a SwiftUI focus request made on appear can land before the field exists.
+private struct PaletteSearchField: NSViewRepresentable {
+    @Binding var text: String
+    var placeholder: String
+    var onMove: (Int) -> Void
+    var onSubmit: () -> Void
+    var onCancel: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> FocusOnAppearTextField {
+        let field = FocusOnAppearTextField()
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.font = .systemFont(ofSize: 17)
+        field.textColor = .labelColor
+        field.usesSingleLineMode = true
+        field.lineBreakMode = .byTruncatingTail
+        field.placeholderAttributedString = NSAttributedString(
+            string: placeholder,
+            attributes: [.font: NSFont.systemFont(ofSize: 17), .foregroundColor: NSColor.tertiaryLabelColor])
+        field.stringValue = text
+        field.delegate = context.coordinator
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateNSView(_ field: FocusOnAppearTextField, context: Context) {
+        context.coordinator.parent = self
+        if field.stringValue != text { field.stringValue = text }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var parent: PaletteSearchField
+
+        init(_ parent: PaletteSearchField) { self.parent = parent }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSTextField else { return }
+            parent.text = field.stringValue
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            switch selector {
+            case #selector(NSResponder.moveUp(_:)): parent.onMove(-1)
+            case #selector(NSResponder.moveDown(_:)): parent.onMove(1)
+            case #selector(NSResponder.insertNewline(_:)): parent.onSubmit()
+            case #selector(NSResponder.cancelOperation(_:)): parent.onCancel()
+            default: return false
+            }
+            return true
+        }
+    }
+}
+
+final class FocusOnAppearTextField: NSTextField {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        window?.makeFirstResponder(self)
     }
 }
