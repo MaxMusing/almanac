@@ -40,6 +40,8 @@ struct EngineUsage: Codable, Sendable {
     var reasoningTokens: Int? = nil
     /// Prompt tokens that came from a cached prefix and weren't prefilled.
     var cachedPromptTokens: Int? = nil
+    /// Rendering the chat template, tokenizing, and preparing the cache, before any prefill.
+    var setupSeconds: Double? = nil
 }
 
 protocol InferenceEngine: AnyObject {
@@ -53,9 +55,17 @@ protocol InferenceEngine: AnyObject {
     ) -> AsyncThrowingStream<EngineStreamEvent, Error>
     /// A short, non-streaming reply with thinking off and no tools, for chores like chat titles.
     func complete(messages: [EngineMessage], maxTokens: Int) -> Task<String, Error>
+    /// Gets ready for prompts that start with `messages` (the system prompt) and `tools`, in
+    /// the background, so the next question doesn't wait for them.
+    func prewarm(messages: [EngineMessage], tools: [EngineToolSpec])
+    /// Returns once no generation is running, including background ones like titles.
+    nonisolated(nonsending) func idle() async
 }
 
 extension InferenceEngine {
+    func prewarm(messages: [EngineMessage], tools: [EngineToolSpec]) {}
+    nonisolated(nonsending) func idle() async {}
+
     func complete(messages: [EngineMessage], maxTokens: Int) -> Task<String, Error> {
         Task { throw CancellationError() }
     }

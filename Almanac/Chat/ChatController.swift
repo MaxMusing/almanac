@@ -52,7 +52,9 @@ final class ChatController: ObservableObject {
     /// The full-page Library is showing in place of the conversation.
     @Published var libraryOpen = false
     @Published var showThreadSearch = false
-    @Published var modelStatus: ModelStatus = .none
+    @Published var modelStatus: ModelStatus = .none {
+        didSet { if modelStatus.isReady && !oldValue.isReady { prewarm() } }
+    }
     /// The message whose Copy button shows a checkmark.
     @Published private(set) var copiedMessageID: String?
     /// The question being edited inline; one at a time.
@@ -97,10 +99,29 @@ final class ChatController: ObservableObject {
         if let id = selectedThreadID {
             loadMessages(threadID: id)
         }
+        NotificationCenter.default.addObserver(forName: .memoryDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                // An answer's own memory changes are picked up when it finishes.
+                guard let self, !self.isGenerating else { return }
+                self.prewarm()
+            }
+        }
+    }
+
+    /// Prefills the system prompt and tools in the background, so the next question starts
+    /// from a cached prefix.
+    func prewarm() {
+        guard modelStatus.isReady else { return }
+        engine.prewarm(messages: [systemMessage()], tools: agentTools().map(\.spec))
     }
 
     func setEngine(_ engine: InferenceEngine) {
         self.engine = engine
+    }
+
+    /// Waits for background generations (titles, prewarming) to finish.
+    func engineIdle() async {
+        await engine.idle()
     }
 
     // MARK: Threads
@@ -404,6 +425,7 @@ final class ChatController: ObservableObject {
         if agent.failure == nil && !assistant.content.isEmpty {
             generateTitleIfNeeded(threadID: threadID)
         }
+        if !memoryChanges.isEmpty { prewarm() }
     }
 
     /// After the first answer, asks the model for a short title in the background. It only
@@ -477,15 +499,18 @@ final class ChatController: ObservableObject {
         live.message = message.isStreaming ? message : nil
     }
 
-    private func buildMessages(threadID: String) -> [EngineMessage] {
-        var out: [EngineMessage] = []
+    private func systemMessage() -> EngineMessage {
         let facts = (try? db.memoryFacts()) ?? []
         var system = AgentPrompt.base
         if !library.openItems.isEmpty {
             system += "\n\n" + AgentPrompt.library(libraryName: libraryName)
         }
         system += "\n\n" + MemoryTools.prompt(facts: facts)
-        out.append(.init(role: .system, content: system))
+        return EngineMessage(role: .system, content: system)
+    }
+
+    private func buildMessages(threadID: String) -> [EngineMessage] {
+        var out = [systemMessage()]
         let history = (try? db.messages(threadID: threadID)) ?? messages
         for m in history.suffix(24) where m.role != .system {
             out.append(

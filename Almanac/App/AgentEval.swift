@@ -175,7 +175,9 @@ enum AgentEval {
             write(results, to: dir)
         }
         UITour.log("done")
+        // Quitting while a title is still generating crashes in MLX's teardown.
         try? await Task.sleep(for: .seconds(0.3))
+        await app.chat.engineIdle()
         NSApp.terminate(nil)
     }
 
