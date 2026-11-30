@@ -78,6 +78,7 @@ struct OnboardingView: View {
                 }
             }
             .buttonStyle(GhostButtonStyle())
+            .tourAnchor("onboarding-more")
             .padding(.top, 10)
 
             Button("Continue") {
@@ -85,6 +86,7 @@ struct OnboardingView: View {
             }
             .buttonStyle(PrimaryButtonStyle(height: 44, fullWidth: true))
             .keyboardShortcut(.defaultAction)
+            .tourAnchor("onboarding-continue")
             .padding(.top, 24)
 
             Text("You can switch models any time in Settings.")
@@ -191,6 +193,7 @@ struct OnboardingView: View {
             HStack(spacing: 10) {
                 Button("Back") { app.onboardingStep = 1 }
                     .buttonStyle(GhostButtonStyle(height: 44))
+                    .tourAnchor("onboarding-back")
                 Button("Start chatting", action: finish)
                     .buttonStyle(PrimaryButtonStyle(height: 44, fullWidth: true))
                     .keyboardShortcut(.defaultAction)

@@ -1,0 +1,237 @@
+import AppKit
+import SwiftUI
+
+/// `--motion-tour <dir>` plays scripted interactions on the real window and records each one
+/// to `<dir>/<scene>.mov`, logging main-thread frame pacing per scene. Clicks and keys are
+/// posted as in-process events, so the real cursor and other apps are never touched.
+/// Combine with `--slow-motion 4` (Debug) to review animations frame by frame.
+@MainActor
+enum MotionTour {
+    struct Scene {
+        var name: String
+        var prepare: (AppState) async -> Void = { _ in }
+        var play: (AppState) async -> Void
+    }
+
+    static var directory: URL? { UITour.path(after: "--motion-tour") }
+
+    static func run(app: AppState, dir: URL) async {
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = UITour.mainWindow() {
+            window.setContentSize(NSSize(width: 1280, height: 820))
+            window.center()
+        }
+        NSApp.appearance = NSAppearance(named: UITour.appearances.first == "dark" ? .darkAqua : .aqua)
+        let selected = UITour.only
+        for scene in scenes where selected.isEmpty || selected.contains(scene.name) {
+            await scene.prepare(app)
+            try? await Task.sleep(for: .seconds(0.8))
+            guard let window = UITour.mainWindow(), let view = window.contentView else { continue }
+            let recorder = WindowRecorder(
+                windowNumber: window.windowNumber, url: dir.appendingPathComponent("\(scene.name).mov"))
+            let monitor = FrameMonitor()
+            recorder.start()
+            monitor.start(in: view)
+            await scene.play(app)
+            let summary = monitor.stop()
+            let frames = await recorder.stop()
+            UITour.log("\(scene.name): \(summary); video \(frames) frames")
+            await TourScript.reset(app)
+        }
+        UITour.log("done")
+        try? await Task.sleep(for: .seconds(0.3))
+        NSApp.terminate(nil)
+    }
+
+    static var scenes: [Scene] {
+        var scenes: [Scene] = [
+            Scene(name: "m1-palette", prepare: chatReady) { _ in
+                await wait(0.5)
+                await key("k", code: 40, modifiers: .command)
+                await wait(0.8)
+                await type("ro")
+                await wait(0.5)
+                for code in [125, 125, 126] as [UInt16] {
+                    await key(arrow(code), code: code)
+                    await wait(0.35)
+                }
+                await key("\u{1b}", code: 53)
+                await wait(0.8)
+            },
+            Scene(
+                name: "m2-send",
+                prepare: { app in
+                    await chatReady(app)
+                    app.chat.newChat()
+                }
+            ) { app in
+                await wait(0.5)
+                await type("Why is the sky blue?")
+                await key("\r", code: 36)
+                await waitForAnswer(app)
+                await wait(1.0)
+                await type("Roman roads")
+                await wait(0.3)
+                await click("composer-send", hold: 0.12)
+                await waitForAnswer(app)
+                await wait(1.2)
+            },
+            Scene(name: "m3-reader", prepare: chatReady) { _ in
+                await wait(0.5)
+                await click("citation-1")
+                await wait(1.6)
+                await click("reader-close")
+                await wait(1.0)
+                await key("r", code: 15, modifiers: [.command, .option])
+                await wait(1.2)
+                await key("r", code: 15, modifiers: [.command, .option])
+                await wait(0.8)
+            },
+            Scene(name: "m4-threads", prepare: chatReady) { _ in
+                await wait(0.5)
+                for title in ["Why the sky is blue", "Roman roads and how they were built", TourScript.bleachTitle] {
+                    await click("thread-\(title)")
+                    await wait(0.7)
+                }
+                await key("n", code: 45, modifiers: .command)
+                await wait(0.7)
+                await click("thread-\(TourScript.bleachTitle)")
+                await wait(0.7)
+            },
+            Scene(
+                name: "m5-onboarding",
+                prepare: { app in
+                    app.prefs.prefs.onboardingComplete = false
+                    app.onboardingStep = 1
+                }
+            ) { app in
+                await wait(0.6)
+                await click("onboarding-more")
+                await wait(0.9)
+                await click("onboarding-more")
+                await wait(0.9)
+                await click("onboarding-continue", hold: 0.35)
+                await wait(1.0)
+                await click("onboarding-back")
+                await wait(1.0)
+                await key("\r", code: 36)
+                await wait(0.8)
+                app.onboardingStep = 1
+                app.prefs.prefs.onboardingComplete = true
+            },
+        ]
+        if let question = UITour.e2eQuestion {
+            scenes.append(
+                Scene(
+                    name: "m6-stream",
+                    prepare: { app in
+                        await chatReady(app)
+                        await app.warmEngine()
+                        UITour.log("m6-stream: model status \(app.chat.modelStatus)")
+                        app.chat.newChat()
+                    }
+                ) { app in
+                    await wait(0.4)
+                    await type(question)
+                    await key("\r", code: 36)
+                    let started = Date()
+                    await waitForAnswer(app, timeout: 240)
+                    UITour.log("m6-stream: answered in \(Int(Date().timeIntervalSince(started)))s")
+                    await wait(1.0)
+                })
+        }
+        return scenes
+    }
+
+    // MARK: Setup
+
+    static func chatReady(_ app: AppState) async {
+        app.prefs.prefs.onboardingComplete = true
+        app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
+        TourScript.seed(app)
+        TourScript.select(app, title: TourScript.bleachTitle)
+    }
+
+    static func waitForAnswer(_ app: AppState, timeout: Double = 30) async {
+        let started = Date()
+        await wait(0.2)
+        while app.chat.isGenerating, Date().timeIntervalSince(started) < timeout {
+            await wait(0.1)
+        }
+    }
+
+    // MARK: Events
+
+    static func wait(_ seconds: Double) async {
+        try? await Task.sleep(for: .seconds(seconds))
+    }
+
+    static func arrow(_ code: UInt16) -> String {
+        let scalar = code == 125 ? NSDownArrowFunctionKey : NSUpArrowFunctionKey
+        return String(Character(UnicodeScalar(UInt16(scalar))!))
+    }
+
+    static func key(_ chars: String, code: UInt16, modifiers: NSEvent.ModifierFlags = []) async {
+        guard let window = NSApp.keyWindow ?? UITour.mainWindow() else { return }
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            if let event = NSEvent.keyEvent(
+                with: type, location: .zero, modifierFlags: modifiers,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)
+            {
+                NSApp.postEvent(event, atStart: false)
+            }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+    }
+
+    static func type(_ text: String) async {
+        for ch in text {
+            await key(String(ch), code: ch == " " ? 49 : 0)
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+    }
+
+    /// Clicks the centre of a view tagged with `.tourAnchor(name)`.
+    static func click(_ name: String, hold: Double = 0.07) async {
+        guard let window = UITour.mainWindow(), let content = window.contentView,
+            let frame = TourAnchors.frames[name]
+        else {
+            UITour.log("anchor \(name) not found")
+            return
+        }
+        let point = NSPoint(x: frame.midX, y: content.bounds.height - frame.midY)
+        mouse(.leftMouseDown, at: point, in: window)
+        try? await Task.sleep(for: .seconds(hold))
+        mouse(.leftMouseUp, at: point, in: window)
+    }
+
+    private static func mouse(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow) {
+        if let event = NSEvent.mouseEvent(
+            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+            pressure: type == .leftMouseDown ? 1 : 0)
+        {
+            NSApp.postEvent(event, atStart: false)
+        }
+    }
+}
+
+/// Window-space frames of the few controls the motion tour clicks.
+@MainActor
+enum TourAnchors {
+    static let enabled = MotionTour.directory != nil
+    static var frames: [String: CGRect] = [:]
+}
+
+extension View {
+    @ViewBuilder func tourAnchor(_ name: String) -> some View {
+        if TourAnchors.enabled {
+            onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                MainActor.assumeIsolated { TourAnchors.frames[name] = frame }
+            }
+        } else {
+            self
+        }
+    }
+}

@@ -47,7 +47,7 @@ final class AppState: ObservableObject {
             unsupportedDevice = true
         }
         library.refreshFromDisk()
-        if UITour.outputDirectory == nil {
+        if !UITour.isActive {
             Task { await warmEngine() }
         }
     }

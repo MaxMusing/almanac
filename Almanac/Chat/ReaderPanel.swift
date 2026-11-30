@@ -50,6 +50,7 @@ struct ReaderPanel: View {
             IconButton(systemName: "xmark", help: "Close") {
                 chat.readerVisible = false
             }
+            .tourAnchor("reader-close")
         }
         .padding(.horizontal, 10)
         .frame(height: 52)

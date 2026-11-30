@@ -192,6 +192,7 @@ struct CitationChip: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .tourAnchor("citation-\(citation.index)")
         .help("Open “\(citation.title)”")
         .onHover { hovering = $0 }
         .animation(DS.Motion.hover, value: hovering)

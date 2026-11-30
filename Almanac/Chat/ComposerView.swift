@@ -74,6 +74,7 @@ struct ComposerView: View {
             .buttonStyle(.plain)
             .disabled(!canSend)
             .help("Send")
+            .tourAnchor("composer-send")
             .transition(.scale.combined(with: .opacity))
         }
     }

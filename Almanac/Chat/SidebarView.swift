@@ -133,6 +133,7 @@ struct ThreadRow: View {
         .frame(height: DS.Layout.rowHeight)
         .contentShape(Rectangle())
         .hoverRow(selected: selected)
+        .tourAnchor("thread-\(thread.title)")
         .onTapGesture { chat.selectThread(thread.id) }
         .onHover { hovering = $0 }
         .contextMenu { menuItems }
