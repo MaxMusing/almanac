@@ -56,9 +56,9 @@ extension LibraryReader {
 
     /// An article whose title is exactly `title` (case-insensitive), or "Title, Region" when
     /// only a disambiguated one exists.
-    func article(titled title: String) -> ArticleRef? {
+    func article(titled title: String, preferring archiveID: String? = nil) -> ArticleRef? {
         let lower = title.lowercased()
-        let hits = suggest(title, limit: 12)
+        let hits = suggest(title, limit: 12).sorted { ($0.archiveID == archiveID ? 0 : 1) < ($1.archiveID == archiveID ? 0 : 1) }
         if let exact = hits.first(where: { $0.title.lowercased() == lower }) {
             return ArticleRef(archiveID: exact.archiveID, path: exact.path, title: exact.title)
         }

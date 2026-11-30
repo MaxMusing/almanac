@@ -81,27 +81,15 @@ struct ReaderPanel: View {
     }
 
     private var askButton: some View {
-        Button {
-            if let title = web.title, var c = chat.readerCitation {
-                c.title = title
-                chat.readerCitation = c
-            }
-            chat.askAboutArticle()
-        } label: {
-            HStack(spacing: 7) {
-                Icon(.chatText, size: DS.IconSize.m)
-                Text("Ask about this article")
-                    .font(DS.Font.uiMedium)
-            }
-            .foregroundStyle(DS.Color.textPrimary)
-            .padding(.horizontal, 16)
-            .frame(height: 36)
-            .background(Capsule(style: .continuous).fill(DS.Color.composer))
-            .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1))
-            .shadow(color: .black.opacity(0.10), radius: 12, y: 4)
-            .contentShape(Capsule(style: .continuous))
+        AskAboutArticleButton {
+            guard let c = chat.readerCitation else { return }
+            // Links inside the reader move away from the cited article; ask about the page on screen.
+            let shown = web.webView?.url.flatMap(ArticleRenderer.article(from:))
+            chat.attach(
+                ArticleRef(
+                    archiveID: shown?.archiveID ?? c.archiveID, path: shown?.path ?? c.path,
+                    title: web.title ?? c.title))
         }
-        .buttonStyle(PressableButtonStyle())
     }
 }
 

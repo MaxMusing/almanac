@@ -22,6 +22,8 @@ enum ArticleRenderer {
         }
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.setValue(false, forKey: "drawsBackground")
+        // Tours capture the window even when something covers it; keep the page loading.
+        if UITour.isActive { wv.setValue(false, forKey: "windowOcclusionDetectionEnabled") }
         return wv
     }
 
@@ -259,9 +261,9 @@ enum ArticleRenderer {
 
 /// Serves Library content to web views at `zim://content/<archiveID>/<path>`.
 final class ZimSchemeHandler: NSObject, WKURLSchemeHandler {
-    static let scheme = "zim"
+    nonisolated static let scheme = "zim"
 
-    static func url(archiveID: String, path: String) -> URL? {
+    nonisolated static func url(archiveID: String, path: String) -> URL? {
         var c = URLComponents()
         c.scheme = scheme
         c.host = "content"

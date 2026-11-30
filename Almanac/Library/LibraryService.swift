@@ -150,7 +150,7 @@ final class LibraryService: ObservableObject {
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private nonisolated static func decodeEntities(_ s: String) -> String {
+    nonisolated static func decodeEntities(_ s: String) -> String {
         guard s.contains("&") else { return s }
         var out = s
         for (k, v) in ["&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'"] {

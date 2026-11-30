@@ -34,6 +34,8 @@ final class LiveAnswer: ObservableObject {
 final class ComposerModel: ObservableObject {
     @Published var draft = ""
     @Published var focusToken = 0
+    /// A Library article sent along with the next message.
+    @Published var attachment: Citation?
 }
 
 @MainActor
@@ -47,6 +49,8 @@ final class ChatController: ObservableObject {
     @Published var generationError: String?
     @Published var readerCitation: Citation?
     @Published var readerVisible = false
+    /// The full-page Library is showing in place of the conversation.
+    @Published var libraryOpen = false
     @Published var showThreadSearch = false
     @Published var modelStatus: ModelStatus = .none
     /// The message whose Copy button shows a checkmark.
@@ -144,6 +148,7 @@ final class ChatController: ObservableObject {
     }
 
     func selectThread(_ id: String) {
+        libraryOpen = false
         guard id != selectedThreadID else { return }
         if isGenerating { stop(restoringDraft: false) }
         generationError = nil
@@ -154,6 +159,7 @@ final class ChatController: ObservableObject {
     }
 
     func newChat() {
+        libraryOpen = false
         if isGenerating { stop(restoringDraft: false) }
         generationError = nil
         editingMessageID = nil
@@ -201,9 +207,11 @@ final class ChatController: ObservableObject {
         guard !text.isEmpty, let threadID = selectedThreadID, !isGenerating else { return }
         draft = ""
         generationError = nil
+        let attached = composer.attachment.map { [$0] } ?? []
+        composer.attachment = nil
         let user = ChatMessage(
             id: UUID().uuidString, threadID: threadID, role: .user, content: text,
-            createdAt: Date(), thinking: nil, thinkingDuration: nil, citations: [],
+            createdAt: Date(), thinking: nil, thinkingDuration: nil, citations: attached,
             isStreaming: false)
         messages.append(user)
         try? db.upsertMessage(user)
@@ -579,7 +587,7 @@ final class ChatController: ObservableObject {
         out.append(.init(role: .system, content: system))
         let history = (try? db.messages(threadID: threadID)) ?? messages
         for m in history.suffix(24) where m.role != .system {
-            out.append(.init(role: m.role == .user ? .user : .assistant, content: m.content))
+            out.append(.init(role: m.role == .user ? .user : .assistant, content: engineContent(for: m)))
         }
         return out
     }
@@ -700,8 +708,7 @@ final class ChatController: ObservableObject {
 
     func askAboutArticle() {
         guard let c = readerCitation else { return }
-        draft = "About “\(c.title)”: "
-        composerFocusToken += 1
+        attach(ArticleRef(archiveID: c.archiveID, path: c.path, title: c.title))
     }
 
     /// Copies and shows a checkmark on the message for 1.5 s of time spent in Almanac.

@@ -55,6 +55,7 @@ private struct ComposerBody: View {
                 .padding(.bottom, 10)
                 .padding(.trailing, 10)
         }
+        .safeAreaInset(edge: .top, spacing: 0) { ComposerAttachmentBar(composer: composer) }
         .background(
             RoundedRectangle(cornerRadius: DS.Radius.composer, style: .continuous)
                 .fill(DS.Color.composer)

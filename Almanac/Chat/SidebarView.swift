@@ -17,11 +17,11 @@ struct SidebarView: View {
                     }
                     .tourAnchor("sidebar-search")
                     SidebarActionRow(
-                        icon: .books, title: "Library", shortcut: "⇧⌘F",
-                        selected: chat.readerVisible && chat.readerCitation == nil
+                        icon: .books, title: "Library", shortcut: "⇧⌘F", selected: chat.libraryOpen
                     ) {
-                        chat.openLibrary()
+                        DS.Motion.snap { chat.libraryOpen = true }
                     }
+                    .tourAnchor("sidebar-library")
 
                     if let pinned = chat.pinnedThread {
                         SidebarSection(title: "Pinned")
@@ -97,7 +97,7 @@ struct ThreadRow: View {
     @State private var draftTitle = ""
     @FocusState private var fieldFocused: Bool
 
-    private var selected: Bool { chat.selectedThreadID == thread.id }
+    private var selected: Bool { !chat.libraryOpen && chat.selectedThreadID == thread.id }
 
     var body: some View {
         HStack(spacing: 6) {

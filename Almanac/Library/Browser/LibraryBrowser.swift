@@ -36,6 +36,7 @@ final class LibraryBrowser: ObservableObject {
     @Published private(set) var loadingFeatured = false
 
     let page = ArticlePageController()
+    let results = LibrarySearchModel()
     private let library = LibraryService.shared
     private static var recentsURL: URL { AppPaths.data.appendingPathComponent("library-recents.json") }
 
@@ -102,6 +103,7 @@ final class LibraryBrowser: ObservableObject {
     /// place, and clearing the field returns to where you were.
     func search(_ text: String) {
         query = text
+        results.update(text)
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if case .search = route {
             if trimmed.isEmpty {
@@ -116,9 +118,16 @@ final class LibraryBrowser: ObservableObject {
 
     func focusSearch() { searchFocusToken += 1 }
 
+    /// Return in the search field: open the highlighted result.
+    func openSelectedResult() {
+        guard case .search = route, let hit = results.selectedHit else { return }
+        openArticle(ArticleRef(archiveID: hit.archiveID, path: hit.path, title: hit.title))
+    }
+
     private func routeChanged() {
         if case .search(let q) = route {
             if query != q { query = q }
+            results.update(q)
         } else if !query.isEmpty {
             query = ""
         }
@@ -171,15 +180,13 @@ final class LibraryBrowser: ObservableObject {
         return (try? JSONDecoder().decode([RecentArticle].self, from: data)) ?? []
     }
 
-    #if DEBUG
-        /// Tour support: start from a clean history.
-        func resetForTour() {
-            entries = [Entry(route: .home)]
-            position = 0
-            query = ""
-            page.closeFind()
-        }
-    #endif
+    /// Tour support: start from a clean history.
+    func resetForTour() {
+        entries = [Entry(route: .home)]
+        position = 0
+        query = ""
+        page.closeFind()
+    }
 }
 
 // MARK: - Article page
