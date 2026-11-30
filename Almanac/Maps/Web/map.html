@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  body { font: 11px -apple-system, system-ui, sans-serif; -webkit-user-select: none; }
+  .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(255,255,255,0.75); }
+  .maplibregl-ctrl-attrib a { color: #5d5d5d; }
+  .maplibregl-ctrl-bottom-right { right: 2px; bottom: 2px; }
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0 8px 8px 0; }
+  @media (prefers-color-scheme: dark) {
+    .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(33,33,33,0.8); color: #b4b4b4; }
+    .maplibregl-ctrl-attrib a { color: #b4b4b4; }
+    .maplibregl-ctrl-attrib-button { filter: invert(1); }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+  window.addEventListener('error', function (e) {
+    var m = { type: 'log', message: String(e.message) + ' @ ' + (e.filename || '') + ':' + (e.lineno || 0) };
+    if (window.webkit && webkit.messageHandlers.almanac) webkit.messageHandlers.almanac.postMessage(m);
+  });
+</script>
+<script src="maplibre-gl.js"></script>
+<script src="basemaps.js"></script>
+<script src="map.js"></script>
+</body>
+</html>

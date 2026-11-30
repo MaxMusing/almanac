@@ -5,6 +5,7 @@ struct Catalog: Codable, Sendable {
     var minMemoryGB: Int
     var models: [CatalogModel]
     var library: [CatalogLibraryItem]
+    var mapAssets: CatalogMapAssets?
 }
 
 struct CatalogModel: Codable, Identifiable, Sendable {
@@ -42,6 +43,30 @@ struct CatalogLibraryItem: Codable, Identifiable, Sendable {
     var flavour: String?
     var bytes: Int64?
     var description: String?
+    /// Map packs (`source == "pmtiles"`).
+    var map: CatalogMapPack?
+    /// Offered during onboarding; true when missing.
+    var onboarding: Bool?
+}
+
+/// A map pack: a prebuilt PMTiles file at `url`, or, with `extract`, the part of the pinned
+/// remote build at `url` that the app downloads with range requests.
+struct CatalogMapPack: Codable, Sendable {
+    var url: String
+    var extract: MapExtract?
+    var sourceBytes: Int64?
+    var etag: String?
+    /// The whole pack, when it has been built and hashed.
+    var sha256: String?
+    /// The pack's header and directories, which pin every tile's size and place.
+    var indexSha256: String?
+    var overview: Bool?
+}
+
+/// Fonts and sprites shared by every map pack, fetched with the first one.
+struct CatalogMapAssets: Codable, Sendable {
+    var base: String
+    var files: [CatalogFile]
 }
 
 struct CatalogZimVariant: Codable, Sendable {

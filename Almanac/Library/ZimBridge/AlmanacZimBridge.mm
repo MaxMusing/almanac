@@ -281,6 +281,8 @@ static BOOL AlmanacFindCoordinates(const std::string &html, double *lat, double 
     try {
         for (const zim::Entry &entry : _archive->iterEfficient()) {
             if (scanned >= maxArticles) break;
+            // Collections without coordinates (repair guides, say) give up early.
+            if (scanned >= 4000 && out.count == 0) break;
             try {
                 if (entry.isRedirect()) continue;
                 zim::Item item = entry.getItem(false);

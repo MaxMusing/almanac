@@ -167,7 +167,9 @@ struct OnboardingView: View {
                 SectionHeader(title: "Add if you like")
                     .padding(.leading, 4)
                     .padding(.top, 14)
-                let extras = app.catalog.library.filter { !$0.required && ($0.bytes ?? 0) > 0 }
+                let extras = app.catalog.library.filter {
+                    !$0.required && ($0.bytes ?? 0) > 0 && $0.onboarding != false
+                }
                 VStack(spacing: 0) {
                     ForEach(Array(extras.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { Hairline().padding(.leading, 48) }

@@ -252,7 +252,7 @@ private struct LibraryPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsGroup {
-                ForEach(app.catalog.library) { item in
+                ForEach(app.catalog.library.filter { $0.source == "kiwix" }) { item in
                     row(item)
                 }
                 ForEach(otherItems, id: \.id) { other in
@@ -272,6 +272,8 @@ private struct LibraryPane: View {
             }
             .buttonStyle(GhostButtonStyle())
             .padding(.top, 8)
+
+            MapsSettingsGroup()
 
             SettingsGroup {
                 SettingsRow(

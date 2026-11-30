@@ -1,0 +1,8 @@
+@protomaps/basemaps 5.7.2 (basemaps.js)
+https://github.com/protomaps/basemaps
+License: BSD-3-Clause, Copyright (c) Protomaps LLC
+
+Map packs are built from Protomaps basemap builds of OpenStreetMap data,
+© OpenStreetMap contributors, available under the Open Database License (ODbL).
+Map fonts (Noto Sans) are under the SIL Open Font License; fonts and sprites come
+from https://github.com/protomaps/basemaps-assets and are downloaded with a map pack.
