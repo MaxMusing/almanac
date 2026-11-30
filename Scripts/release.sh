@@ -99,7 +99,7 @@ main_exe="$APP/Contents/MacOS/$APP_NAME"
 # Sparkle.framework is signed separately below, the way Sparkle documents it.
 while IFS= read -r f; do
   [[ "$f" == "$main_exe" || "$f" == "$sparkle"/* ]] && continue
-  file -b "$f" | grep -q '^Mach-O' || continue
+  [[ "$(file -b "$f")" == Mach-O* ]] || continue
   echo "  $f"
   sign "$f"
 done < <(find "$APP/Contents" -type f -not -path '*/_CodeSignature/*' | awk -F/ '{ print NF "\t" $0 }' | sort -rn | cut -f2-)
