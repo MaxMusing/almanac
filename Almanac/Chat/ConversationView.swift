@@ -69,6 +69,7 @@ struct ConversationView: View {
         return MessageActions(
             copy: { chat.copy($0) }, regenerate: { chat.regenerate() }, openCitation: { chat.openCitation($0) },
             edit: { chat.editMessage($0.id, to: $1) },
+            setEditing: { chat.editingMessageID = $0 },
             openMemory: {
                 app.settingsPane = .memory
                 openSettings()
@@ -115,7 +116,9 @@ struct ConversationView: View {
     @ViewBuilder private func row(_ message: ChatMessage, isLast: Bool) -> some View {
         let copied = chat.copiedMessageID == message.id
         if message.role == .user {
-            UserMessageView(message: message, copied: copied, actions: actions)
+            UserMessageView(
+                message: message, copied: copied, canEdit: !chat.isGenerating,
+                editing: chat.editingMessageID == message.id, actions: actions)
                 .equatable()
         } else {
             AssistantMessageView(

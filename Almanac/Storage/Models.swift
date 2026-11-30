@@ -7,6 +7,8 @@ struct ChatThread: Identifiable, Hashable, Sendable {
     var updatedAt: Date
     var isPinned: Bool
     var summary: String?
+    /// The user renamed it; generated titles never replace it.
+    var hasCustomTitle = false
 }
 
 struct ChatMessage: Identifiable, Hashable, Sendable {

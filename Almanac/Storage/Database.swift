@@ -162,12 +162,36 @@ final class Database: Sendable {
         return thread
     }
 
-    func renameThread(id: String, title: String) throws {
+    /// `custom` marks a title the user chose, which generated titles then leave alone.
+    func renameThread(id: String, title: String, custom: Bool = false) throws {
         try dbQueue.write { db in
             try db.execute(
-                sql: "UPDATE thread SET title = ?, updated_at = ? WHERE id = ?",
-                arguments: [title, Date(), id]
+                sql: """
+                UPDATE thread SET title = ?, updated_at = ?, has_custom_title = (has_custom_title OR ?)
+                WHERE id = ?
+                """,
+                arguments: [title, Date(), custom, id]
             )
+        }
+    }
+
+    /// Sets a generated title unless the user has renamed the thread. Returns whether it changed.
+    @discardableResult
+    func setGeneratedTitle(id: String, title: String) throws -> Bool {
+        try dbQueue.write { db in
+            try db.execute(
+                sql: "UPDATE thread SET title = ? WHERE id = ? AND has_custom_title = 0 AND is_pinned = 0",
+                arguments: [title, id]
+            )
+            return db.changesCount > 0
+        }
+    }
+
+    func deleteMessages(ids: [String]) throws {
+        try dbQueue.write { db in
+            for id in ids {
+                try db.execute(sql: "DELETE FROM message WHERE id = ?", arguments: [id])
+            }
         }
     }
 
@@ -306,7 +330,8 @@ final class Database: Sendable {
             createdAt: row["created_at"],
             updatedAt: row["updated_at"],
             isPinned: row["is_pinned"],
-            summary: row["summary"]
+            summary: row["summary"],
+            hasCustomTitle: row["has_custom_title"] ?? false
         )
     }
 

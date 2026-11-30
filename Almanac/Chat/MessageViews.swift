@@ -8,6 +8,8 @@ struct MessageActions {
     var openCitation: (Citation) -> Void
     /// Replaces a question's text, drops everything after it, and answers again.
     var edit: (ChatMessage, String) -> Void = { _, _ in }
+    /// Opens the inline editor for a question, or closes it with nil.
+    var setEditing: (String?) -> Void = { _ in }
     /// Opens Settings › Memory.
     var openMemory: () -> Void = {}
 }
@@ -17,25 +19,20 @@ struct UserMessageView: View, Equatable {
     let copied: Bool
     /// Off while an answer is being written.
     let canEdit: Bool
+    let editing: Bool
     let actions: MessageActions
     @State private var hovering = false
-    @State private var editing = false
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.message == b.message && a.copied == b.copied && a.canEdit == b.canEdit
+        a.message == b.message && a.copied == b.copied && a.canEdit == b.canEdit && a.editing == b.editing
     }
 
     var body: some View {
         if editing {
             MessageEditor(
                 text: message.content,
-                onCancel: { DS.Motion.snap { editing = false } },
-                onSubmit: { text in
-                    DS.Motion.snap {
-                        editing = false
-                        actions.edit(message, text)
-                    }
-                })
+                onCancel: { DS.Motion.snap { actions.setEditing(nil) } },
+                onSubmit: { text in DS.Motion.snap { actions.edit(message, text) } })
         } else {
             bubble
         }
@@ -56,13 +53,18 @@ struct UserMessageView: View, Equatable {
                         .fill(DS.Color.bubble)
                 )
                 .frame(maxWidth: 560, alignment: .trailing)
-            HStack(spacing: 2) {
-                IconButton(
-                    systemName: copied ? "checkmark" : "doc.on.doc", help: "Copy", size: 26, symbolSize: 12
-                ) {
+            HStack(spacing: 0) {
+                IconButton(icon: copied ? .check : .copy, help: "Copy", size: 28, iconSize: DS.IconSize.m) {
                     actions.copy(message)
                 }
+                if canEdit {
+                    IconButton(icon: .pencilSimple, help: "Edit message", size: 28, iconSize: DS.IconSize.m) {
+                        DS.Motion.snap { actions.setEditing(message.id) }
+                    }
+                    .tourAnchor("edit-\(message.id)")
+                }
             }
+            .padding(.trailing, -6)
             .opacity(hovering || copied ? 1 : 0)
             .animation(DS.Motion.reveal, value: hovering)
         }
@@ -70,6 +72,49 @@ struct UserMessageView: View, Equatable {
         .padding(.leading, 64)
         .contentShape(Rectangle())
         .pointerHover($hovering)
+    }
+}
+
+/// Inline editor for a sent question, shaped like the composer: Return or Send submits, Esc or
+/// Cancel puts the question back as it was.
+private struct MessageEditor: View {
+    @State var text: String
+    let onCancel: () -> Void
+    let onSubmit: (String) -> Void
+    @State private var height: CGFloat = 22
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 12) {
+            ComposerTextView(
+                text: $text, height: $height, focusToken: 0, onSubmit: submit, onCancel: onCancel,
+                maxHeight: 320
+            )
+            .frame(height: height)
+            .padding(.horizontal, 6)
+            .padding(.top, 5)
+            HStack(spacing: 8) {
+                Button("Cancel", action: onCancel)
+                    .buttonStyle(SecondaryButtonStyle(height: 32))
+                Button("Send", action: submit)
+                    .buttonStyle(PrimaryButtonStyle(height: 32))
+                    .disabled(trimmed.isEmpty)
+            }
+        }
+        // The buttons are 32 pt capsules 10 pt in, so the card's corners are concentric with them.
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: DS.Radius.composer, style: .continuous)
+                .fill(DS.Color.bubble)
+        )
+        .frame(maxWidth: .infinity)
+        .padding(.leading, 64)
+    }
+
+    private func submit() {
+        guard !trimmed.isEmpty else { return }
+        onSubmit(trimmed)
     }
 }
 
