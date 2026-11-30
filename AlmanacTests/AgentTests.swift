@@ -1,0 +1,229 @@
+import XCTest
+@testable import Almanac
+
+@MainActor
+final class AgentTests: XCTestCase {
+    private func ledger() -> SourceLedger {
+        var l = SourceLedger()
+        l.add(
+            archiveID: "w", path: "Solar_eclipse", title: "Solar eclipse",
+            passage:
+                "A solar eclipse occurs when the Moon passes between Earth and the Sun, obscuring the Sun. Total solar eclipses happen somewhere on Earth about every 18 months.")
+        l.add(
+            archiveID: "w", path: "Emu", title: "Emu",
+            passage:
+                "The emu is a large flightless bird endemic to Australia. Emus eat plants and insects, and can sprint at 50 km/h.")
+        l.add(
+            archiveID: "w", path: "Frog", title: "Frog",
+            passage: "Frogs are a diverse group of short-bodied, tailless amphibians that live in wet places.")
+        return l
+    }
+
+    // MARK: Citations
+
+    func testChipsOnlyForCitedSourcesInFirstCitedOrder() {
+        let answer = """
+            Emus can sprint at 50 km/h [2]. A solar eclipse happens when the Moon passes between Earth and the Sun [1][1].
+            Total eclipses happen about every 18 months [1]. Some animals are odd [7].
+            """
+        let r = CitationResolver.resolve(answer, ledger: ledger(), check: SupportCheck(sources: ledger().sources))
+        XCTAssertEqual(r.citations.map(\.title), ["Emu", "Solar eclipse"])
+        XCTAssertEqual(r.citations.map(\.index), [1, 2])
+        XCTAssertEqual(
+            r.text,
+            """
+            Emus can sprint at 50 km/h [1]. A solar eclipse happens when the Moon passes between Earth and the Sun [2].
+            Total eclipses happen about every 18 months [2]. Some animals are odd.
+            """)
+        XCTAssertTrue(r.dropped.contains("[7] unknown id"))
+    }
+
+    func testUnsupportedCitationIsDropped() {
+        for useEmbedding in [false, true] {
+            let l = ledger()
+            let answer = "Emus can sprint at 50 km/h [3]. The Moon passes between Earth and the Sun during an eclipse [1]."
+            let r = CitationResolver.resolve(answer, ledger: l, check: SupportCheck(sources: l.sources, useEmbedding: useEmbedding))
+            XCTAssertEqual(r.citations.map(\.title), ["Solar eclipse"], "embedding: \(useEmbedding)")
+            XCTAssertTrue(r.text.hasPrefix("Emus can sprint at 50 km/h. The Moon"), r.text)
+            XCTAssertEqual(r.dropped.count, 1)
+        }
+    }
+
+    func testEvidenceIsTheSupportingSentence() {
+        let l = ledger()
+        let r = CitationResolver.resolve(
+            "They happen about every 18 months somewhere on Earth [1].", ledger: l, check: SupportCheck(sources: l.sources))
+        XCTAssertEqual(r.citations.first?.snippet, "Total solar eclipses happen somewhere on Earth about every 18 months.")
+    }
+
+    func testNoMarkersMeansNoChips() {
+        let l = ledger()
+        let r = CitationResolver.resolve("Hello! I'm doing well.", ledger: l, check: SupportCheck(sources: l.sources))
+        XCTAssertTrue(r.citations.isEmpty)
+        XCTAssertEqual(r.text, "Hello! I'm doing well.")
+    }
+
+    func testMarkerVariantsAreNormalized() {
+        XCTAssertEqual(CitationResolver.normalizingMarkers(in: "a [1, 3]. b [2-4]. c 【1】 d [^2] e [Source 3]"),
+            "a [1][3]. b [2][3][4]. c [1] d [2] e [3]")
+        XCTAssertEqual(CitationResolver.normalizingMarkers(in: "x [1] [2]."), "x [1][2].")
+        XCTAssertEqual(CitationResolver.normalizingMarkers(in: "In [1990] and [2019]."), "In [1990] and [2019].")
+    }
+
+    func testClaimIsTheSentenceBeforeTheMarker() {
+        let line = "First fact here. Second one. Emus eat plants and insects. [2] Next one."
+        let m = CitationResolver.markers(in: line)[0]
+        XCTAssertEqual(CitationResolver.claim(for: m, in: line), "Emus eat plants and insects")
+        let named = "It passed in 1965. It was signed by Lyndon B. Johnson on August 6 [1]."
+        XCTAssertEqual(
+            CitationResolver.claim(for: CitationResolver.markers(in: named)[0], in: named),
+            "It was signed by Lyndon B. Johnson on August 6")
+        let row = "| Emu | 50 km/h [2] |"
+        XCTAssertEqual(CitationResolver.claim(for: CitationResolver.markers(in: row)[0], in: row), "Emu   50 km/h")
+    }
+
+    func testMarkersInCodeBlocksAreLeftAlone() {
+        let l = ledger()
+        let r = CitationResolver.resolve("```\nlet a = b[1]\n```", ledger: l, check: nil)
+        XCTAssertEqual(r.text, "```\nlet a = b[1]\n```")
+        XCTAssertTrue(r.citations.isEmpty)
+    }
+
+    func testHistoryDropsOldMarkers() {
+        XCTAssertEqual(AgentPrompt.historyText("Signed in 1965 [2]. Yes [1][3]."), "Signed in 1965. Yes.")
+    }
+
+    // MARK: Sources and tools
+
+    func testLedgerKeepsIDsStable() {
+        var l = SourceLedger()
+        XCTAssertEqual(l.add(archiveID: "a", path: "X", title: "X", passage: "one"), 1)
+        XCTAssertEqual(l.add(archiveID: "a", path: "Y", title: "Y", passage: "two"), 2)
+        XCTAssertEqual(l.add(archiveID: "a", path: "X", title: "X", passage: "three"), 1)
+        XCTAssertEqual(l.source(id: 1)?.passages, ["one", "three"])
+    }
+
+    func testToolArgumentsAreLenient() {
+        XCTAssertEqual(ToolArguments(json: #"{"queries": "emu diet"}"#).strings("queries"), ["emu diet"])
+        XCTAssertEqual(ToolArguments(json: #"{"queries": "[\"a\", \"b\"]"}"#).strings("queries"), ["a", "b"])
+        XCTAssertEqual(ToolArguments(json: #"{"id": "[2]"}"#).int("id"), 2)
+        XCTAssertEqual(ToolArguments(json: #"{"id": 3.0}"#).int("id"), 3)
+        XCTAssertEqual(LibrarySearchTool.queries(ToolArguments(json: #"{"query": "emu"}"#)), ["emu"])
+    }
+
+    func testSearchStatusShowsTheModelsQueries() {
+        let tool = LibrarySearchTool(
+            reader: LibraryReader(zim: AlmanacZimLibrary.shared(), archiveIDs: []), libraryName: "Wikipedia",
+            archiveNames: [:])
+        XCTAssertEqual(
+            tool.status(for: ToolArguments(json: #"{"queries": ["emu diet", "emu speed"]}"#), ledger: SourceLedger()),
+            "Searching Wikipedia for “emu diet” and “emu speed”")
+    }
+
+    func testPassagePickerAddsMatchingParagraphs() {
+        let text = """
+            The emu is a large flightless bird endemic to Australia, and the second-largest living bird by height.
+            Taxonomy and naming history of the species, described first by explorers in the eighteenth century.
+            Emus can travel great distances, and when necessary can sprint at 50 km/h for a short while.
+            Plumage varies with environmental factors, giving the bird natural camouflage in the bush.
+            """
+        let passage = PassagePicker.pick(text, queries: ["emu sprint speed"], budget: 260, leadBudget: 110)
+        XCTAssertTrue(passage.hasPrefix("The emu is a large flightless bird"), passage)
+        XCTAssertTrue(passage.contains("sprint at 50 km/h"), passage)
+        XCTAssertFalse(passage.contains("Plumage"), passage)
+    }
+
+    func testLeakedToolMarkupIsRemoved() {
+        XCTAssertEqual(
+            AnswerAgent.withoutToolMarkup("Sure.<tool_call>\n<function=search>\n<parameter=queries>x</parameter></function></tool_call>"),
+            "Sure.")
+        XCTAssertEqual(AnswerAgent.withoutToolMarkup("Hi <|tool_call>call:search{}<tool_call|>"), "Hi ")
+    }
+
+    // MARK: Agent loop
+
+    func testModelDrivenSearchThenAnswer() async {
+        let engine = ScriptedEngine([
+            [.toolCalls([EngineToolCall(id: "c1", name: "search", argumentsJSON: #"{"queries":["emu speed"]}"#)])],
+            [.text("Emus can sprint at 50 km/h [1].")],
+        ])
+        let agent = AnswerAgent(engine: engine, tools: [FakeSearch()])
+        var statuses: [String?] = []
+        let answer = await agent.run([EngineMessage(role: .user, content: "How fast is an emu?")]) { event in
+            if case .status(let s) = event { statuses.append(s) }
+        }
+        XCTAssertEqual(answer, "Emus can sprint at 50 km/h [1].")
+        XCTAssertEqual(agent.trace.steps.map(\.name), ["search"])
+        XCTAssertEqual(statuses.first ?? nil, "Searching for emu speed")
+        XCTAssertEqual(agent.ledger.sources.map(\.title), ["Emu"])
+        // The second pass sees the assistant's call and the tool result.
+        XCTAssertEqual(engine.received[1].suffix(2).map(\.role), [.assistant, .tool])
+    }
+
+    func testSmallTalkNeedsNoTools() async {
+        let engine = ScriptedEngine([[.text("Hi! "), .text("I'm well.")]])
+        let agent = AnswerAgent(engine: engine, tools: [FakeSearch()])
+        let answer = await agent.run([EngineMessage(role: .user, content: "Hi")]) { _ in }
+        XCTAssertEqual(answer, "Hi! I'm well.")
+        XCTAssertTrue(agent.trace.steps.isEmpty)
+        XCTAssertNotNil(agent.trace.firstTextAt)
+    }
+
+    func testEndlessToolCallsAreCutOff() async {
+        let call = EngineStreamEvent.Kind.toolCalls([EngineToolCall(id: "c", name: "search", argumentsJSON: "{}")])
+        let engine = ScriptedEngine(Array(repeating: [call], count: 10))
+        let agent = AnswerAgent(engine: engine, tools: [FakeSearch()])
+        _ = await agent.run([EngineMessage(role: .user, content: "?")]) { _ in }
+        XCTAssertEqual(agent.trace.steps.count, AnswerAgent.maxToolRounds + 2)
+        XCTAssertTrue(agent.trace.steps.last?.result.hasPrefix("That's enough research") ?? false)
+    }
+
+    func testRejectedCallGetsOneRetry() async {
+        let engine = ScriptedEngine([
+            [.rejectedToolCall("<tool_call>{bad</tool_call>")],
+            [.text("Answer.")],
+        ])
+        let agent = AnswerAgent(engine: engine, tools: [FakeSearch()])
+        let answer = await agent.run([EngineMessage(role: .user, content: "?")]) { _ in }
+        XCTAssertEqual(answer, "Answer.")
+        XCTAssertEqual(agent.trace.rejectedCalls.count, 1)
+        XCTAssertEqual(engine.received[1].last?.role, .user)
+    }
+}
+
+/// Replays one list of events per model pass and records what it was sent.
+private final class ScriptedEngine: InferenceEngine, @unchecked Sendable {
+    var isReady = true
+    var modelName: String? = "scripted"
+    private var script: [[EngineStreamEvent.Kind]]
+    private(set) var received: [[EngineMessage]] = []
+
+    init(_ script: [[EngineStreamEvent.Kind]]) { self.script = script }
+
+    func load(modelDirectory: URL, modelID: String) async throws {}
+    func unload() async {}
+
+    func stream(messages: [EngineMessage], tools: [EngineToolSpec]) -> AsyncThrowingStream<EngineStreamEvent, Error> {
+        received.append(messages)
+        let events = script.isEmpty ? [.text("…")] : script.removeFirst()
+        return AsyncThrowingStream { c in
+            for e in events { c.yield(.init(kind: e)) }
+            c.yield(.init(kind: .finished))
+            c.finish()
+        }
+    }
+}
+
+private struct FakeSearch: AgentTool {
+    var spec: EngineToolSpec { EngineToolSpec(name: "search", description: "", parametersJSONSchema: [:]) }
+
+    func status(for arguments: ToolArguments, ledger: SourceLedger) -> String {
+        "Searching for " + LibrarySearchTool.queries(arguments).joined(separator: ", ")
+    }
+
+    func run(_ arguments: ToolArguments, ledger: SourceLedger) async -> ToolOutcome {
+        var ledger = ledger
+        let id = ledger.add(archiveID: "w", path: "Emu", title: "Emu", passage: "Emus can sprint at 50 km/h.")
+        return ToolOutcome(text: "[\(id)] Emu\nEmus can sprint at 50 km/h.", ledger: ledger)
+    }
+}

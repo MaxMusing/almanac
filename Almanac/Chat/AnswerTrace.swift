@@ -16,12 +16,15 @@ struct AnswerTrace: Codable, Sendable {
 
     var startedAt = Date()
     var steps: [ToolStep] = []
+    /// One per model pass: the first, then one after each round of tool results.
+    var passes: [EngineUsage] = []
     var rejectedCalls: [String] = []
     var firstTextAt: Double?
     var finishedAt: Double?
     var rawText = ""
-    /// Citation markers removed from the answer, e.g. "[7] no such source".
+    /// Citation markers removed from the answer, e.g. "[7] unknown id".
     var droppedCitations: [String] = []
+    var citationChecks: [CitationResolver.Check] = []
 
     var elapsed: Double { Date().timeIntervalSince(startedAt) }
 }

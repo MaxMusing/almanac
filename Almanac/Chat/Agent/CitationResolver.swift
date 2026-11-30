@@ -1,0 +1,203 @@
+import Foundation
+
+/// Turns the model's inline markers into chips. Only sources the answer actually cites get a
+/// chip, in order of first citation and renumbered 1…n. Markers for ids no tool returned are
+/// removed, and so are markers whose sentence the cited passage clearly doesn't support.
+enum CitationResolver {
+    struct Resolution {
+        var text: String
+        var citations: [Citation]
+        /// Removed markers with the reason, e.g. "[7] unknown id".
+        var dropped: [String]
+        /// Every support check that ran, kept or not.
+        var checks: [Check] = []
+    }
+
+    struct Check: Codable, Sendable {
+        var id: Int
+        var title: String
+        var claim: String
+        var verdict: SupportCheck.Verdict
+    }
+
+    static func resolve(_ answer: String, ledger: SourceLedger, check: SupportCheck?) -> Resolution {
+        let text = normalizingMarkers(in: strippingSourceList(answer))
+        var lines = text.components(separatedBy: "\n")
+        var dropped: [String] = []
+        var checks: [Check] = []
+        var order: [Int] = []
+        var evidence: [Int: String] = [:]
+        var inCode = false
+
+        // First pass: decide which markers stay.
+        var keep: [[Bool]] = []
+        for line in lines {
+            if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") { inCode.toggle() }
+            let found = inCode ? [] : markers(in: line)
+            var flags: [Bool] = []
+            for m in found {
+                guard let source = ledger.source(id: m.id) else {
+                    dropped.append("[\(m.id)] unknown id")
+                    flags.append(false)
+                    continue
+                }
+                if let check {
+                    let claim = claim(for: m, in: line)
+                    let verdict = check.verdict(claim: claim, source: source)
+                    checks.append(Check(id: m.id, title: source.title, claim: claim, verdict: verdict))
+                    guard verdict.supported else {
+                        dropped.append(
+                            "[\(m.id)] \(source.title): unsupported (overlap \(String(format: "%.2f", verdict.overlap))"
+                                + (verdict.distance.map { String(format: ", distance %.2f", $0) } ?? "") + ")")
+                        flags.append(false)
+                        continue
+                    }
+                    if evidence[m.id] == nil { evidence[m.id] = verdict.evidence }
+                }
+                if !order.contains(m.id) { order.append(m.id) }
+                flags.append(true)
+            }
+            keep.append(flags)
+        }
+
+        // Second pass: rewrite markers with their new numbers.
+        let renumber = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0 + 1) })
+        inCode = false
+        for (i, line) in lines.enumerated() {
+            if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") { inCode.toggle() }
+            guard !inCode else { continue }
+            let found = markers(in: line)
+            guard !found.isEmpty else { continue }
+            let out = NSMutableString(string: line)
+            // Back to front so earlier ranges stay valid.
+            for (m, kept) in zip(found, keep[i]).reversed() {
+                if kept, let n = renumber[m.id] {
+                    out.replaceCharacters(in: m.nsRange, with: "[\(n)]")
+                    continue
+                }
+                var range = m.nsRange
+                let next = range.upperBound < out.length ? out.substring(with: NSRange(location: range.upperBound, length: 1)) : ""
+                if range.location > 0, out.substring(with: NSRange(location: range.location - 1, length: 1)) == " ",
+                    next != "["
+                {
+                    range = NSRange(location: range.location - 1, length: range.length + 1)
+                }
+                out.replaceCharacters(in: range, with: "")
+            }
+            lines[i] = (out as String)
+                .replacingOccurrences(of: #"\[(\d{1,2})\](?:\[\1\])+"#, with: "[$1]", options: .regularExpression)
+                .replacingOccurrences(of: #"(?<=\S) +(?=[.,;:!?](?:\s|$))"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: #"(?<=\S)  +"#, with: " ", options: .regularExpression)
+        }
+
+        let citations = order.compactMap { id -> Citation? in
+            guard let s = ledger.source(id: id), let n = renumber[id] else { return nil }
+            return Citation(
+                id: UUID().uuidString, index: n, title: s.title, path: s.path, archiveID: s.archiveID,
+                snippet: evidence[id] ?? s.passages.first.map(TextMatch.sentences)?.first)
+        }
+        return Resolution(
+            text: lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines),
+            citations: citations, dropped: dropped, checks: checks)
+    }
+
+    struct Marker {
+        var id: Int
+        var range: Range<String.Index>
+        var nsRange: NSRange
+    }
+
+    private static let markerPattern = try! NSRegularExpression(pattern: #"\[(\d{1,2})\]"#)
+
+    static func markers(in line: String) -> [Marker] {
+        let ns = line as NSString
+        return markerPattern.matches(in: line, range: NSRange(location: 0, length: ns.length)).compactMap { m in
+            guard let range = Range(m.range, in: line), let id = Int(ns.substring(with: m.range(at: 1))) else {
+                return nil
+            }
+            return Marker(id: id, range: range, nsRange: m.range)
+        }
+    }
+
+    /// The sentence a marker belongs to: from the previous sentence end (or the line start) up to
+    /// the marker. A marker placed just after a full stop cites the sentence before it. A table
+    /// row is cited as a whole.
+    static func claim(for marker: Marker, in line: String) -> String {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("|") { return clean(line) }
+        var end = marker.range.lowerBound
+        // Skip back over other markers in the same group and the space or full stop before them.
+        while true {
+            let before = line[..<end]
+            if let m = before.range(of: #"\[\d{1,2}\]\s*$"#, options: .regularExpression) {
+                end = m.lowerBound
+                continue
+            }
+            if let m = before.range(of: #"[.!?]\s*$"#, options: .regularExpression) {
+                end = m.lowerBound
+            }
+            break
+        }
+        let head = String(line[..<end])
+        let ns = head as NSString
+        let start = sentenceBoundary.matches(in: head, range: NSRange(location: 0, length: ns.length)).last
+            .map { $0.range.upperBound } ?? 0
+        return clean(ns.substring(from: start))
+    }
+
+    /// A sentence end (a full stop after a lowercase letter or digit, so "Lyndon B. Johnson" and
+    /// "U.S." stay whole) or an earlier citation marker.
+    private static let sentenceBoundary = try! NSRegularExpression(
+        pattern: #"(?:(?<=[\p{Ll}\d)\]"”*])[.!?]|\[\d{1,2}\])\s+(?=\S)"#)
+
+    private static func clean(_ s: String) -> String {
+        s.replacingOccurrences(of: #"\[\d{1,2}\]|\*\*|__|`|^\s*(?:[-*+]|\d+[.)]|#{1,6})\s+|\|"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Rewrites the citation styles small models drift into as plain `[n]` markers:
+    /// `[1, 2]`, `[1-3]`, `[^1]`, `【1】`, `[source 1]`, `[1†L5]`.
+    static func normalizingMarkers(in text: String) -> String {
+        var s = text
+        let simple: [(String, String)] = [
+            (#"【(\d{1,2})(?:†[^】]*)?】"#, "[$1]"),
+            (#"\[\^(\d{1,2})\]"#, "[$1]"),
+            (#"\[(\d{1,2})†[^\]]*\]"#, "[$1]"),
+            (#"(?i)\[(?:source|ref|reference|result|id)\s*#?:?\s*(\d{1,2})\]"#, "[$1]"),
+        ]
+        for (pattern, template) in simple {
+            s = s.replacingOccurrences(of: pattern, with: template, options: .regularExpression)
+        }
+        s = replacing(#"\[(\d{1,2})\s*[-–]\s*(\d{1,2})\]"#, in: s) { groups in
+            guard let a = Int(groups[1]), let b = Int(groups[2]), a < b, b - a <= 5 else { return nil }
+            return (a...b).map { "[\($0)]" }.joined()
+        }
+        s = replacing(#"\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})+)\]"#, in: s) { groups in
+            groups[1].split(whereSeparator: { $0 == "," || $0 == ";" })
+                .map { "[\($0.trimmingCharacters(in: .whitespaces))]" }.joined()
+        }
+        // "[1] [2]" → "[1][2]"
+        s = s.replacingOccurrences(of: #"(\[\d{1,2}\]) +(?=\[\d{1,2}\])"#, with: "$1", options: .regularExpression)
+        return s
+    }
+
+    private static func replacing(_ pattern: String, in text: String, with make: ([String]) -> String?) -> String {
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return text }
+        let ns = text as NSString
+        var out = ""
+        var last = 0
+        for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            let groups = (0..<m.numberOfRanges).map { ns.substring(with: m.range(at: $0)) }
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            out += make(groups) ?? groups[0]
+            last = m.range.location + m.range.length
+        }
+        return out + ns.substring(from: last)
+    }
+
+    /// Small models sometimes append their own source list; the chips already show it.
+    static func strippingSourceList(_ text: String) -> String {
+        let pattern = #"\n+(#{1,4} *|\*\*)(Sources|References|Citations)(\*\*)?:?[ \t]*\n[\s\S]*$"#
+        return text.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
+    }
+}
