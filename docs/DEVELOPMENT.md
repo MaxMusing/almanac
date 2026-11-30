@@ -32,8 +32,22 @@ Downloads land in:
   models/<id>@<rev>/
   library/*.zim
   maps/*.pmtiles
+  downloads/          # unfinished Library files and active.json (what to resume)
   data/threads.sqlite
 ```
+
+### How downloads work
+
+Every download (models, Library files, map packs) goes through `DownloadManager`:
+
+- Each file is fetched into `<file>.partial` with a small `<file>.partial.json` beside it (URL, size, SHA-256, ETag). Pausing, quitting, a crash or a restart keeps both, and the next run asks for the rest with `Range: bytes=N-`. A server that ignores the range (200), or a file that changed (different total size, or `If-Range` failing when there is no hash), starts that file over from zero.
+- Files with a SHA-256 (every model file in the catalog, and Library files, whose hash comes from Kiwix's `.meta4` or `.sha256`) are hashed in chunks after downloading. A mismatch deletes the file and shows "The download was damaged. Try again."
+- `downloads/active.json` lists unfinished downloads. On launch they show as paused; the ones the user didn't pause carry on by themselves.
+- A lost connection shows "Waiting for connection" and carries on when it's back. The Mac stays awake while anything downloads.
+
+### Model memory
+
+A model can be picked only if its weights fit in three quarters of the Mac's memory (`ModelFit`); bigger ones crash inside MLX. That puts Qwen3.5 9B at 8 GB, Gemma 4 12B at 16 GB, Gemma 4 26B A4B at 24 GB and Qwen3.6 35B-A3B at 32 GB. A catalog model can override this with `minMemoryGB`.
 
 ## Make targets
 
