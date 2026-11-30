@@ -10,6 +10,11 @@ final class LibrarySearchModel: ObservableObject {
     @Published private(set) var searchingText = false
     @Published private(set) var finished = false
     @Published var selection = 0
+    /// The queries `titles` and `mentions` were found for; they lag `query` while typing.
+    private var titlesQuery = ""
+    private var mentionsQuery = ""
+    /// Called when fresh results for the current query arrive (Return before they did).
+    var onFreshResults: (() -> Void)?
     private var task: Task<Void, Never>?
 
     var all: [LibrarySearchHit] { titles + mentions }
@@ -23,6 +28,8 @@ final class LibrarySearchModel: ObservableObject {
         guard !q.isEmpty else {
             titles = []
             mentions = []
+            titlesQuery = ""
+            mentionsQuery = ""
             searchingText = false
             finished = false
             return
@@ -34,14 +41,18 @@ final class LibrarySearchModel: ObservableObject {
             let found = await Task.detached(priority: .userInitiated) { reader.suggest(q, limit: 8) }.value
             guard !Task.isCancelled else { return }
             titles = found
+            titlesQuery = q
+            if !found.isEmpty { onFreshResults?() }
             try? await Task.sleep(for: .milliseconds(160))
             guard !Task.isCancelled else { return }
             let full = await Task.detached(priority: .userInitiated) { reader.search(q, limit: 24) }.value
             guard !Task.isCancelled else { return }
             let shown = Set(found.map(\.id))
             mentions = full.filter { !shown.contains($0.id) }
+            mentionsQuery = q
             searchingText = false
             finished = true
+            onFreshResults?()
         }
     }
 
@@ -51,10 +62,17 @@ final class LibrarySearchModel: ObservableObject {
         selection = min(max(selection + delta, 0), count - 1)
     }
 
+    /// The highlighted result, only once it belongs to what's in the field, so Return right after
+    /// typing never opens the previous query's top hit.
     var selectedHit: LibrarySearchHit? {
-        let list = all
-        return list.indices.contains(selection) ? list[selection] : nil
+        guard titlesQuery == query else { return nil }
+        if titles.indices.contains(selection) { return titles[selection] }
+        let i = selection - titles.count
+        return mentionsQuery == query && mentions.indices.contains(i) ? mentions[i] : nil
     }
+
+    /// Fresh results are still on their way for the current query.
+    var isPending: Bool { !query.isEmpty && (titlesQuery != query || (titles.isEmpty && mentionsQuery != query)) }
 }
 
 struct LibrarySearchResultsView: View {

@@ -103,6 +103,7 @@ final class LibraryBrowser: ObservableObject {
     /// place, and clearing the field returns to where you were.
     func search(_ text: String) {
         query = text
+        results.onFreshResults = nil
         results.update(text)
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if case .search = route {
@@ -118,10 +119,19 @@ final class LibraryBrowser: ObservableObject {
 
     func focusSearch() { searchFocusToken += 1 }
 
-    /// Return in the search field: open the highlighted result.
+    /// Return in the search field: open the highlighted result, or the top one for this query
+    /// as soon as it arrives.
     func openSelectedResult() {
-        guard case .search = route, let hit = results.selectedHit else { return }
-        openArticle(ArticleRef(archiveID: hit.archiveID, path: hit.path, title: hit.title))
+        guard case .search(let q) = route else { return }
+        if let hit = results.selectedHit {
+            results.onFreshResults = nil
+            openArticle(ArticleRef(archiveID: hit.archiveID, path: hit.path, title: hit.title))
+        } else if results.isPending {
+            results.onFreshResults = { [weak self] in
+                guard let self, case .search(let now) = self.route, now == q, self.results.selectedHit != nil else { return }
+                self.openSelectedResult()
+            }
+        }
     }
 
     private func routeChanged() {
