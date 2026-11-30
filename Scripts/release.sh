@@ -89,7 +89,12 @@ ditto "$DERIVED/Build/Products/Release/$APP_NAME.app" "$APP"
 
 # --- Sign inside-out -------------------------------------------------------------------------
 
-sign() { codesign "${sign_args[@]}" --options runtime "$@"; }
+# Hardened runtime only with a real identity (notarization needs it). An ad-hoc app with the
+# hardened runtime can't load ad-hoc signed frameworks like Sparkle: library validation treats
+# each ad-hoc signature as a different team and dyld refuses to launch the app.
+runtime_args=()
+[[ "$developer_id" == true ]] && runtime_args=(--options runtime)
+sign() { codesign "${sign_args[@]}" ${runtime_args[@]+"${runtime_args[@]}"} "$@"; }
 
 step "Signing nested code"
 sparkle="$APP/Contents/Frameworks/Sparkle.framework"
