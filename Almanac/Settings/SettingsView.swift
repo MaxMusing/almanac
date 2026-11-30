@@ -101,6 +101,7 @@ struct SettingsGroup<Content: View>: View {
 
 struct SettingsRow<Trailing: View>: View {
     let title: String
+    var badge: String?
     var subtitle: String?
     var subtitleTone: Color = DS.Color.textSecondary
     var progress: Double?
@@ -109,9 +110,12 @@ struct SettingsRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(DS.Font.calloutMedium)
-                    .foregroundStyle(DS.Color.textPrimary)
+                HStack(spacing: 8) {
+                    Text(title)
+                        .font(DS.Font.calloutMedium)
+                        .foregroundStyle(DS.Color.textPrimary)
+                    if let badge { Badge(text: badge) }
+                }
                 if let subtitle {
                     Text(subtitle)
                         .font(DS.Font.caption.monospacedDigit())
@@ -184,7 +188,6 @@ private struct ModelsPane: View {
         let active = prefs.prefs.activeModelID == model.id
         let installed = app.installedDirectory(for: model) != nil
         let group = downloads.group(model.id)
-        let title = recommended ? "\(model.name)  ·  Recommended" : model.name
 
         if let group, group.state == .running || group.state == .verifying {
             SettingsRow(
@@ -208,7 +211,8 @@ private struct ModelsPane: View {
             }
         } else {
             SettingsRow(
-                title: title,
+                title: model.name,
+                badge: recommended ? "Recommended" : nil,
                 subtitle: installed ? "On this Mac · \(Format.bytes(model.bytes))" : "\(Format.bytes(model.bytes)) download"
             ) {
                 if active && installed {

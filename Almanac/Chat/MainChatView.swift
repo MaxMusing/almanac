@@ -26,6 +26,9 @@ struct MainChatView: View {
                             .help("New chat (⌘N)")
                         }
                     }
+                    if #available(macOS 26.0, *) {
+                        ToolbarSpacer(.flexible)
+                    }
                     ToolbarItem(placement: .automatic) {
                         if !chat.readerVisible {
                             Button { chat.openLibrary() } label: {
@@ -36,6 +39,7 @@ struct MainChatView: View {
                     }
                 }
                 .navigationTitle(chat.selectedThread?.title ?? "Almanac")
+                .toolbarBackground(.hidden, for: .windowToolbar)
         }
         .overlay {
             if chat.showThreadSearch {
