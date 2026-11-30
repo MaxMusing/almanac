@@ -10,6 +10,7 @@
 #include "zim/error.h"
 #pragma clang diagnostic pop
 
+#include <cmath>
 #include <unordered_map>
 #include <string>
 #include <vector>
@@ -187,6 +188,128 @@ static BOOL AlmanacIsNonArticle(const std::string &title) {
     return text;
 }
 
+- (NSArray<AlmanacZimHit *> *)suggest:(NSString *)query limit:(NSInteger)limit {
+    NSMutableArray<AlmanacZimHit *> *hits = [NSMutableArray array];
+    if (query.length == 0 || limit <= 0) return hits;
+    try {
+        zim::SuggestionSearcher sugg(*_archive);
+        auto sres = sugg.suggest(std::string(query.UTF8String ?: "")).getResults(0, (int)MIN(400, limit * 4));
+        for (auto it = sres.begin(); it != sres.end() && hits.count < (NSUInteger)limit; ++it) {
+            if (AlmanacIsNonArticle(it->getTitle())) continue;
+            AlmanacZimHit *hit = [AlmanacZimHit new];
+            hit.path = [NSString stringWithUTF8String:it->getPath().c_str()] ?: @"";
+            hit.title = [NSString stringWithUTF8String:it->getTitle().c_str()] ?: hit.path;
+            hit.score = 1.0f;
+            [hits addObject:hit];
+        }
+    } catch (const std::exception &ex) {
+        NSLog(@"Almanac ZIM suggest error: %s", ex.what());
+    }
+    return hits;
+}
+
+- (nullable NSString *)randomArticlePath {
+    for (int attempt = 0; attempt < 24; attempt++) {
+        try {
+            zim::Entry entry = _archive->getRandomEntry();
+            zim::Item item = entry.getItem(true);
+            if (item.getMimetype().rfind("text/html", 0) != 0) continue;
+            if (AlmanacIsNonArticle(item.getTitle())) continue;
+            return [NSString stringWithUTF8String:item.getPath().c_str()];
+        } catch (...) {}
+    }
+    return nil;
+}
+
+- (nullable NSString *)metadataNamed:(NSString *)name {
+    try {
+        auto value = _archive->getMetadata(std::string(name.UTF8String ?: ""));
+        if (!value.empty()) return [NSString stringWithUTF8String:value.c_str()];
+    } catch (...) {}
+    return nil;
+}
+
+- (nullable NSData *)illustrationPNG {
+    try {
+        auto blob = _archive->getIllustrationItem(48).getData();
+        return [NSData dataWithBytes:blob.data() length:blob.size()];
+    } catch (...) {}
+    return nil;
+}
+
+- (NSInteger)articleCount {
+    try { return (NSInteger)_archive->getArticleCount(); } catch (...) { return 0; }
+}
+
+static BOOL AlmanacParseDouble(const std::string &s, size_t from, double *out, size_t *end) {
+    const char *start = s.c_str() + from;
+    char *stop = nullptr;
+    double v = strtod(start, &stop);
+    if (stop == start) return NO;
+    *out = v;
+    if (end) *end = from + (size_t)(stop - start);
+    return YES;
+}
+
+/// Wikipedia: <span class="geo">43.74; -79.37</span>. Wikivoyage: data-lat="…" data-lon="…".
+static BOOL AlmanacFindCoordinates(const std::string &html, double *lat, double *lon) {
+    size_t at = html.find("class=\"geo\">");
+    if (at != std::string::npos) {
+        size_t end = 0;
+        size_t from = at + 12;
+        if (AlmanacParseDouble(html, from, lat, &end)) {
+            size_t semi = html.find(';', end);
+            if (semi != std::string::npos && semi - end < 4 && AlmanacParseDouble(html, semi + 1, lon, nullptr)) {
+                return fabs(*lat) <= 90 && fabs(*lon) <= 180;
+            }
+        }
+    }
+    at = html.find("data-lat=\"");
+    if (at != std::string::npos) {
+        size_t lonAt = html.find("data-lon=\"", at);
+        if (lonAt != std::string::npos && lonAt - at < 200 && AlmanacParseDouble(html, at + 10, lat, nullptr)
+            && AlmanacParseDouble(html, lonAt + 10, lon, nullptr)) {
+            return fabs(*lat) <= 90 && fabs(*lon) <= 180 && !(*lat == 0 && *lon == 0);
+        }
+    }
+    return NO;
+}
+
+- (NSArray<AlmanacZimGeoArticle *> *)geoArticlesScanningAtMost:(NSInteger)maxArticles {
+    NSMutableArray<AlmanacZimGeoArticle *> *out = [NSMutableArray array];
+    NSInteger scanned = 0;
+    try {
+        for (const zim::Entry &entry : _archive->iterEfficient()) {
+            if (scanned >= maxArticles) break;
+            // Collections without coordinates (repair guides, say) give up early.
+            if (scanned >= 4000 && out.count == 0) break;
+            try {
+                if (entry.isRedirect()) continue;
+                zim::Item item = entry.getItem(false);
+                if (item.getMimetype().rfind("text/html", 0) != 0) continue;
+                scanned++;
+                if (AlmanacIsNonArticle(item.getTitle())) continue;
+                auto blob = item.getData();
+                std::string html(blob.data(), blob.size());
+                double lat = 0, lon = 0;
+                if (!AlmanacFindCoordinates(html, &lat, &lon)) continue;
+                AlmanacZimGeoArticle *geo = [AlmanacZimGeoArticle new];
+                geo.path = [NSString stringWithUTF8String:item.getPath().c_str()] ?: @"";
+                geo.title = [NSString stringWithUTF8String:item.getTitle().c_str()] ?: geo.path;
+                geo.latitude = lat;
+                geo.longitude = lon;
+                [out addObject:geo];
+            } catch (...) {}
+        }
+    } catch (const std::exception &ex) {
+        NSLog(@"Almanac ZIM geo scan error: %s", ex.what());
+    }
+    return out;
+}
+
+@end
+
+@implementation AlmanacZimGeoArticle
 @end
 
 @interface AlmanacZimLibrary ()

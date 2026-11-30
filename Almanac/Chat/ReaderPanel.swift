@@ -81,27 +81,15 @@ struct ReaderPanel: View {
     }
 
     private var askButton: some View {
-        Button {
-            if let title = web.title, var c = chat.readerCitation {
-                c.title = title
-                chat.readerCitation = c
-            }
-            chat.askAboutArticle()
-        } label: {
-            HStack(spacing: 7) {
-                Icon(.chatText, size: DS.IconSize.m)
-                Text("Ask about this article")
-                    .font(DS.Font.uiMedium)
-            }
-            .foregroundStyle(DS.Color.textPrimary)
-            .padding(.horizontal, 16)
-            .frame(height: 36)
-            .background(Capsule(style: .continuous).fill(DS.Color.composer))
-            .overlay(Capsule(style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1))
-            .shadow(color: .black.opacity(0.10), radius: 12, y: 4)
-            .contentShape(Capsule(style: .continuous))
+        AskAboutArticleButton {
+            guard let c = chat.readerCitation else { return }
+            // Links inside the reader move away from the cited article; ask about the page on screen.
+            let shown = web.webView?.url.flatMap(ArticleRenderer.article(from:))
+            chat.attach(
+                ArticleRef(
+                    archiveID: shown?.archiveID ?? c.archiveID, path: shown?.path ?? c.path,
+                    title: web.title ?? c.title))
         }
-        .buttonStyle(PressableButtonStyle())
     }
 }
 
@@ -278,13 +266,7 @@ struct ZimWebView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(state: state) }
 
     func makeNSView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(ZimSchemeHandler(), forURLScheme: ZimSchemeHandler.scheme)
-        // At document start, so the page never paints unstyled first.
-        config.userContentController.addUserScript(
-            WKUserScript(source: Self.styleScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        let wv = WKWebView(frame: .zero, configuration: config)
-        wv.setValue(false, forKey: "drawsBackground")
+        let wv = ArticleRenderer.makeWebView(mode: .inspector)
         wv.navigationDelegate = context.coordinator
         wv.allowsBackForwardNavigationGestures = true
         context.coordinator.highlight = citation.snippet
@@ -361,127 +343,6 @@ struct ZimWebView: NSViewRepresentable {
             decisionHandler(.allow)
         }
 
-        static func jsString(_ s: String) -> String {
-            let data = (try? JSONSerialization.data(withJSONObject: [s])) ?? Data("[\"\"]".utf8)
-            let arr = String(data: data, encoding: .utf8) ?? "[\"\"]"
-            return String(arr.dropFirst().dropLast())
-        }
+        static func jsString(_ s: String) -> String { ArticleRenderer.jsString(s) }
     }
-
-    static let styleScript = """
-        (function(){
-          var css = `
-          :root { color-scheme: light dark; --background-color-base: transparent !important; }
-          .mw-page-container, .mw-page-container-inner, .mw-content-container, .vector-body {
-                 background: transparent !important; max-width: none !important; min-width: 0 !important;
-                 margin: 0 !important; padding: 0 !important; }
-          .vector-header-container, .vector-column-start, .vector-column-end, .vector-page-toolbar,
-          .vector-sticky-header, #mw-head, #mw-panel, #footer, .mw-footer, #contentSub, .mw-indicators,
-          .sidebar, .sidebar-list, table.sidebar { display: none !important; }
-          .vector-page-titlebar, .mw-body-header, .mw-heading1 { border: none !important; box-shadow: none !important; }
-          html, body, #content, #bodyContent, #mw-content-text, .mw-body, .mw-parser-output, main, article, .content {
-                 background: transparent !important; }
-          #content, .mw-body, main, article { max-width: none !important; margin: 0 !important; border: none !important;
-                 padding-left: 0 !important; padding-right: 0 !important; box-shadow: none !important; }
-          a.external, a[rel~="nofollow"] { background-image: none !important; padding-right: 0 !important; }
-          a.external::after { content: none !important; }
-          .sistersitebox, .side-box, .portalbox, .catlinks, #catlinks, .hatnote, .shortdescription, .reflist .mw-cite-backlink { display: none !important; }
-          body { font: 15px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important;
-                 color: #0d0d0d !important; margin: 0 !important; padding: 20px 26px 110px !important;
-                 max-width: none !important; -webkit-font-smoothing: antialiased; }
-          p, li, dd, td, th, span, div { font-family: inherit !important; }
-          h1, h2, h3, h4 { font-family: -apple-system, BlinkMacSystemFont, sans-serif !important; font-weight: 600 !important;
-                 letter-spacing: -0.01em; line-height: 1.25 !important; border: none !important; color: inherit !important; }
-          h1 { font-size: 24px !important; margin: 4px 0 12px !important; }
-          h2 { font-size: 19px !important; margin: 30px 0 8px !important; }
-          h3 { font-size: 16px !important; margin: 22px 0 6px !important; }
-          a { color: #1d5fbf !important; text-decoration: none !important; }
-          a:hover { text-decoration: underline !important; }
-          img { max-width: 100% !important; height: auto !important; border-radius: 6px; }
-          table { border-collapse: collapse !important; font-size: 13px !important; }
-          th, td { border-color: rgba(0,0,0,.08) !important; padding: 6px 8px !important; }
-          .infobox, table.infobox, .sidebar { float: none !important; width: 100% !important; max-width: 100% !important;
-                 margin: 14px 0 18px !important; background: rgba(0,0,0,.025) !important;
-                 border: 1px solid rgba(0,0,0,.08) !important; border-radius: 12px; overflow: hidden; }
-          .mw-editsection, .noprint, .navbox, .metadata, .mbox-small, .ambox { display: none !important; }
-          blockquote { border-left: 3px solid rgba(0,0,0,.15); margin-left: 0; padding-left: 14px; color: #5d5d5d; }
-          mark.almanac-cite { background: rgba(255, 214, 10, .40); color: inherit; border-radius: 3px; padding: 1px 1px;
-                 box-shadow: 0 0 0 2px rgba(255, 214, 10, .40); }
-          @media (prefers-color-scheme: dark) {
-            :root { --background-color-base: transparent !important; --color-base: #ececec !important;
-                    --background-color-neutral-subtle: rgba(255,255,255,.04) !important;
-                    --background-color-interactive-subtle: rgba(255,255,255,.05) !important;
-                    --border-color-base: rgba(255,255,255,.12) !important; --border-color-subtle: rgba(255,255,255,.08) !important; }
-            body, p, li, dd, dt, td, th, div, span, h1, h2, h3, h4, h5, h6, caption { color: #ececec !important; }
-            a { color: #8ab4f8 !important; }
-            th, td { border-color: rgba(255,255,255,.12) !important; }
-            .infobox, table.infobox, .sidebar { background: rgba(255,255,255,.04) !important; border-color: rgba(255,255,255,.10) !important; color: inherit !important; }
-            table, tr, th, td { background-color: transparent !important; color: inherit !important; }
-            blockquote { color: #b4b4b4; border-color: rgba(255,255,255,.2); }
-            mark.almanac-cite { background: rgba(255, 214, 10, .30); box-shadow: 0 0 0 2px rgba(255, 214, 10, .30); }
-          }`;
-          var s = document.createElement('style'); s.textContent = css;
-          (document.head || document.documentElement).appendChild(s);
-          // Move to the end of <head> once parsed so these rules still come after the page's own.
-          document.addEventListener('DOMContentLoaded', function() { if (document.head) document.head.appendChild(s); });
-          window.almanacHighlight = function(q, title) {
-            var h1 = document.querySelector('h1');
-            if (h1 && title && h1.textContent.trim().toLowerCase() === title.trim().toLowerCase()) { h1.style.display = 'none'; }
-            if (!q) return false;
-            var words = function(n) { if (q.length <= n) return q; var c = q.slice(0, n); var i = c.lastIndexOf(' '); return i > 12 ? c.slice(0, i) : c; };
-            var tries = [words(300), words(120), words(60), words(30)];
-            for (var i = 0; i < tries.length; i++) {
-              var t = tries[i].trim(); if (t.length < 12) continue;
-              var sel = window.getSelection(); sel.removeAllRanges();
-              if (window.find(t, false, false, true, false, false, false)) {
-                var r = sel.getRangeAt(0); var node = r.startContainer.parentElement;
-                var mark = document.createElement('mark'); mark.className = 'almanac-cite';
-                try { r.surroundContents(mark); node = mark; } catch (e) {}
-                sel.removeAllRanges();
-                node.scrollIntoView({block: 'center', behavior: 'instant'});
-                return true;
-              }
-            }
-            return false;
-          };
-        })();
-        """
-}
-
-/// Serves Library content to the reader at `zim://content/<archiveID>/<path>`.
-final class ZimSchemeHandler: NSObject, WKURLSchemeHandler {
-    static let scheme = "zim"
-
-    static func url(archiveID: String, path: String) -> URL? {
-        var c = URLComponents()
-        c.scheme = scheme
-        c.host = "content"
-        c.path = "/" + archiveID + "/" + path
-        return c.url
-    }
-
-    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
-        guard let url = task.request.url else { return }
-        let parts = url.path.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true)
-        guard parts.count == 2 else {
-            task.didFailWithError(URLError(.fileDoesNotExist))
-            return
-        }
-        let archiveID = String(parts[0])
-        let path = String(parts[1]).removingPercentEncoding ?? String(parts[1])
-        MainActor.assumeIsolated {
-            guard let content = LibraryService.shared.readHTML(archiveID: archiveID, path: path) else {
-                task.didFailWithError(URLError(.fileDoesNotExist))
-                return
-            }
-            let response = URLResponse(
-                url: url, mimeType: content.mime.components(separatedBy: ";").first ?? content.mime,
-                expectedContentLength: content.html.count, textEncodingName: content.mime.hasPrefix("text") ? "utf-8" : nil)
-            task.didReceive(response)
-            task.didReceive(content.html)
-            task.didFinish()
-        }
-    }
-
-    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
 }

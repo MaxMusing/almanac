@@ -40,6 +40,9 @@ struct UserMessageView: View, Equatable {
 
     private var bubble: some View {
         VStack(alignment: .trailing, spacing: 4) {
+            if let article = message.citations.first {
+                ArticleChip(title: article.title, subtitle: "Article", onOpen: { actions.openCitation(article) })
+            }
             Text(message.content)
                 .font(DS.Font.body)
                 .lineSpacing(4)

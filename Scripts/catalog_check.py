@@ -105,6 +105,66 @@ def check_library(item: dict) -> list[str]:
     return errors
 
 
+def check_map(item: dict) -> list[str]:
+    """Map packs: the pinned source build is still there, unchanged. Run
+    Scripts/mappack.sh plan … to re-derive bytes and indexSha256."""
+    errors: list[str] = []
+    pack = item.get("map") or {}
+    ident = item.get("id")
+    if not pack.get("url") or not item.get("bytes"):
+        return [f"{ident}: map pack needs map.url and bytes"]
+    if not pack.get("sha256") and not pack.get("indexSha256"):
+        errors.append(f"{ident}: map pack needs sha256 or indexSha256")
+    extract = pack.get("extract")
+    if extract:
+        bbox = extract.get("bbox") or []
+        if len(bbox) != 4 or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]:
+            errors.append(f"{ident}: bad extract.bbox {bbox}")
+        if not 0 <= int(extract.get("maxzoom", -1)) <= 15:
+            errors.append(f"{ident}: extract.maxzoom must be 0–15")
+    headers = {"User-Agent": "AlmanacCatalogCheck/0.1", "Range": "bytes=0-126"}
+    if pack.get("etag"):
+        headers["If-Match"] = pack["etag"]
+    try:
+        req = urllib.request.Request(pack["url"], headers=headers)
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            head = resp.read()
+            total = (resp.headers.get("Content-Range") or "").split("/")[-1]
+        if not head.startswith(b"PMTiles"):
+            errors.append(f"{ident}: source is not PMTiles")
+        if pack.get("sourceBytes") and total and int(total) != int(pack["sourceBytes"]):
+            errors.append(f"{ident}: source size {total} != catalog {pack['sourceBytes']}")
+        else:
+            print(f"  ok: {pack['url']} ({total} bytes)")
+    except urllib.error.HTTPError as e:
+        errors.append(f"{ident}: source {'changed (ETag)' if e.code == 412 else e}")
+    except Exception as e:
+        errors.append(f"{ident}: source failed: {e}")
+    return errors
+
+
+def check_map_assets(assets: dict) -> list[str]:
+    import hashlib
+    import urllib.parse
+
+    errors: list[str] = []
+    for f in assets.get("files") or []:
+        url = assets["base"] + urllib.parse.quote(f["path"])
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "AlmanacCatalogCheck/0.1"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = resp.read()
+            if f.get("bytes") and len(data) != int(f["bytes"]):
+                errors.append(f"map asset size mismatch {f['path']}")
+            if f.get("sha256") and hashlib.sha256(data).hexdigest() != f["sha256"]:
+                errors.append(f"map asset sha256 mismatch {f['path']}")
+        except Exception as e:
+            errors.append(f"map asset {f['path']}: {e}")
+    if not errors:
+        print(f"  ok: {len(assets.get('files') or [])} map assets")
+    return errors
+
+
 def main() -> int:
     path = Path(sys.argv[1] if len(sys.argv) > 1 else "catalog/catalog.json")
     data = json.loads(path.read_text())
@@ -123,7 +183,10 @@ def main() -> int:
         errors.extend(check_model(m))
     for lib in data["library"]:
         print(f"- library {lib.get('id')}")
-        errors.extend(check_library(lib))
+        errors.extend(check_map(lib) if lib.get("source") == "pmtiles" else check_library(lib))
+    if data.get("mapAssets"):
+        print("- map assets")
+        errors.extend(check_map_assets(data["mapAssets"]))
 
     if errors:
         print("\nFAIL:")

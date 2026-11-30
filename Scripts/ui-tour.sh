@@ -18,6 +18,9 @@ mkdir -p "$TOUR_ROOT" "$OUT"
 for d in models library; do
   [ -d "$REAL/$d" ] && ln -s "$REAL/$d" "$TOUR_ROOT/$d"
 done
+# TOUR_MAPS points at a folder of test map packs instead of the real ones.
+MAPS="${TOUR_MAPS:-$REAL/maps}"
+[ -d "$MAPS" ] && ln -s "$MAPS" "$TOUR_ROOT/maps"
 rm -f "$OUT/tour.log"
 
 # AppKit reads "-key value" pairs and treats any leftover word as a file to open, and then

@@ -25,6 +25,8 @@ final class AppState: ObservableObject {
     let prefs = PreferencesStore.shared
     let downloads = DownloadManager.shared
     let library = LibraryService.shared
+    let maps = MapLibrary.shared
+    let browser = LibraryBrowser()
     let catalog: Catalog
 
     @Published var unsupportedDevice = false
@@ -47,6 +49,7 @@ final class AppState: ObservableObject {
             unsupportedDevice = true
         }
         library.refreshFromDisk()
+        maps.configure(catalog: catalog)
         let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         if !UITour.isActive && !isTestHost {
             Task { await warmEngine() }
@@ -124,6 +127,11 @@ final class AppState: ObservableObject {
     }
 
     func getLibraryItem(_ item: CatalogLibraryItem, variant: CatalogZimVariant? = nil) {
+        if item.source == "pmtiles" {
+            retryActions[item.id] = { [weak self] in self?.getLibraryItem(item) }
+            Task { try? await maps.install(item, downloads: downloads) }
+            return
+        }
         let name = variant?.kiwixName ?? item.kiwixName
         guard let name else { return }
         let flavour = variant?.flavour ?? item.flavour ?? ""

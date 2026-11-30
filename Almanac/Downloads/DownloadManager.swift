@@ -78,7 +78,7 @@ final class DownloadManager: NSObject, ObservableObject {
     func group(_ id: String) -> DownloadGroup? { groups.first { $0.id == id } }
 
     /// Feeds the combined progress of running downloads to the time-left estimate.
-    private func refreshTimeLeft(now: Date = Date()) {
+    func refreshTimeLeft(now: Date = Date()) {
         let running = groups.filter { $0.state == .running }
         let ids = running.map(\.id)
         if ids.isEmpty {

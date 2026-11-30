@@ -13,13 +13,18 @@ struct AlmanacApp: App {
                 .environmentObject(appState.prefs)
                 .environmentObject(appState.downloads)
                 .environmentObject(appState.library)
+                .environmentObject(appState.browser)
+                .environmentObject(appState.maps)
                 .frame(minWidth: 760, minHeight: 560)
                 .modifier(MotionEnvironment())
                 .onAppear { UITour.startIfRequested(app: appState) }
         }
         .defaultSize(width: 1180, height: 780)
         .windowToolbarStyle(.unified(showsTitle: false))
-        .commands { AlmanacCommands(chat: appState.chat) }
+        .commands {
+            AlmanacCommands(chat: appState.chat)
+            LibraryCommands(chat: appState.chat, browser: appState.browser, page: appState.browser.page)
+        }
 
         Settings {
             SettingsView()
@@ -28,6 +33,7 @@ struct AlmanacApp: App {
                 .environmentObject(appState.downloads)
                 .environmentObject(appState.library)
                 .environmentObject(appState.chat)
+                .environmentObject(appState.maps)
                 .modifier(MotionEnvironment())
         }
         .windowStyle(.hiddenTitleBar)
@@ -47,8 +53,6 @@ struct AlmanacCommands: Commands {
         CommandGroup(before: .sidebar) {
             Button("Search Chats") { DS.Motion.snap { chat.showThreadSearch = true } }
                 .keyboardShortcut("k", modifiers: [.command])
-            Button("Library") { chat.openLibrary() }
-                .keyboardShortcut("f", modifiers: [.command, .shift])
             Button(chat.readerVisible ? "Hide Reader" : "Show Reader") { chat.toggleReader() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
             Divider()

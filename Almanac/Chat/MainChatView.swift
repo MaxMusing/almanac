@@ -11,36 +11,40 @@ struct MainChatView: View {
                 .navigationSplitViewColumnWidth(
                     min: DS.Layout.sidebarMin, ideal: DS.Layout.sidebarIdeal, max: DS.Layout.sidebarMax)
         } detail: {
-            ConversationView()
-                .inspector(isPresented: $chat.readerVisible) {
-                    ReaderPanel(enters: chat.readerEnters)
-                        .id(chat.readerSession)
-                        .inspectorColumnWidth(
-                            min: DS.Layout.readerMin, ideal: DS.Layout.readerIdeal, max: DS.Layout.readerMax)
-                }
-                .toolbar {
-                    ToolbarItem(placement: .navigation) {
-                        if columns == .detailOnly {
-                            Button { chat.newChat() } label: {
-                                Image(icon: .notePencil)
+            if chat.libraryOpen {
+                LibraryDestinationView(showsNewChat: columns == .detailOnly)
+            } else {
+                ConversationView()
+                    .inspector(isPresented: $chat.readerVisible) {
+                        ReaderPanel(enters: chat.readerEnters)
+                            .id(chat.readerSession)
+                            .inspectorColumnWidth(
+                                min: DS.Layout.readerMin, ideal: DS.Layout.readerIdeal, max: DS.Layout.readerMax)
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .navigation) {
+                            if columns == .detailOnly {
+                                Button { chat.newChat() } label: {
+                                    Image(icon: .notePencil)
+                                }
+                                .help("New chat (⌘N)")
                             }
-                            .help("New chat (⌘N)")
+                        }
+                        if #available(macOS 26.0, *) {
+                            ToolbarSpacer(.flexible)
+                        }
+                        ToolbarItem(placement: .automatic) {
+                            if !chat.readerVisible {
+                                Button { chat.openLibrary() } label: {
+                                    Image(icon: .bookOpen)
+                                }
+                                .help("Reader (⌥⌘R)")
+                            }
                         }
                     }
-                    if #available(macOS 26.0, *) {
-                        ToolbarSpacer(.flexible)
-                    }
-                    ToolbarItem(placement: .automatic) {
-                        if !chat.readerVisible {
-                            Button { chat.openLibrary() } label: {
-                                Image(icon: .bookOpen)
-                            }
-                            .help("Library (⇧⌘F)")
-                        }
-                    }
-                }
-                .navigationTitle(chat.selectedThread?.title ?? "Almanac")
-                .toolbarBackground(.hidden, for: .windowToolbar)
+                    .navigationTitle(chat.selectedThread?.title ?? "Almanac")
+                    .toolbarBackground(.hidden, for: .windowToolbar)
+            }
         }
         .overlay {
             // Snaps open and closed, like Raycast: a palette is a power tool.
