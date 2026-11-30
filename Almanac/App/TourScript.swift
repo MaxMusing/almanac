@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import WebKit
 
 /// The screens the UI tour visits, with the demo data each one needs.
 @MainActor
@@ -107,6 +108,7 @@ enum TourScript {
                 fakeDownloads(app, failed: false)
             },
         ]
+        steps += prelaunchSteps
         if let question = UITour.e2eQuestion {
             steps.append(
                 .init(name: "20-e2e-answer", settle: 0.8) { app in
@@ -122,8 +124,66 @@ enum TourScript {
         return steps
     }
 
+    /// Acknowledgements, the credit line at the end of an article, and the privacy note.
+    static var prelaunchSteps: [UITour.Step] {
+        [
+            .init(name: "50-acknowledgements", settle: 1.0, window: .acknowledgements) { app in
+                closeSettings()
+                app.downloads.groups = []
+                UITour.openWindow?(AboutAlmanac.windowID)
+            },
+            .init(name: "51-library-attribution", settle: 1.0) { app in
+                UITour.acknowledgementsWindow()?.close()
+                app.chat.readerVisible = false
+                app.chat.libraryOpen = true
+                let ref =
+                    app.browser.featured?.ref
+                    ?? app.library.reader.article(titled: "Earth", preferring: app.library.primaryArchiveID)
+                if let ref { app.browser.openArticle(ref) }
+                await waitUntil { app.browser.page.readyRef != nil }
+                await scrollToEnd(app.browser.page.webView)
+            },
+            .init(name: "52-reader-attribution", settle: 1.0) { app in
+                app.chat.libraryOpen = false
+                select(app, title: bleachTitle)
+                guard let c = app.chat.messages.last?.citations.first else { return }
+                app.chat.openCitation(c)
+                try? await Task.sleep(for: .seconds(1.8))
+                if let window = UITour.mainWindow(),
+                    let reader = webViews(in: window.contentView).first(where: { $0 !== app.browser.page.webView })
+                {
+                    await scrollToEnd(reader)
+                }
+            },
+            .init(name: "53-onboarding-privacy", settle: 1.0) { app in
+                app.chat.readerVisible = false
+                app.prefs.prefs.onboardingComplete = false
+                app.onboardingStep = 2
+            },
+        ]
+    }
+
+    private static func waitUntil(seconds: Double = 10, _ done: () -> Bool) async {
+        let started = Date()
+        while !done(), Date().timeIntervalSince(started) < seconds {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
+    private static func scrollToEnd(_ webView: WKWebView) async {
+        _ = await webView.evaluateString(
+            "window.scrollTo(0, document.documentElement.scrollHeight); String(window.scrollY)", timeout: .seconds(1))
+    }
+
+    private static func webViews(in view: NSView?) -> [WKWebView] {
+        guard let view else { return [] }
+        if let web = view as? WKWebView, !web.isHiddenOrHasHiddenAncestor { return [web] }
+        return view.subviews.flatMap { webViews(in: $0) }
+    }
+
     static func reset(_ app: AppState) async {
         closeSettings()
+        UITour.acknowledgementsWindow()?.close()
         app.downloads.groups = []
         app.chat.readerVisible = false
         app.chat.showThreadSearch = false

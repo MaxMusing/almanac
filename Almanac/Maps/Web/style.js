@@ -397,7 +397,7 @@
 
   // MARK: The style
 
-  var attribution = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>';
+  var attribution = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a> · <a href="https://esa-worldcover.org">ESA WorldCover</a>';
 
   function build(packs, theme, pins, selected) {
     var sources = {}, layers = [];

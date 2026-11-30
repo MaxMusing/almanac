@@ -13,7 +13,7 @@ enum UITour {
         var prepare: (AppState) async -> Void
     }
 
-    enum WindowKind { case main, settings }
+    enum WindowKind { case main, settings, acknowledgements }
 
     static var outputDirectory: URL? { path(after: "--ui-tour") }
 
@@ -51,6 +51,8 @@ enum UITour {
     }
 
     static var openSettings: (() -> Void)?
+    /// Opens a window scene by id (Acknowledgements).
+    static var openWindow: ((String) -> Void)?
 
     private static var started = false
 
@@ -102,7 +104,12 @@ enum UITour {
             for step in TourScript.steps where selected.isEmpty || selected.contains(step.name) {
                 await step.prepare(app)
                 try? await Task.sleep(for: .seconds(step.settle))
-                let target = step.window == .settings ? settingsWindow() : mainWindow()
+                let target =
+                    switch step.window {
+                    case .main: mainWindow()
+                    case .settings: settingsWindow()
+                    case .acknowledgements: acknowledgementsWindow()
+                    }
                 guard let target else {
                     log("\(step.name)-\(appearance): window not found")
                     continue
@@ -120,8 +127,16 @@ enum UITour {
 
     static func mainWindow() -> NSWindow? {
         NSApp.windows.first {
-            $0.isVisible && $0.sheetParent == nil && !isSettings($0) && $0.frame.width > 500
+            $0.isVisible && $0.sheetParent == nil && !isSettings($0) && !isAcknowledgements($0) && $0.frame.width > 500
         }
+    }
+
+    static func acknowledgementsWindow() -> NSWindow? {
+        NSApp.windows.first { $0.isVisible && isAcknowledgements($0) }
+    }
+
+    private static func isAcknowledgements(_ w: NSWindow) -> Bool {
+        (w.identifier?.rawValue ?? "").hasPrefix(AboutAlmanac.windowID)
     }
 
     static func settingsWindow() -> NSWindow? {

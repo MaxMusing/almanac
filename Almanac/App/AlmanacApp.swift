@@ -26,7 +26,14 @@ struct AlmanacApp: App {
             AlmanacCommands(chat: appState.chat)
             LibraryCommands(chat: appState.chat, browser: appState.browser, page: appState.browser.page)
             UpdateCommands(updater: updater)
+            AboutCommands()
         }
+
+        Window("Acknowledgements", id: AboutAlmanac.windowID) {
+            AcknowledgementsView()
+                .modifier(MotionEnvironment())
+        }
+        .defaultSize(width: 680, height: 720)
 
         Settings {
             SettingsView()

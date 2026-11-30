@@ -4,6 +4,7 @@ struct RootView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var prefs: PreferencesStore
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Group {
@@ -17,7 +18,10 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .onAppear { UITour.openSettings = { openSettings() } }
+        .onAppear {
+            UITour.openSettings = { openSettings() }
+            UITour.openWindow = { openWindow(id: $0) }
+        }
     }
 }
 

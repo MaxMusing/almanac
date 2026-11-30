@@ -69,6 +69,9 @@ targets:
       - path: catalog
         buildPhase: resources
         type: folder
+      # Shown in Help › Acknowledgements.
+      - path: THIRD_PARTY_NOTICES.md
+        buildPhase: resources
     dependencies:
       - framework: Vendor/CoreKiwix.xcframework
         embed: false
