@@ -185,7 +185,7 @@ struct ModelStatusPill: View {
     /// Animates when the kind of status changes, not on every download percent.
     private var kind: Int {
         switch chat.modelStatus {
-        case .loading: 1
+        case .loading, .repairing: 1
         case .downloading: 2
         case .failed: 3
         case .none, .ready: 0
@@ -200,6 +200,11 @@ struct ModelStatusPill: View {
                     Spinner(size: 12)
                     Text("Loading \(name)…")
                 }
+            case .repairing(let name):
+                pill {
+                    Spinner(size: 12)
+                    Text("Getting a few missing files for \(name)…")
+                }
             case .downloading(let name, let fraction):
                 pill {
                     ProgressRing(value: fraction ?? 0, size: 13)
@@ -207,11 +212,11 @@ struct ModelStatusPill: View {
                         "\(name) is downloading\(fraction.map { " · \(Int($0 * 100))%" } ?? ""). Until it's ready, Almanac searches your Library."
                     )
                 }
-            case .failed(let name, _):
+            case .failed(let name, let message):
                 pill {
                     Icon(.warning, size: DS.IconSize.s, weight: .fill)
                         .foregroundStyle(DS.Color.warning)
-                    Text("Couldn't load \(name).")
+                    Text("Couldn't load \(name). \(message)")
                     Button("Try again") { Task { await app.warmEngine() } }
                         .buttonStyle(.plain)
                         .font(DS.Font.captionMedium)

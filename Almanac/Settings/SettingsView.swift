@@ -208,6 +208,14 @@ private struct ModelsPane: View {
                 Button("Retry") { app.retryDownload(model.id) }
                     .buttonStyle(SecondaryButtonStyle())
             }
+        } else if installed && app.needsRepair(model) {
+            SettingsRow(
+                title: model.name, badge: recommended ? "Recommended" : nil,
+                subtitle: "Some of its files are missing. Repair downloads only those.", subtitleTone: DS.Color.danger
+            ) {
+                Button("Repair") { Task { await app.repairModel(model) } }
+                    .buttonStyle(SecondaryButtonStyle())
+            }
         } else {
             SettingsRow(
                 title: model.name,

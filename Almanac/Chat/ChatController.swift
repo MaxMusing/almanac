@@ -4,6 +4,8 @@ import Foundation
 enum ModelStatus: Equatable {
     /// No model chosen or downloaded yet; `fraction` is download progress when known.
     case downloading(name: String, fraction: Double?)
+    /// Installed but missing some small files, which are being fetched.
+    case repairing(name: String)
     case loading(name: String)
     case ready(name: String)
     case failed(name: String, message: String)

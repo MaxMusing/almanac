@@ -83,6 +83,13 @@ enum TourScript {
             .init(name: "12-download-failed") { app in
                 fakeDownloads(app, failed: true)
             },
+            .init(name: "12b-model-repairing") { app in
+                app.downloads.groups = []
+                app.chat.modelStatus = .repairing(name: "Qwen3.6 35B-A3B")
+            },
+            .init(name: "12c-model-load-failed") { app in
+                app.chat.modelStatus = .failed(name: "Qwen3.6 35B-A3B", message: AppState.damagedModelMessage)
+            },
             .init(name: "13-settings-models", window: .settings) { app in
                 app.downloads.groups = []
                 app.chat.modelStatus = .ready(name: "Qwen3.5 9B")

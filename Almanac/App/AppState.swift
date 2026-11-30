@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import os
 
 enum SettingsPane: String, CaseIterable, Identifiable {
     case models, library, memory
@@ -22,6 +23,10 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
 @MainActor
 final class AppState: ObservableObject {
+    private static let log = Logger(subsystem: "io.github.maxmusing.almanac", category: "model")
+    /// Shown after "Couldn't load <model>." The technical error goes to the log.
+    static let damagedModelMessage = "Its files may be damaged. You can pick another model in Settings."
+    static let repairOfflineMessage = "It needs a few more files. Connect to the internet and try again."
     let prefs = PreferencesStore.shared
     let downloads = DownloadManager.shared
     let library = LibraryService.shared
@@ -82,18 +87,50 @@ final class AppState: ObservableObject {
             chat.modelStatus = .downloading(name: model.name, fraction: downloads.group(model.id)?.fraction)
             return
         }
+        if !model.missingFiles(in: dir).isEmpty {
+            chat.setEngine(mock)
+            await repairModel(model)
+            return
+        }
         chat.modelStatus = .loading(name: model.name)
+        let started = Date()
         do {
             try await mlx.load(modelDirectory: dir, modelID: model.id)
             // Measuring what reasoning costs (Scripts/agent-eval.sh … --eval-thinking).
             if AgentEval.directory != nil, CommandLine.arguments.contains("--eval-thinking") { mlx.enableThinking = true }
             chat.setEngine(mlx)
             chat.modelStatus = .ready(name: model.name)
+            Self.log.info("Loaded \(model.id, privacy: .public) in \(Date().timeIntervalSince(started), format: .fixed(precision: 1)) s")
         } catch {
-            print("MLX load failed: \(error)")
+            Self.log.error("Loading \(model.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             chat.setEngine(mock)
-            chat.modelStatus = .failed(name: model.name, message: error.localizedDescription)
+            chat.modelStatus = .failed(
+                name: model.name, message: Self.damagedModelMessage)
         }
+    }
+
+    /// Fetches the files an installed model is missing (installs from before the catalog listed
+    /// its config and tokenizer have only the weights), then loads it.
+    func repairModel(_ model: CatalogModel) async {
+        if prefs.prefs.activeModelID == model.id { chat.modelStatus = .repairing(name: model.name) }
+        if let group = downloads.group(model.id), group.state == .running || group.state == .verifying { return }
+        retryActions[model.id] = { [weak self] in Task { await self?.repairModel(model) } }
+        do {
+            _ = try await downloads.downloadHuggingFaceModel(model)
+            objectWillChange.send()
+            if prefs.prefs.activeModelID == model.id { await warmEngine() }
+        } catch {
+            Self.log.error("Repairing \(model.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            if prefs.prefs.activeModelID == model.id {
+                chat.modelStatus = .failed(name: model.name, message: Self.repairOfflineMessage)
+            }
+        }
+    }
+
+    /// Whether an installed model is missing files (shown as "Repair" in Settings).
+    func needsRepair(_ model: CatalogModel) -> Bool {
+        guard let dir = installedDirectory(for: model) else { return false }
+        return !model.missingFiles(in: dir).isEmpty
     }
 
     // MARK: Downloads

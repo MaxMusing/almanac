@@ -24,6 +24,19 @@ struct CatalogModel: Codable, Identifiable, Sendable {
     }
 }
 
+extension CatalogModel {
+    /// Catalog files absent from `directory` or of the wrong size. Installs made before the
+    /// catalog listed the config, tokenizer and chat template have only the weights.
+    func missingFiles(in directory: URL) -> [CatalogFile] {
+        files.filter { file in
+            let url = directory.appendingPathComponent(file.path).resolvingSymlinksInPath()
+            guard let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber
+            else { return true }
+            return file.bytes.map { $0 != size.int64Value } ?? false
+        }
+    }
+}
+
 struct CatalogFile: Codable, Sendable {
     var path: String
     var sha256: String?

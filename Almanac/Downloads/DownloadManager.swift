@@ -201,12 +201,18 @@ final class DownloadManager: NSObject, ObservableObject {
         try FileManager.default.createDirectory(at: destRoot, withIntermediateDirectories: true)
 
         let ready = destRoot.appendingPathComponent(".ready")
-        if FileManager.default.fileExists(atPath: ready.path) {
+        // Only what's missing: a fresh install gets everything, an incomplete one just the rest.
+        let missing = model.missingFiles(in: destRoot)
+        if missing.isEmpty {
+            if !FileManager.default.fileExists(atPath: ready.path) { try Data().write(to: ready) }
             return destRoot
         }
-        beginGroup(id: model.id, label: model.name, totalBytes: model.bytes)
+        for file in missing {
+            try? FileManager.default.removeItem(at: destRoot.appendingPathComponent(file.path))
+        }
+        beginGroup(id: model.id, label: model.name, totalBytes: missing.reduce(0) { $0 + ($1.bytes ?? 0) })
         do {
-            for file in model.files {
+            for file in missing {
                 let url = URL(
                     string:
                         "https://huggingface.co/\(model.hf.repo)/resolve/\(model.hf.revision)/\(file.path)?download=true"
@@ -224,6 +230,7 @@ final class DownloadManager: NSObject, ObservableObject {
                     sha256: file.sha256
                 )
             }
+            guard model.missingFiles(in: destRoot).isEmpty else { throw URLError(.cannotDecodeContentData) }
             try Data().write(to: ready)
             finishGroup(id: model.id, error: nil)
             return destRoot
