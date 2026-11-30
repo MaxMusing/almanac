@@ -36,6 +36,7 @@ struct AlmanacApp: App {
                 .environmentObject(appState.library)
                 .environmentObject(appState.chat)
                 .environmentObject(appState.maps)
+                .environmentObject(updater)
                 .modifier(MotionEnvironment())
         }
         .windowStyle(.hiddenTitleBar)

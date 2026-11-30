@@ -4,7 +4,7 @@
 #   Scripts/make-appcast.sh dist/Almanac.dmg dist/appcast.xml
 #
 # Env: VERSION (0.1.0 or 0.1.0-rc1), BUILD (CFBundleVersion), RELEASE_TAG (default v$VERSION),
-# SPARKLE_ED_PRIVATE_KEY (read via stdin by sign_update, never written to disk),
+# SPARKLE_PRIVATE_KEY (read via stdin by sign_update, never written to disk),
 # MIN_SYSTEM_VERSION (default 14.0), SIGN_UPDATE (path to Sparkle's sign_update; default: found
 # in the Sparkle package artifacts under $DERIVED/SourcePackages).
 set -euo pipefail
@@ -16,7 +16,7 @@ dmg="${1:?usage: make-appcast.sh <dmg> <appcast.xml>}"
 out="${2:?usage: make-appcast.sh <dmg> <appcast.xml>}"
 : "${VERSION:?VERSION is required}"
 : "${BUILD:?BUILD is required}"
-: "${SPARKLE_ED_PRIVATE_KEY:?SPARKLE_ED_PRIVATE_KEY is required}"
+: "${SPARKLE_PRIVATE_KEY:?SPARKLE_PRIVATE_KEY is required}"
 RELEASE_TAG="${RELEASE_TAG:-v$VERSION}"
 MIN_SYSTEM_VERSION="${MIN_SYSTEM_VERSION:-14.0}"
 DERIVED="${DERIVED:-build}"
@@ -39,7 +39,7 @@ fi
 }
 
 # Prints: sparkle:edSignature="…" length="…"
-attributes=$(printf '%s\n' "$SPARKLE_ED_PRIVATE_KEY" | "$sign_update" --ed-key-file - "$dmg")
+attributes=$(printf '%s\n' "$SPARKLE_PRIVATE_KEY" | "$sign_update" --ed-key-file - "$dmg")
 signature=$(printf '%s' "$attributes" | sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p')
 length=$(printf '%s' "$attributes" | sed -n 's/.*length="\([0-9]*\)".*/\1/p')
 [[ -n "$signature" && -n "$length" ]] || {

@@ -148,8 +148,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
-          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
-          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: bash Scripts/release.sh
 
       - name: Warn about unsigned builds
@@ -165,7 +164,7 @@ jobs:
 
       - name: Warn about missing appcast
         if: steps.package.outputs.appcast != 'true'
-        run: echo "::warning::No SPARKLE_ED_PRIVATE_KEY secret, so no appcast.xml; installed copies won't be offered this update."
+        run: echo "::warning::No SPARKLE_PRIVATE_KEY secret, so no appcast.xml; installed copies won't be offered this update (see docs/RELEASING.md)."
 
       - name: Upload DMG to this run
         uses: actions/upload-artifact@v7

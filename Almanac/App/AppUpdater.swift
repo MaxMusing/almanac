@@ -5,15 +5,26 @@ import SwiftUI
 /// App updates through Sparkle, for release builds only.
 ///
 /// Debug builds and builds without an update key (`make build`, forks) never start the updater,
-/// so they make no network requests and show no update menu item. Release builds use Sparkle's
-/// standard flow: it asks once whether to check automatically, and nothing is downloaded or
-/// installed without the user.
+/// so they make no network requests and show no update menu item. Release builds check for updates
+/// in the background once a day (`SUEnableAutomaticChecks` in Info.plist; Settings turns it off),
+/// and nothing is installed without the user.
 @MainActor
 final class AppUpdater: ObservableObject {
     @Published private(set) var canCheckForUpdates = false
+    @Published private var checksAutomatically = false
     private let controller: SPUStandardUpdaterController?
 
     var isAvailable: Bool { controller != nil }
+
+    /// Background update checks, for a Settings toggle. Sparkle stores the choice in user defaults.
+    var automaticallyChecksForUpdates: Bool {
+        get { checksAutomatically }
+        set {
+            guard let controller else { return }
+            controller.updater.automaticallyChecksForUpdates = newValue
+            checksAutomatically = controller.updater.automaticallyChecksForUpdates
+        }
+    }
 
     init(bundle: Bundle = .main) {
         guard Self.updatesEnabled(in: bundle) else {
@@ -24,6 +35,9 @@ final class AppUpdater: ObservableObject {
         self.controller = controller
         controller.updater.publisher(for: \.canCheckForUpdates)
             .assign(to: &$canCheckForUpdates)
+        controller.updater.publisher(for: \.automaticallyChecksForUpdates)
+            .removeDuplicates()
+            .assign(to: &$checksAutomatically)
     }
 
     func checkForUpdates() {

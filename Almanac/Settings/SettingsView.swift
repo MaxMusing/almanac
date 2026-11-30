@@ -256,6 +256,7 @@ private struct LibraryPane: View {
     @EnvironmentObject private var prefs: PreferencesStore
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var library: LibraryService
+    @EnvironmentObject private var updater: AppUpdater
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -292,6 +293,17 @@ private struct LibraryPane: View {
                         .toggleStyle(.switch)
                         .controlSize(.small)
                         .labelsHidden()
+                }
+                if updater.isAvailable {
+                    SettingsRow(
+                        title: "Check for updates automatically",
+                        subtitle: "Look for a new version of Almanac once a day."
+                    ) {
+                        Toggle("", isOn: $updater.automaticallyChecksForUpdates)
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                            .labelsHidden()
+                    }
                 }
             }
             .padding(.top, 18)

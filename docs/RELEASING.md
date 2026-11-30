@@ -44,7 +44,7 @@ set it's ad-hoc signed and not notarized. To sign locally, set `SIGN_IDENTITY` a
 Without a Developer ID certificate the workflow still publishes, but the DMG is ad-hoc signed and
 **not notarized**. The run shows a warning, and the release notes start with instructions for
 opening the app anyway (right-click → Open, or System Settings → Privacy & Security → Open Anyway).
-Without the Sparkle key there's no `appcast.xml`, so installed copies aren't offered the update.
+Without the Sparkle private key there's no `appcast.xml`, so installed copies aren't offered the update.
 
 ## One-time setup
 
@@ -87,28 +87,29 @@ Only the Account Holder can create one; on an Individual team that's you.
    gh secret set APPLE_NOTARY_ISSUER_ID -R MaxMusing/almanac   # prompts; the Issuer ID
    ```
 
-### 3. Sparkle update keys
+### 3. Sparkle update key
 
-Updates are signed with an EdDSA key; the app ships the public half. Sparkle's tools are in the
-package artifacts after any build (`make build`):
+Updates are signed with an EdDSA key. The key pair already exists in Max's login keychain, and the
+public half is committed in `project.yml` (`SPARKLE_PUBLIC_ED_KEY`), so the only step is to give the
+workflow the private half. Sparkle's tools are in the package artifacts after any build
+(`make build`); from the repo root:
 
 ```bash
 SPARKLE_BIN=build/SourcePackages/artifacts/sparkle/Sparkle/bin
-"$SPARKLE_BIN/generate_keys"                                # creates the key in your login keychain (once)
-"$SPARKLE_BIN/generate_keys" -p | gh variable set SPARKLE_PUBLIC_ED_KEY -R MaxMusing/almanac
-mkdir -p Sparkle-Keys && "$SPARKLE_BIN/generate_keys" -x Sparkle-Keys/private-key
-gh secret set SPARKLE_ED_PRIVATE_KEY -R MaxMusing/almanac < Sparkle-Keys/private-key
-rm -rf Sparkle-Keys
+"$SPARKLE_BIN/generate_keys" -x /tmp/sparkle-key && gh secret set SPARKLE_PRIVATE_KEY -R MaxMusing/almanac < /tmp/sparkle-key && rm /tmp/sparkle-key
 ```
 
 Back up the private key (it stays in your login keychain; `generate_keys -x` exports it again).
 If it's lost, installed copies can't verify new updates and people have to download the DMG again.
 
-Builds without `SPARKLE_PUBLIC_ED_KEY` (`make build`, Debug, forks) never check for updates and
-don't show **Check for Updates…**. Release builds ask once whether to check automatically, and
-never download or install without the user.
+Release builds check for updates automatically in the background, once a day; people can turn that
+off in Settings → Library, and **Check for Updates…** in the app menu checks right away. A check
+contacts github.com only: the appcast, and for an update the download, which GitHub redirects to its
+release asset host. Nothing is installed without the user. Debug builds (`make build`) never check
+for updates and don't show **Check for Updates…**; forks can blank `SPARKLE_PUBLIC_ED_KEY` to turn
+updates off in release builds too.
 
-### Secrets and variables
+### Secrets
 
 | Name | Kind | What |
 | --- | --- | --- |
@@ -118,9 +119,7 @@ never download or install without the user.
 | `APPLE_NOTARY_KEY_ID` | secret | App Store Connect API Key ID |
 | `APPLE_NOTARY_ISSUER_ID` | secret | App Store Connect Issuer ID |
 | `APPLE_NOTARY_KEY_P8_BASE64` | secret | The `AuthKey_*.p8`, base64 |
-| `SPARKLE_ED_PRIVATE_KEY` | secret | Sparkle EdDSA private key (`generate_keys -x`) |
-| `SPARKLE_PUBLIC_ED_KEY` | variable | Sparkle EdDSA public key (`generate_keys -p`) |
+| `SPARKLE_PRIVATE_KEY` | secret | Sparkle EdDSA private key (`generate_keys -x`) |
 
-Check with `gh secret list -R MaxMusing/almanac` and `gh variable list -R MaxMusing/almanac`, then
-do a dry run: the summary at the end of the "Build, sign and package" step should say
-"Developer ID" and "Notarized: yes".
+Check with `gh secret list -R MaxMusing/almanac`, then do a dry run: the summary at the end of the
+"Build, sign and package" step should say "Developer ID" and "Notarized: yes".

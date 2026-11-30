@@ -14,9 +14,9 @@ settings:
     PRODUCT_BUNDLE_IDENTIFIER: io.github.maxmusing.almanac
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Sparkle's update key. Empty for dev builds, which never check for updates;
-    # the release workflow passes the repo variable SPARKLE_PUBLIC_ED_KEY.
-    SPARKLE_PUBLIC_ED_KEY: ""
+    # Sparkle's public EdDSA key (not secret; the private half signs releases). Debug builds never
+    # check for updates; forks can blank this to turn updates off.
+    SPARKLE_PUBLIC_ED_KEY: "SP8QF7pYI5NctH2Aj6nYFV2HxflsPJ8S5lrkP7i0VMI="
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: Almanac
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.reference

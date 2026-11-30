@@ -13,8 +13,8 @@
 #   NOTARY_KEY_ID           App Store Connect API key ID     ┐
 #   NOTARY_ISSUER_ID        App Store Connect issuer ID      ├ all three → notarize + staple
 #   NOTARY_KEY_PATH         path to the AuthKey_*.p8 file    ┘
-#   SPARKLE_PUBLIC_ED_KEY   baked into Info.plist; empty = the app never checks for updates
-#   SPARKLE_ED_PRIVATE_KEY  signs the DMG for Sparkle and writes dist/appcast.xml
+#   SPARKLE_PUBLIC_ED_KEY   overrides the public key committed in project.yml (optional)
+#   SPARKLE_PRIVATE_KEY     signs the DMG for Sparkle and writes dist/appcast.xml
 #   RELEASE_TAG             tag the appcast points at (default: v$VERSION)
 #
 # Writes signed/notarized/appcast/version/build to $GITHUB_OUTPUT when that is set.
@@ -50,8 +50,11 @@ BUILD="${BUILD:-$(git rev-list --count HEAD)}"
 [[ "$BUILD" =~ ^[0-9]+$ ]] || die "BUILD '$BUILD' should be a whole number"
 RELEASE_TAG="${RELEASE_TAG:-v$VERSION}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
-# A key piped through `gh variable set` may carry a trailing newline; Sparkle needs bare base64.
+# An override key may carry a trailing newline; Sparkle needs bare base64. Unset or empty means
+# the key committed in project.yml.
 SPARKLE_PUBLIC_ED_KEY="$(printf '%s' "${SPARKLE_PUBLIC_ED_KEY:-}" | tr -d '[:space:]')"
+build_settings=(MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD")
+[[ -n "$SPARKLE_PUBLIC_ED_KEY" ]] && build_settings+=(SPARKLE_PUBLIC_ED_KEY="$SPARKLE_PUBLIC_ED_KEY")
 
 if [[ "$SIGN_IDENTITY" == "-" ]]; then
   developer_id=false
@@ -80,9 +83,7 @@ xcodebuild \
   ARCHS=arm64 \
   ONLY_ACTIVE_ARCH=YES \
   CODE_SIGNING_ALLOWED=NO \
-  MARKETING_VERSION="$MARKETING_VERSION" \
-  CURRENT_PROJECT_VERSION="$BUILD" \
-  SPARKLE_PUBLIC_ED_KEY="${SPARKLE_PUBLIC_ED_KEY:-}" \
+  "${build_settings[@]}" \
   build
 
 mkdir -p "$DIST"
@@ -199,16 +200,13 @@ fi
 (cd "$DIST" && shasum -a 256 "$APP_NAME.dmg" >"$APP_NAME.dmg.sha256")
 
 appcast=false
-if [[ -n "${SPARKLE_ED_PRIVATE_KEY:-}" ]]; then
-  if [[ -z "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
-    echo "warning: SPARKLE_ED_PRIVATE_KEY is set but SPARKLE_PUBLIC_ED_KEY isn't; this build won't check for updates" >&2
-  fi
+if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
   step "Writing $DIST/appcast.xml"
   VERSION="$VERSION" BUILD="$BUILD" RELEASE_TAG="$RELEASE_TAG" DERIVED="$DERIVED" \
     bash Scripts/make-appcast.sh "$DMG" "$DIST/appcast.xml"
   appcast=true
 else
-  echo "warning: SPARKLE_ED_PRIVATE_KEY not set; skipping appcast.xml (no Sparkle update for this release)" >&2
+  echo "warning: SPARKLE_PRIVATE_KEY not set; skipping appcast.xml (no Sparkle update for this release)" >&2
 fi
 
 # --- Summary ---------------------------------------------------------------------------------
