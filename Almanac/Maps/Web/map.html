@@ -5,17 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
-  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  html { background: #f5f3ef; }
+  html.dark { background: #22211f; }
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+  body, #map { background: transparent; }
   body { font: 11px -apple-system, system-ui, sans-serif; -webkit-user-select: none; }
-  .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(255,255,255,0.75); }
-  .maplibregl-ctrl-attrib a { color: #5d5d5d; }
   .maplibregl-ctrl-bottom-right { right: 2px; bottom: 2px; }
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0 8px 8px 0; }
-  @media (prefers-color-scheme: dark) {
-    .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(33,33,33,0.8); color: #b4b4b4; }
-    .maplibregl-ctrl-attrib a { color: #b4b4b4; }
-    .maplibregl-ctrl-attrib-button { filter: invert(1); }
+  /* Driven by the map's theme (a class set by map.js), never by the media query on its own. */
+  .maplibregl-ctrl-attrib.maplibregl-compact {
+    background: rgba(255, 255, 255, 0.78); color: #6f6860;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    box-shadow: 0 0 0 0.5px rgba(60, 40, 20, 0.12);
   }
+  .maplibregl-ctrl-attrib a { color: #6f6860; }
+  .maplibregl-ctrl-attrib-button { opacity: 0.7; }
+  html.dark .maplibregl-ctrl-attrib.maplibregl-compact {
+    background: rgba(38, 37, 35, 0.82); color: #a8a199; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  }
+  html.dark .maplibregl-ctrl-attrib a { color: #a8a199; }
+  html.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
 </style>
 </head>
 <body>
@@ -28,6 +37,7 @@
 </script>
 <script src="maplibre-gl.js"></script>
 <script src="basemaps.js"></script>
+<script src="style.js"></script>
 <script src="map.js"></script>
 </body>
 </html>

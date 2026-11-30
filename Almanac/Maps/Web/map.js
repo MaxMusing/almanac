@@ -20,99 +20,22 @@
     });
   });
 
-  // Protomaps' flavors, tuned to Almanac's neutral surfaces with a quiet blue for water.
-  var flavors = {
-    light: Object.assign({}, basemaps.namedFlavor('light'), {
-      background: '#f3f1ed', earth: '#f3f1ed', water: '#c7d8e2', ocean_label: '#6b8799',
-      park_a: '#e2e8dc', park_b: '#d3e0cc', wood_a: '#e1e7da', wood_b: '#d4dfcd',
-      scrub_a: '#e4e8dd', scrub_b: '#d9e2d2', glacier: '#f7f7f7', sand: '#ece8de', beach: '#efe9d9',
-      hospital: '#efe3e1', school: '#ede7df', industrial: '#e6e6e6', aerodrome: '#e7e7ea', zoo: '#e1e8e1',
-      buildings: '#e2dfda', boundaries: '#b8b3ad', city_label: '#3d3d3d', city_label_halo: '#f3f1ed',
-      subplace_label: '#7d7d7d', subplace_label_halo: '#f3f1ed', state_label: '#a29e98', state_label_halo: '#f3f1ed',
-      country_label: '#8a857e'
-    }),
-    dark: Object.assign({}, basemaps.namedFlavor('dark'), {
-      background: '#1d1d1d', earth: '#232323', water: '#17222b', ocean_label: '#5f7a8c',
-      park_a: '#25292a', park_b: '#262d2a', wood_a: '#252a27', wood_b: '#262d28', buildings: '#2c2c2c',
-      city_label: '#d6d6d6', city_label_halo: '#1d1d1d', subplace_label: '#8a8a8a', subplace_label_halo: '#1d1d1d',
-      boundaries: '#4a4a4a'
-    })
-  };
-  var accent = { light: '#c75238', dark: '#eb7a59' };
-
   var map = null, config = null, theme = 'light', pins = null, selected = null, reduced = false;
-  var attribution = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>';
 
   function style() {
-    var flavor = flavors[theme];
-    var sources = {}, layers = [];
-    config.packs.forEach(function (pack, i) {
-      var id = 'pack' + i;
-      sources[id] = {
-        type: 'vector', tiles: ['almanac://tiles/' + encodeURIComponent(pack.id) + '/{z}/{x}/{y}.mvt'],
-        minzoom: pack.minzoom, maxzoom: pack.maxzoom, bounds: pack.bounds, attribution: i === 0 ? attribution : undefined
-      };
-      // Later packs are more detailed: their fills cover the overview inside their bounds.
-      basemaps.layers(id, flavor, { lang: 'en' }).forEach(function (layer) {
-        if (i > 0 && layer.type === 'background') return;
-        layer.id = id + ':' + layer.id;
-        layers.push(layer);
-      });
-    });
-    return {
-      version: 8, sources: sources, layers: layers,
-      glyphs: 'almanac://fonts/{fontstack}/{range}.pbf',
-      sprite: 'almanac://sprites/' + theme
-    };
+    return almanacStyle.build(config.packs, theme, pins, selected);
   }
 
-  function addOverlays() {
-    var color = accent[theme];
-    var halo = theme === 'dark' ? '#212121' : '#ffffff';
-    map.addSource('pins', {
-      type: 'geojson', data: pins || { type: 'FeatureCollection', features: [] },
-      cluster: true, clusterRadius: 36, clusterMaxZoom: 11
-    });
-    map.addLayer({
-      id: 'pin-clusters', type: 'circle', source: 'pins', filter: ['has', 'point_count'],
-      paint: {
-        'circle-color': color, 'circle-opacity': 0.9, 'circle-stroke-color': halo, 'circle-stroke-width': 2,
-        'circle-radius': ['step', ['get', 'point_count'], 11, 10, 14, 50, 18]
-      }
-    });
-    map.addLayer({
-      id: 'pin-count', type: 'symbol', source: 'pins', filter: ['has', 'point_count'],
-      layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 11 },
-      paint: { 'text-color': '#ffffff' }
-    });
-    map.addLayer({
-      id: 'pins', type: 'circle', source: 'pins', filter: ['!', ['has', 'point_count']],
-      paint: { 'circle-color': color, 'circle-radius': 5.5, 'circle-stroke-color': halo, 'circle-stroke-width': 2 }
-    });
-    map.addLayer({
-      id: 'pin-labels', type: 'symbol', source: 'pins', filter: ['!', ['has', 'point_count']], minzoom: 9,
-      layout: {
-        'text-field': ['get', 'title'], 'text-font': ['Noto Sans Medium'], 'text-size': 11,
-        'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true
-      },
-      paint: { 'text-color': color, 'text-halo-color': halo, 'text-halo-width': 1.5 }
-    });
-    map.addSource('selection', { type: 'geojson', data: selectionData() });
-    map.addLayer({
-      id: 'selection-halo', type: 'circle', source: 'selection',
-      paint: { 'circle-color': color, 'circle-opacity': 0.18, 'circle-radius': 18 }
-    });
-    map.addLayer({
-      id: 'selection', type: 'circle', source: 'selection',
-      paint: { 'circle-color': color, 'circle-radius': 7, 'circle-stroke-color': halo, 'circle-stroke-width': 2.5 }
-    });
+  // The page's own colors (attribution, the backdrop while tiles load) follow the map's theme,
+  // not the media query, so the two can never disagree.
+  function applyPageTheme() {
+    var root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.style.backgroundColor = almanacStyle.palettes[theme].land;
   }
 
   function selectionData() {
-    return {
-      type: 'FeatureCollection',
-      features: selected ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: selected }, properties: {} }] : []
-    };
+    return almanacStyle.selectionData(selected);
   }
 
   function create() {
@@ -121,12 +44,25 @@
     map = new maplibregl.Map({
       container: 'map', style: style(), center: [view.lon, view.lat], zoom: view.zoom,
       minZoom: 0, maxZoom: Math.min(maxzoom + 3, 19), attributionControl: false,
-      dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: reduced ? 0 : 200
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: reduced ? 0 : 200,
+      pixelRatio: window.devicePixelRatio || 1
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-    map.on('style.load', addOverlays);
+    // Badges and town dots are drawn on the page; a full style reload drops them, so they come
+    // back here for whichever theme is current.
+    map.on('style.load', function () { almanacStyle.installImages(map, theme); });
+    // Pins or a selection that arrived while the first style was loading go in now; later
+    // styles are built with them.
+    map.once('style.load', function () {
+      if (pins) map.getSource('pins').setData(pins);
+      map.getSource('selection').setData(selectionData());
+    });
+    map.on('styleimagemissing', function (e) {
+      var img = almanacStyle.image(theme, e.id);
+      if (img && !map.hasImage(e.id)) map.addImage(e.id, img.data, { pixelRatio: img.pixelRatio });
+    });
     map.on('error', function (e) {
       post({ type: 'log', message: String((e.error && e.error.message) || e.error || 'map error') });
     });
@@ -170,6 +106,25 @@
     post({ type: 'clear' });
   }
 
+  // Swaps palettes in place: same sources and layer ids, so MapLibre only updates colors and the
+  // sprite. Pins, selection and camera stay put and nothing goes blank.
+  function setTheme(t) {
+    t = t === 'dark' ? 'dark' : 'light';
+    if (t === theme) return;
+    theme = t;
+    applyPageTheme();
+    if (!map || !config) return;
+    almanacStyle.installImages(map, theme);
+    map.setStyle(style(), { diff: true });
+  }
+
+  // The web view follows the window's appearance on its own, so the map does too, even if the
+  // host doesn't say so.
+  var scheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+  if (scheme && scheme.addEventListener) {
+    scheme.addEventListener('change', function (e) { setTheme(e.matches ? 'dark' : 'light'); });
+  }
+
   // Trackpad pinch arrives as WebKit gesture events, which MapLibre doesn't handle.
   var gesture = null;
   document.addEventListener('gesturestart', function (e) {
@@ -187,16 +142,13 @@
   window.almanacMap = {
     configure: function (cfg) {
       config = cfg;
-      theme = cfg.theme;
+      theme = cfg.theme === 'dark' ? 'dark' : 'light';
       reduced = !!cfg.reduced;
+      applyPageTheme();
       if (!config.packs.length) return;
-      if (!map) create(); else map.setStyle(style(), { diff: false });
+      if (!map) create(); else map.setStyle(style(), { diff: true });
     },
-    setTheme: function (t) {
-      if (t === theme) return;
-      theme = t;
-      if (map) map.setStyle(style(), { diff: false });
-    },
+    setTheme: setTheme,
     setPins: function (geojson) {
       pins = geojson;
       if (map && map.getSource('pins')) map.getSource('pins').setData(pins);
