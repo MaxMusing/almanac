@@ -1,66 +1,203 @@
-# Almanac
+<p align="center">
+  <img src="docs/images/app-icon.png" width="128" height="128" alt="Almanac app icon">
+</p>
 
-**Ask anything, no internet needed.**
+<h1 align="center">Almanac</h1>
 
-Almanac is a free, open-source macOS chat app (Apple Silicon, 16 GB+). It runs a local MLX model and answers from an offline **Library** of Kiwix ZIM files (Wikipedia and more), with citation chips that open a reader panel.
+<p align="center">
+  <strong>Ask anything. No internet needed.</strong><br>
+  A private AI assistant for your Mac that answers from a library you keep on your own disk, and shows you where every answer came from.
+</p>
 
-- Bundle ID: `io.github.maxmusing.almanac`
-- License: [GPL-3.0](LICENSE) (required by libkiwix)
-- Download page: [GitHub Releases](https://github.com/MaxMusing/almanac/releases)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.jpg">
+    <img src="docs/images/hero-light.jpg" alt="Almanac answering a question about dehydration, with numbered sources and the original article open beside the answer" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="#get-almanac">Get Almanac</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#faq">FAQ</a>
+</p>
+
+---
+
+## Knowledge that stays with you
+
+Almanac puts a capable AI and a shelf of reference books on your Mac, and neither one needs the internet. Download Wikipedia, a medical encyclopedia, repair guides, a travel guide and maps once. After that you can ask questions on a plane, at the cottage, or when the power and the network are both out.
+
+Everything happens on your Mac. Nothing you ask leaves it, there's no account to create, and there's nothing to pay.
+
+## How it works
+
+1. **Pick a model.** Almanac downloads an AI model that runs entirely on your Mac.
+2. **Fill your Library.** Choose the collections you want: Wikipedia, WikiMed, iFixit, Wikivoyage, maps.
+3. **Ask anything.** Almanac looks things up in your Library, writes an answer in plain language, and numbers its sources so you can check them.
+
+## Features
+
+### Answers you can check
+
+Almanac searches your Library before it answers. The facts it uses are marked with small numbers, and the sources are listed under each answer. Click one to open the article beside your chat, scrolled to the passage and highlighted.
+
+<p align="center"><img src="docs/images/answer.jpg" alt="An answer with numbered citations and source chips underneath" width="100%"></p>
+
+### A library that lives on your Mac
+
+Browse everything you've downloaded like a reading app. Search across every collection at once, jump to a random article, or find text on a page. Every article has an **Ask about this article** button that starts a chat about it.
+
+<p align="center"><img src="docs/images/library-home.jpg" alt="Library home with a featured article and the collections on this Mac" width="100%"></p>
+
+<p align="center"><img src="docs/images/library-article.jpg" alt="Reading a Wikipedia article in Almanac, with its contents alongside" width="100%"></p>
+
+| Collection | What's inside | Size |
+|---|---|---|
+| **Wikipedia** · Top 100 articles | A small sample for trying Almanac | 365 MB |
+| **Wikipedia** · Text only | All of English Wikipedia, without pictures | 52.7 GB |
+| **Wikipedia** · With images | All of English Wikipedia, with pictures | 127 GB |
+| **WikiMed** | Medicine and health | 174 MB |
+| **Wikivoyage** | The collaborative travel guide | 1.1 GB |
+| **iFixit** | Repair guides | 3.6 GB |
+
+### Maps that work offline
+
+Download a map once, then pan, zoom and search places with no connection. Pick any place to read its article or ask Almanac about it.
+
+<p align="center"><img src="docs/images/maps.jpg" alt="An offline map of Toronto with a place card offering Read article and Ask about it" width="100%"></p>
+
+| Map | Detail | Size |
+|---|---|---|
+| World | Countries, cities and main roads | 551 MB |
+| Ontario | Streets and places across Ontario | 2.1 GB |
+| Greater Toronto | Street-level detail | 108 MB |
+
+### It remembers what matters to you
+
+Tell Almanac where you live, what you eat or which units you prefer, and it keeps that in mind in every chat. You can see everything it remembers in Settings, add to it, or forget it all with one click. Memories never leave your Mac.
+
+### Your choice of model
+
+Start with a fast model that runs well on any supported Mac, or step up to a larger one if your Mac has the memory for it. Almanac suggests the best fit for your Mac, and you can switch any time.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/settings-models.jpg" alt="Choosing a model in Settings"></td>
+    <td width="50%"><img src="docs/images/settings-memory.jpg" alt="The things Almanac remembers, in Settings"></td>
+  </tr>
+</table>
+
+| Model | Download | Best for |
+|---|---|---|
+| Qwen3.5 9B | 6.0 GB | Any Mac with 16 GB |
+| Gemma 4 12B | 6.8 GB | Any Mac with 16 GB |
+| Gemma 4 26B A4B | 15.4 GB | Macs with 24 GB or more |
+| Qwen3.6 35B-A3B | 20.4 GB | Macs with 32 GB or more |
+
+### Built for the Mac
+
+Almanac is a native Mac app with light and dark appearances, keyboard shortcuts throughout, and quiet, considered motion. Your chats are saved, titled for you and searchable, and downloads keep going in the background while you chat.
+
+<p align="center"><img src="docs/images/maps-dark.jpg" alt="Almanac in dark mode showing an offline map" width="100%"></p>
+
+## Getting started
+
+### Get Almanac
+
+There's no ready-made download yet. For now, Almanac is built from this repository with one command on your Mac (see [For developers](#for-developers)). It takes a few minutes the first time, and you don't need to open Xcode or write any code.
+
+### First launch
+
+Almanac walks you through two quick steps:
+
+1. **Choose your model.** Almanac recommends one for your Mac. The others are under **Other models**.
+2. **Choose your Library.** Pick a Wikipedia edition, then add any extras you like. Not sure? Start with **Top 100 articles**. It's small, and you can add the full Wikipedia later.
+
+Click **Start chatting**. Downloads run in the background, and Almanac shows how much free space you have before you commit to anything big.
+
+<p align="center"><img src="docs/images/onboarding.jpg" alt="Choosing a model on first launch" width="80%"></p>
+
+### Asking questions
+
+Type into **Ask anything** and press Return. Almanac looks things up in your Library when your question needs it, and simply chats when it doesn't.
+
+- Click a numbered source to read the original passage in the reader beside your chat.
+- **Stop** (⌘.) ends an answer early, and **Regenerate** (⇧⌘R) writes a fresh one.
+- **Copy Last Answer** (⇧⌘C) puts the latest answer on your clipboard.
+- Right-click a chat in the sidebar to rename or delete it.
+
+### Browsing the Library and maps
+
+Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. Home (⇧⌘H) returns to the Library front page, and Back and Forward work like a browser (⌘[ and ⌘]). Press ⇧⌘M for maps. Add more collections and maps any time from **Settings → Library**.
+
+### Keyboard shortcuts
+
+| Action | Shortcut |
+|---|---|
+| New chat | ⌘N |
+| Search chats | ⌘K |
+| Focus the message box | ⌘L |
+| Show or hide the reader | ⌥⌘R |
+| Stop answering | ⌘. |
+| Regenerate | ⇧⌘R |
+| Copy last answer | ⇧⌘C |
+| Search the Library | ⇧⌘F |
+| Library home | ⇧⌘H |
+| Back / Forward | ⌘[ / ⌘] |
+| Maps | ⇧⌘M |
+| Find in article | ⌘F, then ⌘G / ⇧⌘G |
+
+## Privacy
+
+- **Everything runs on your Mac.** The AI model, the search and your Library all live on your disk.
+- **Nothing you ask leaves it.** Your chats and memories are stored locally and are never uploaded.
+- **No account, no tracking.**
+- **Online only when you choose.** Almanac uses the internet to download models, Library collections and maps. If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online.
 
 ## Requirements
 
-- Apple Silicon Mac with **16 GB** memory or more
-- macOS 14+
-- Xcode (for the Metal toolchain MLX needs) — the GUI is never required
-- Homebrew (for `xcodegen`, `swift-format`)
+- A Mac with Apple silicon (M1 or later)
+- 16 GB of memory or more. 24 to 32 GB unlocks the larger models.
+- macOS 14 Sonoma or later
+- Free disk space for what you download, from about 7 GB for a small model and a sample Library to more than 150 GB for the full Wikipedia with images
 
-## Quick start
+## FAQ
+
+**Does it really work with no internet?**
+Yes. Once your model and Library are downloaded, you can turn off Wi-Fi and everything keeps working, including maps. When your Library is ready to use without a connection, the sidebar says **Offline**.
+
+**How accurate are the answers?**
+Almanac answers from your Library and cites it, so you can always check the source. Like any AI, it can make mistakes, so check anything important, especially medical information.
+
+**Which Wikipedia should I get?**
+**Top 100 articles** to try Almanac. **Text only** if you want all of Wikipedia and care about disk space. **With images** if you have plenty of room.
+
+**Can I use an Intel Mac?**
+No. Almanac needs Apple silicon to run the AI model at a usable speed.
+
+**What does it cost?**
+Nothing. Almanac is free and open source.
+
+---
+
+## For developers
+
+Almanac is a native SwiftUI app. You need Xcode with its Metal toolchain and Homebrew. The Xcode GUI is never required.
 
 ```bash
 git clone https://github.com/MaxMusing/almanac.git
 cd almanac
-make bootstrap   # Metal check, brew deps, CoreKiwix, tiny ZIM fixture
-make run         # generate project, build Debug, launch
+make bootstrap   # tools, libraries and a tiny test Library
+make run         # build and launch
+make test        # unit tests
+make lint        # formatting and design rules
 ```
 
-On first launch, pick a model and a Library option. Prefer **Wikipedia 100 (for testing)** (~350 MB) while trying the app — do **not** download full English Wikipedia (50–127 GB) unless you mean to.
+Architecture, every make target, where data is stored, and the model and Library catalog are covered in **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**. Contributor rules are in [AGENTS.md](AGENTS.md).
 
-Downloads land in:
+## License
 
-```text
-~/Library/Application Support/Almanac/
-  models/<id>@<rev>/
-  library/*.zim
-  data/threads.sqlite
-```
-
-## Make targets
-
-| Target | What it does |
-|--------|----------------|
-| `make bootstrap` | Xcode/Metal, Homebrew, CoreKiwix, fixtures |
-| `make gen` | `project.yml` → `Almanac.xcodeproj` |
-| `make build` | Debug `.app` via `xcodebuild` |
-| `make run` | Build + open |
-| `make test` | Unit tests (includes ZIM search fixture) |
-| `make lint` | `swift-format` |
-| `make catalog-check` | Validate `catalog/catalog.json` |
-| `make release VERSION=0.1.0` | Unsigned local app (signing/notarize stub) |
-
-## Architecture (v1)
-
-- **UI:** SwiftUI + AppKit where needed
-- **Inference:** `InferenceEngine` protocol → `MLXEngine` (mlx-swift-lm) or `MockEngine`
-- **Library:** libzim via `CoreKiwix.xcframework` + thin ObjC++ bridge; Xapian full-text search inside each ZIM
-- **Storage:** GRDB / SQLite for threads and memory facts
-- **Catalog:** hand-edited `catalog/catalog.json` (models pinned to HF revisions)
-
-## Screenshots
-
-See `~/Developer/almanac-notes/screenshots/` on Max’s machine (generated with `Almanac --screenshots <dir>`).
-
-## Notes
-
-- Signing and Sparkle are stubbed until a Developer ID certificate is available.
-- External drives are out of scope for v1; storage is internal disk only.
+Almanac is licensed under the [GPL-3.0](LICENSE), as required by libkiwix. Map data © OpenStreetMap contributors, from Protomaps.
