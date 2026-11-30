@@ -75,10 +75,10 @@ final class MapController: NSObject, ObservableObject {
         return wv
     }()
 
-    /// Loads the page the first time the map shows.
+    /// Loads the page the first time the map shows; after that, catches up on the appearance.
     func appear(dark: Bool) {
-        self.dark = dark
         if !loaded {
+            self.dark = dark
             loaded = true
             webView.load(URLRequest(url: MapSchemeHandler.pageURL))
         } else {
@@ -93,8 +93,9 @@ final class MapController: NSObject, ObservableObject {
         configure()
     }
 
+    /// The page also follows the web view's own appearance, so this only has to keep it honest;
+    /// the page ignores a theme it already has.
     func setTheme(dark: Bool) {
-        guard dark != self.dark || !ready else { return }
         self.dark = dark
         call("almanacMap.setTheme(\(ArticleRenderer.jsString(dark ? "dark" : "light")))")
     }
@@ -206,6 +207,8 @@ final class MapController: NSObject, ObservableObject {
         }
         let start = view ?? defaultView(library.drawOrder)
         let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || DS.Motion.forceReduced
+        // What the web view actually shows, in case an appearance change slipped past SwiftUI.
+        dark = webView.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let config: [String: Any] = [
             "packs": packs, "theme": dark ? "dark" : "light",
             "view": ["lon": start.lon, "lat": start.lat, "zoom": start.zoom], "reduced": reduced,
