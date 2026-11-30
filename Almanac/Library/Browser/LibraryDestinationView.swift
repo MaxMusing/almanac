@@ -61,6 +61,13 @@ struct LibraryDestinationView: View {
                 .help("New chat (⌘N)")
             }
             Button {
+                browser.open(.home)
+            } label: {
+                Image(icon: .home)
+            }
+            .help("Library home (⇧⌘H)")
+            .disabled(browser.route == .home)
+            Button {
                 browser.back()
             } label: {
                 Image(icon: .caretLeft)
@@ -80,7 +87,6 @@ struct LibraryDestinationView: View {
         }
         ToolbarItemGroup(placement: .primaryAction) {
             if case .article = browser.route {
-                ArticleContentsMenu(page: browser.page)
                 Button {
                     DS.Motion.snap { browser.page.showFind() }
                 } label: {
@@ -88,20 +94,6 @@ struct LibraryDestinationView: View {
                 }
                 .help("Find in article (⌘F)")
             }
-            Button {
-                browser.open(.home)
-            } label: {
-                Image(icon: .library)
-            }
-            .help("Library home")
-            .disabled(browser.route == .home)
-            Button {
-                browser.open(.map)
-            } label: {
-                Image(icon: .map)
-            }
-            .help(maps.hasPacks ? "Map" : "Map (download in Settings)")
-            .disabled(browser.route == .map)
         }
     }
 }

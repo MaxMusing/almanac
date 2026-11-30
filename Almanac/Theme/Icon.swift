@@ -29,7 +29,6 @@ struct Icon: View {
         case hardDrive = "internaldrive"
         case home = "house"
         case library = "books.vertical"
-        case listBullets = "list.bullet"
         case magnifyingGlass = "magnifyingglass"
         case map = "map"
         case minus = "minus"

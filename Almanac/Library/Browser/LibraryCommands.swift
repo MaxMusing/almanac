@@ -21,6 +21,14 @@ struct LibraryCommands: Commands {
         }
         CommandGroup(after: .sidebar) {
             Divider()
+            Button("Library Home") {
+                DS.Motion.snap {
+                    chat.libraryOpen = true
+                    browser.open(.home)
+                }
+            }
+            .keyboardShortcut("h", modifiers: [.command, .shift])
+            .disabled(chat.libraryOpen && browser.route == .home)
             Button("Back") { DS.Motion.snap { browser.back() } }
                 .keyboardShortcut("[", modifiers: [.command])
                 .disabled(!chat.libraryOpen || !browser.canGoBack)

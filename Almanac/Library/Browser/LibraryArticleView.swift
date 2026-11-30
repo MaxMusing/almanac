@@ -9,7 +9,6 @@ struct LibraryArticleView: View {
     @ObservedObject var page: ArticlePageController
     /// False while another Library screen is showing over it.
     var active = true
-    @AppStorage("library.showContents") private var showContents = true
     @Environment(\.motionReduced) private var reduced
 
     /// Wide enough for a contents column beside a 700 pt article.
@@ -17,7 +16,7 @@ struct LibraryArticleView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let contents = showContents && !page.failed && page.outline.count >= 3 && geo.size.width >= Self.contentsMinWidth
+            let contents = !page.failed && page.outline.count >= 3 && geo.size.width >= Self.contentsMinWidth
             HStack(spacing: 0) {
                 if contents {
                     ArticleContentsColumn(page: page)
@@ -143,27 +142,6 @@ private struct ArticleContentsColumn: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(RowButtonStyle())
-    }
-}
-
-/// The toolbar's Contents menu, for windows too narrow for the column.
-struct ArticleContentsMenu: View {
-    @ObservedObject var page: ArticlePageController
-    @AppStorage("library.showContents") private var showContents = true
-
-    var body: some View {
-        Menu {
-            Toggle("Show Contents Beside Article", isOn: $showContents)
-            Divider()
-            ForEach(page.outline) { heading in
-                Button((heading.level > 2 ? "    " : "") + heading.text) { page.scrollTo(heading) }
-            }
-        } label: {
-            Image(icon: .listBullets)
-        }
-        .menuIndicator(.hidden)
-        .help("Contents")
-        .disabled(page.outline.isEmpty)
     }
 }
 
