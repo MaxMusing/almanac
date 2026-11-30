@@ -193,7 +193,7 @@ private struct ModelsPane: View {
                 title: model.name,
                 subtitle: group.state == .verifying
                     ? "Verifying…"
-                    : "\(Format.bytes(group.downloadedBytes)) of \(Format.bytes(group.totalBytes))",
+                    : Format.progress(group.downloadedBytes, of: group.totalBytes),
                 progress: group.fraction
             ) {
                 Text("\(Int(group.fraction * 100))%")
@@ -326,7 +326,7 @@ private struct LibraryPane: View {
                 title: item.name,
                 subtitle: group.state == .verifying
                     ? "Verifying…"
-                    : "\(Format.bytes(group.downloadedBytes)) of \(Format.bytes(group.totalBytes))",
+                    : Format.progress(group.downloadedBytes, of: group.totalBytes),
                 progress: group.fraction
             ) {
                 Text("\(Int(group.fraction * 100))%")

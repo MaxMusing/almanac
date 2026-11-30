@@ -203,7 +203,6 @@ enum TourScript {
         let model = app.catalog.models.first { $0.id == "gemma-4-26b-a4b" } ?? app.catalog.models[0]
         var modelGroup = DownloadGroup(id: model.id, label: model.name, totalBytes: model.bytes)
         modelGroup.completedBytes = Int64(Double(model.bytes) * 0.42)
-        modelGroup.bytesPerSecond = 38_000_000
         if failed {
             modelGroup.state = .failed
             modelGroup.error = "You're offline. It resumes when you retry."
@@ -212,8 +211,8 @@ enum TourScript {
         } else {
             var wiki = DownloadGroup(id: "wikimed", label: "WikiMed", totalBytes: 2_100_000_000)
             wiki.completedBytes = 1_400_000_000
-            wiki.bytesPerSecond = 12_000_000
             app.downloads.groups = [modelGroup, wiki]
+            app.downloads.timeLeft = DownloadETA.text(forSeconds: DownloadETA.rounded(12 * 60))
             app.chat.modelStatus = .downloading(name: model.name, fraction: 0.42)
         }
     }

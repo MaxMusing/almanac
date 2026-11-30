@@ -11,7 +11,6 @@ struct DownloadGroup: Identifiable, Hashable, Sendable {
     var inFlightBytes: Int64 = 0
     var state: State = .running
     var error: String?
-    var bytesPerSecond: Double = 0
 
     var downloadedBytes: Int64 { completedBytes + inFlightBytes }
     var fraction: Double {
@@ -26,13 +25,16 @@ final class DownloadManager: NSObject, ObservableObject {
 
     @Published var items: [DownloadProgress] = []
     @Published var groups: [DownloadGroup] = []
+    /// "About 12 min left" for everything downloading, smoothed and rate-limited by `DownloadETA`.
+    @Published var timeLeft: String?
 
     private var session: URLSession!
     private var tasks: [String: URLSessionDownloadTask] = [:]
     private var destinations: [Int: (id: String, group: String, dest: URL, sha256: String?)] = [:]
     private var resumeData: [String: Data] = [:]
     private var continuationHandlers: [String: CheckedContinuation<URL, Error>] = [:]
-    private var speedSamples: [String: (date: Date, bytes: Int64)] = [:]
+    private var eta = DownloadETA()
+    private var etaGroupIDs: [String] = []
 
     override init() {
         super.init()
@@ -61,13 +63,12 @@ final class DownloadManager: NSObject, ObservableObject {
         guard !active.isEmpty else { return nil }
         let total = active.reduce(Int64(0)) { $0 + $1.totalBytes }
         let done = active.reduce(Int64(0)) { $0 + $1.downloadedBytes }
-        let speed = active.reduce(0.0) { $0 + $1.bytesPerSecond }
         let title = active.count == 1 ? "Downloading \(active[0].label)" : "Downloading \(active.count) items"
-        var detail = "\(Format.bytes(done)) of \(Format.bytes(total))"
+        var detail = Format.progress(done, of: total)
         if active.allSatisfy({ $0.state == .verifying }) {
             detail = "Verifying…"
-        } else if speed > 0, total > done {
-            detail += " · " + Self.timeLeft(Double(total - done) / speed)
+        } else if let timeLeft, total > done {
+            detail += " · " + timeLeft
         }
         return Summary(
             title: title, detail: detail, fraction: total > 0 ? Double(done) / Double(total) : 0,
@@ -76,12 +77,25 @@ final class DownloadManager: NSObject, ObservableObject {
 
     func group(_ id: String) -> DownloadGroup? { groups.first { $0.id == id } }
 
-    static func timeLeft(_ seconds: Double) -> String {
-        if seconds < 60 { return "less than a minute left" }
-        let minutes = Int(seconds / 60)
-        if minutes < 60 { return "\(minutes) min left" }
-        let hours = minutes / 60
-        return "about \(hours) hr \(minutes % 60) min left"
+    /// Feeds the combined progress of running downloads to the time-left estimate.
+    private func refreshTimeLeft(now: Date = Date()) {
+        let running = groups.filter { $0.state == .running }
+        let ids = running.map(\.id)
+        if ids.isEmpty {
+            eta = DownloadETA()
+            etaGroupIDs = []
+            if timeLeft != nil { timeLeft = nil }
+            return
+        }
+        if ids != etaGroupIDs {
+            // Bytes from a download that just joined or left would read as a burst of speed.
+            eta.restartSampling()
+            etaGroupIDs = ids
+        }
+        eta.sample(
+            downloaded: running.reduce(0) { $0 + $1.downloadedBytes },
+            total: running.reduce(0) { $0 + $1.totalBytes }, at: now)
+        if timeLeft != eta.label { timeLeft = eta.label }
     }
 
     func beginGroup(id: String, label: String, totalBytes: Int64) {
@@ -313,29 +327,15 @@ final class DownloadManager: NSObject, ObservableObject {
                 id: meta.id, label: items.first(where: { $0.id == meta.id })?.label ?? meta.id,
                 fraction: total > 0 ? Double(written) / Double(total) : 0,
                 bytesDownloaded: written, bytesTotal: total, state: .running))
-        let now = Date()
-        var speed: Double?
-        if let sample = speedSamples[meta.group] {
-            let dt = now.timeIntervalSince(sample.date)
-            if dt >= 1 {
-                speed = Double(written - sample.bytes) / dt
-                speedSamples[meta.group] = (now, written)
-            }
-        } else {
-            speedSamples[meta.group] = (now, written)
-        }
         updateGroup(meta.group) { g in
             g.inFlightBytes = written
             g.state = .running
-            if let speed, speed > 0 {
-                g.bytesPerSecond = g.bytesPerSecond == 0 ? speed : g.bytesPerSecond * 0.7 + speed * 0.3
-            }
         }
+        refreshTimeLeft()
     }
 
     fileprivate func completed(taskID: Int, tmp: URL) {
         guard let meta = destinations[taskID] else { return }
-        speedSamples[meta.group] = nil
         do {
             try? FileManager.default.removeItem(at: meta.dest)
             try FileManager.default.createDirectory(
@@ -365,7 +365,6 @@ final class DownloadManager: NSObject, ObservableObject {
 
     fileprivate func failed(taskID: Int, error: Error) {
         guard let meta = destinations[taskID] else { return }
-        speedSamples[meta.group] = nil
         if let resume = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
             resumeData[meta.id] = resume
         }

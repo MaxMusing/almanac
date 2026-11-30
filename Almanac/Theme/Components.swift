@@ -393,7 +393,33 @@ struct KeyHint: View {
 }
 
 enum Format {
+    /// Decimal (Finder-style) units with exactly one decimal, so "13.0 GB" never turns into "13 GB".
+    private static let units = ["KB", "MB", "GB", "TB"]
+
     static func bytes(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        let unit = unitIndex(for: bytes)
+        return "\(number(bytes, unit: unit)) \(units[unit])"
+    }
+
+    /// "1.4 GB of 13.0 GB": both sides in the total's unit, so the text keeps its width as it counts up.
+    static func progress(_ done: Int64, of total: Int64) -> String {
+        let unit = unitIndex(for: max(done, total))
+        return "\(number(done, unit: unit)) \(units[unit]) of \(number(total, unit: unit)) \(units[unit])"
+    }
+
+    private static func unitIndex(for bytes: Int64) -> Int {
+        var value = Double(abs(bytes)) / 1000
+        var unit = 0
+        // 999.95 would round up to "1000.0", so it moves to the next unit instead.
+        while value >= 999.95, unit < units.count - 1 {
+            value /= 1000
+            unit += 1
+        }
+        return unit
+    }
+
+    private static func number(_ bytes: Int64, unit: Int) -> String {
+        let value = Double(bytes) / pow(1000, Double(unit + 1))
+        return value.formatted(.number.precision(.fractionLength(1)))
     }
 }
