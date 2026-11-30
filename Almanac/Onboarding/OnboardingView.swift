@@ -16,25 +16,25 @@ struct OnboardingView: View {
         ZStack {
             DS.Color.surface.ignoresSafeArea()
             GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 40)
-                    AlmanacMark(size: 48)
-                        .padding(.bottom, 20)
-                    StepPills(current: step, total: 2)
-                        .padding(.bottom, 18)
-                    Group {
-                        if step == 1 { modelStep } else { libraryStep }
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 40)
+                        AlmanacMark(size: 48)
+                            .padding(.bottom, 20)
+                        StepPills(current: step, total: 2)
+                            .padding(.bottom, 18)
+                        Group {
+                            if step == 1 { modelStep } else { libraryStep }
+                        }
+                        .id(step)
+                        .transition(stepTransition)
+                        Spacer(minLength: 40)
                     }
-                    .id(step)
-                    .transition(stepTransition)
-                    Spacer(minLength: 40)
+                    .frame(maxWidth: 480)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                    .padding(.horizontal, 32)
                 }
-                .frame(maxWidth: 480)
-                .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                .padding(.horizontal, 32)
-            }
-            .scrollBounceBehavior(.basedOnSize)
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .toolbar(.hidden, for: .windowToolbar)

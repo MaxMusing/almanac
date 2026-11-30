@@ -41,17 +41,23 @@ struct LibraryDestinationView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             if showsNewChat {
-                Button { chat.newChat() } label: {
+                Button {
+                    chat.newChat()
+                } label: {
                     Image(icon: .notePencil)
                 }
                 .help("New chat (⌘N)")
             }
-            Button { browser.back() } label: {
+            Button {
+                browser.back()
+            } label: {
                 Image(icon: .caretLeft)
             }
             .help("Back (⌘[)")
             .disabled(!browser.canGoBack)
-            Button { browser.forward() } label: {
+            Button {
+                browser.forward()
+            } label: {
                 Image(icon: .caretRight)
             }
             .help("Forward (⌘])")
@@ -63,17 +69,23 @@ struct LibraryDestinationView: View {
         ToolbarItemGroup(placement: .primaryAction) {
             if case .article = browser.route {
                 ArticleContentsMenu(page: browser.page)
-                Button { DS.Motion.snap { browser.page.showFind() } } label: {
+                Button {
+                    DS.Motion.snap { browser.page.showFind() }
+                } label: {
                     Image(icon: .magnifyingGlass)
                 }
                 .help("Find in article (⌘F)")
             }
-            Button { browser.open(.home) } label: {
+            Button {
+                browser.open(.home)
+            } label: {
                 Image(icon: .books)
             }
             .help("Library home")
             .disabled(browser.route == .home)
-            Button { browser.open(.map) } label: {
+            Button {
+                browser.open(.map)
+            } label: {
                 Image(icon: .mapTrifold)
             }
             .help(maps.hasPacks ? "Map" : "Map (download in Settings)")

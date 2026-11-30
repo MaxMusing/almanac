@@ -18,9 +18,9 @@ enum SystemMemory {
 
     static var isAppleSilicon: Bool {
         #if arch(arm64)
-        true
+            true
         #else
-        false
+            false
         #endif
     }
 }

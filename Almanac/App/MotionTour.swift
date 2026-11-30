@@ -67,19 +67,20 @@ enum MotionTour {
                 prepare: { app in
                     await chatReady(app)
                     app.chat.newChat()
+                },
+                play: { app in
+                    await wait(0.5)
+                    await type("Why is the sky blue?")
+                    await key("\r", code: 36)
+                    await waitForAnswer(app)
+                    await wait(1.0)
+                    await type("Roman roads")
+                    await wait(0.3)
+                    await click("composer-send", hold: 0.12)
+                    await waitForAnswer(app)
+                    await wait(1.2)
                 }
-            ) { app in
-                await wait(0.5)
-                await type("Why is the sky blue?")
-                await key("\r", code: 36)
-                await waitForAnswer(app)
-                await wait(1.0)
-                await type("Roman roads")
-                await wait(0.3)
-                await click("composer-send", hold: 0.12)
-                await waitForAnswer(app)
-                await wait(1.2)
-            },
+            ),
             Scene(name: "m3-reader", prepare: chatReady) { _ in
                 await wait(0.5)
                 await click("citation-1")
@@ -107,22 +108,23 @@ enum MotionTour {
                 prepare: { app in
                     app.prefs.prefs.onboardingComplete = false
                     app.onboardingStep = 1
+                },
+                play: { app in
+                    await wait(0.6)
+                    await click("onboarding-more")
+                    await wait(0.9)
+                    await click("onboarding-more")
+                    await wait(0.9)
+                    await click("onboarding-continue", hold: 0.35)
+                    await wait(1.0)
+                    await click("onboarding-back")
+                    await wait(1.0)
+                    await key("\r", code: 36)
+                    await wait(0.8)
+                    app.onboardingStep = 1
+                    app.prefs.prefs.onboardingComplete = true
                 }
-            ) { app in
-                await wait(0.6)
-                await click("onboarding-more")
-                await wait(0.9)
-                await click("onboarding-more")
-                await wait(0.9)
-                await click("onboarding-continue", hold: 0.35)
-                await wait(1.0)
-                await click("onboarding-back")
-                await wait(1.0)
-                await key("\r", code: 36)
-                await wait(0.8)
-                app.onboardingStep = 1
-                app.prefs.prefs.onboardingComplete = true
-            },
+            ),
             Scene(name: "m7-search-and-edit", prepare: chatReady) { app in
                 await wait(0.5)
                 await click("sidebar-search")
@@ -273,7 +275,9 @@ enum TourAnchors {
 extension View {
     @ViewBuilder func tourAnchor(_ name: String) -> some View {
         if TourAnchors.enabled {
-            onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+            onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: { frame in
                 MainActor.assumeIsolated { TourAnchors.frames[name] = frame }
             }
         } else {

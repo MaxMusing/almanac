@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import Almanac
 
 final class AlmanacTests: XCTestCase {

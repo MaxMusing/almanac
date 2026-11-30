@@ -22,7 +22,9 @@ struct PMTilesExtractor: Sendable {
     var concurrency = 6
 
     enum Failure: Error, LocalizedError {
-        case sourceChanged, badResponse(Int), shortRead
+        case sourceChanged
+        case badResponse(Int)
+        case shortRead
         var errorDescription: String? {
             switch self {
             case .sourceChanged: "The map source changed. Update Almanac to get the current map."

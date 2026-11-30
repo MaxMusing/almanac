@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import Almanac
 
 @MainActor
@@ -8,7 +9,8 @@ final class AgentTests: XCTestCase {
         l.add(
             archiveID: "w", path: "Solar_eclipse", title: "Solar eclipse",
             passage:
-                "A solar eclipse occurs when the Moon passes between Earth and the Sun, obscuring the Sun. Total solar eclipses happen somewhere on Earth about every 18 months.")
+                "A solar eclipse occurs when the Moon passes between Earth and the Sun, obscuring the Sun. Total solar eclipses happen somewhere on Earth about every 18 months."
+        )
         l.add(
             archiveID: "w", path: "Emu", title: "Emu",
             passage:
@@ -101,7 +103,8 @@ final class AgentTests: XCTestCase {
     }
 
     func testMarkerVariantsAreNormalized() {
-        XCTAssertEqual(CitationResolver.normalizingMarkers(in: "a [1, 3]. b [2-4]. c 【1】 d [^2] e [Source 3]"),
+        XCTAssertEqual(
+            CitationResolver.normalizingMarkers(in: "a [1, 3]. b [2-4]. c 【1】 d [^2] e [Source 3]"),
             "a [1][3]. b [2][3][4]. c [1] d [2] e [3]")
         XCTAssertEqual(CitationResolver.normalizingMarkers(in: "x [1] [2]."), "x [1][2].")
         XCTAssertEqual(CitationResolver.normalizingMarkers(in: "In [1990] and [2019]."), "In [1990] and [2019].")

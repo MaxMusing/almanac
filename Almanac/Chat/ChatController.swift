@@ -134,11 +134,17 @@ final class ChatController: ObservableObject {
         for t in threads where !t.isPinned && startedThreadIDs.contains(t.id) {
             let key: String
             let days = cal.dateComponents([.day], from: cal.startOfDay(for: t.updatedAt), to: cal.startOfDay(for: now)).day ?? 0
-            if days <= 0 { key = "Today" }
-            else if days == 1 { key = "Yesterday" }
-            else if days < 7 { key = "Previous 7 days" }
-            else if days < 30 { key = "Previous 30 days" }
-            else { key = monthFormatter.string(from: t.updatedAt) }
+            if days <= 0 {
+                key = "Today"
+            } else if days == 1 {
+                key = "Yesterday"
+            } else if days < 7 {
+                key = "Previous 7 days"
+            } else if days < 30 {
+                key = "Previous 30 days"
+            } else {
+                key = monthFormatter.string(from: t.updatedAt)
+            }
             if dict[key] == nil { order.append(key) }
             dict[key, default: []].append(t)
         }

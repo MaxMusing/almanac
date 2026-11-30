@@ -384,9 +384,10 @@ extension ArticlePageController: WKNavigationDelegate {
                 return decisionHandler(.allow)
             }
             decisionHandler(.cancel)
-            let title = target.path.split(separator: "/").last.map {
-                $0.replacingOccurrences(of: "_", with: " ")
-            } ?? target.path
+            let title =
+                target.path.split(separator: "/").last.map {
+                    $0.replacingOccurrences(of: "_", with: " ")
+                } ?? target.path
             onNavigate?(ArticleRef(archiveID: target.archiveID, path: target.path, title: title))
             return
         }

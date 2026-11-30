@@ -106,14 +106,19 @@ enum VectorTile {
         var props: [String: Value] = [:]
         var i = 0
         while i + 1 < tags.count {
-            let k = Int(tags[i]), v = Int(tags[i + 1])
+            let k = Int(tags[i])
+            let v = Int(tags[i + 1])
             if k < keys.count, v < values.count { props[keys[k]] = values[v] }
             i += 2
         }
         // Walk the geometry commands for the first point and the bounding box.
-        var x: Int64 = 0, y: Int64 = 0
+        var x: Int64 = 0
+        var y: Int64 = 0
         var anchor: (Double, Double)?
-        var minX = Int64.max, minY = Int64.max, maxX = Int64.min, maxY = Int64.min
+        var minX = Int64.max
+        var minY = Int64.max
+        var maxX = Int64.min
+        var maxY = Int64.min
         var g = 0
         while g < geometry.count {
             let command = geometry[g] & 0x7

@@ -92,9 +92,9 @@ final class Database: Sendable {
             )
             try db.execute(
                 sql: """
-                INSERT INTO thread (id, title, created_at, updated_at, is_pinned, summary)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
+                    INSERT INTO thread (id, title, created_at, updated_at, is_pinned, summary)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
                 arguments: [
                     thread.id, thread.title, thread.createdAt, thread.updatedAt, thread.isPinned,
                     thread.summary,
@@ -127,12 +127,12 @@ final class Database: Sendable {
             let rows = try Row.fetchAll(
                 db,
                 sql: """
-                SELECT DISTINCT t.* FROM thread t
-                LEFT JOIN message m ON m.thread_id = t.id
-                WHERE t.title LIKE ? OR IFNULL(t.summary,'') LIKE ? OR m.content LIKE ?
-                ORDER BY t.updated_at DESC
-                LIMIT 50
-                """,
+                    SELECT DISTINCT t.* FROM thread t
+                    LEFT JOIN message m ON m.thread_id = t.id
+                    WHERE t.title LIKE ? OR IFNULL(t.summary,'') LIKE ? OR m.content LIKE ?
+                    ORDER BY t.updated_at DESC
+                    LIMIT 50
+                    """,
                 arguments: ["%\(q)%", "%\(q)%", "%\(q)%"]
             )
             return rows.map(Self.thread(from:))
@@ -151,9 +151,9 @@ final class Database: Sendable {
         try dbQueue.write { db in
             try db.execute(
                 sql: """
-                INSERT INTO thread (id, title, created_at, updated_at, is_pinned, summary)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
+                    INSERT INTO thread (id, title, created_at, updated_at, is_pinned, summary)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
                 arguments: [
                     thread.id, thread.title, thread.createdAt, thread.updatedAt, false, nil as String?,
                 ]
@@ -167,9 +167,9 @@ final class Database: Sendable {
         try dbQueue.write { db in
             try db.execute(
                 sql: """
-                UPDATE thread SET title = ?, updated_at = ?, has_custom_title = (has_custom_title OR ?)
-                WHERE id = ?
-                """,
+                    UPDATE thread SET title = ?, updated_at = ?, has_custom_title = (has_custom_title OR ?)
+                    WHERE id = ?
+                    """,
                 arguments: [title, Date(), custom, id]
             )
         }
@@ -230,15 +230,15 @@ final class Database: Sendable {
         try dbQueue.write { db in
             try db.execute(
                 sql: """
-                INSERT INTO message (id, thread_id, role, content, created_at, thinking, thinking_duration, citations_json, memory_note)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET
-                  content = excluded.content,
-                  thinking = excluded.thinking,
-                  thinking_duration = excluded.thinking_duration,
-                  citations_json = excluded.citations_json,
-                  memory_note = excluded.memory_note
-                """,
+                    INSERT INTO message (id, thread_id, role, content, created_at, thinking, thinking_duration, citations_json, memory_note)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                      content = excluded.content,
+                      thinking = excluded.thinking,
+                      thinking_duration = excluded.thinking_duration,
+                      citations_json = excluded.citations_json,
+                      memory_note = excluded.memory_note
+                    """,
                 arguments: [
                     message.id, message.threadID, message.role.rawValue, message.content,
                     message.createdAt, message.thinking, message.thinkingDuration, citationsJSON,

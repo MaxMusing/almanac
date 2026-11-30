@@ -235,8 +235,9 @@ final class DownloadManager: NSObject, ObservableObject {
 
     /// Library file already on disk for a Kiwix name (any edition), if any.
     static func existingZim(named name: String, flavour: String) -> URL? {
-        let files = (try? FileManager.default.contentsOfDirectory(
-            at: AppPaths.library, includingPropertiesForKeys: nil)) ?? []
+        let files =
+            (try? FileManager.default.contentsOfDirectory(
+                at: AppPaths.library, includingPropertiesForKeys: nil)) ?? []
         let prefix = flavour.isEmpty ? "\(name)_" : "\(name)_\(flavour)_"
         return files.filter { $0.pathExtension == "zim" && $0.lastPathComponent.hasPrefix(prefix) }
             .sorted { $0.lastPathComponent > $1.lastPathComponent }

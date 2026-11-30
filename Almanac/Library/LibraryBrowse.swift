@@ -42,7 +42,8 @@ extension LibraryReader {
         // Exact titles first, then titles that start with the query, keeping archive order otherwise.
         return Array(
             out.enumerated().sorted { a, b in
-                let ra = Self.rank(a.element.title, lower), rb = Self.rank(b.element.title, lower)
+                let ra = Self.rank(a.element.title, lower)
+                let rb = Self.rank(b.element.title, lower)
                 return ra != rb ? ra < rb : a.offset < b.offset
             }.map(\.element).prefix(limit))
     }

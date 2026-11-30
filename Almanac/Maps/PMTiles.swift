@@ -132,7 +132,9 @@ enum PMTiles {
         var acc: UInt64 = 0
         for t in 0..<z { acc += UInt64(1) << (2 * UInt64(t)) }
         let n = 1 << z
-        var x = x, y = y, d: UInt64 = 0
+        var x = x
+        var y = y
+        var d: UInt64 = 0
         var s = n / 2
         while s > 0 {
             let rx = (x & s) > 0 ? 1 : 0
@@ -159,8 +161,10 @@ enum PMTiles {
             let l = min(max(lat, -85.0511), 85.0511) * .pi / 180
             return (1 - log(tan(l) + 1 / cos(l)) / .pi) / 2 * Double(n)
         }
-        let x0 = clampTile(tx(bbox[0])), x1 = clampTile(tx(bbox[2]) - 1e-9)
-        let y0 = clampTile(ty(bbox[3])), y1 = clampTile(ty(bbox[1]) - 1e-9)
+        let x0 = clampTile(tx(bbox[0]))
+        let x1 = clampTile(tx(bbox[2]) - 1e-9)
+        let y0 = clampTile(ty(bbox[3]))
+        let y1 = clampTile(ty(bbox[1]) - 1e-9)
         return (x0...max(x0, x1), y0...max(y0, y1))
     }
 
@@ -254,7 +258,8 @@ enum PMTiles {
 
     /// The entry holding `tileID`: a tile run that contains it, or the leaf to look in next.
     static func find(_ tileID: UInt64, in entries: [Entry]) -> Entry? {
-        var lo = 0, hi = entries.count - 1
+        var lo = 0
+        var hi = entries.count - 1
         while lo <= hi {
             let mid = (lo + hi) / 2
             if entries[mid].tileID < tileID {

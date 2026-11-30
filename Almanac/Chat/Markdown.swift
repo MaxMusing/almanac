@@ -338,9 +338,9 @@ struct CodeBlockView: View {
                             Text(copied ? "Copied" : "Copy")
                         }
                         .font(DS.Font.caption)
-                            .foregroundStyle(DS.Color.textSecondary)
-                            .id(copied)
-                            .transition(.morph)
+                        .foregroundStyle(DS.Color.textSecondary)
+                        .id(copied)
+                        .transition(.morph)
                     }
                     .animation(DS.Motion.morph, value: copied)
                 }

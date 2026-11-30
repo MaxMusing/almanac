@@ -112,7 +112,9 @@ struct LibraryBrowseView: View {
                     .font(DS.Font.callout)
                     .focused($focused)
                 if !query.isEmpty {
-                    Button { query = "" } label: {
+                    Button {
+                        query = ""
+                    } label: {
                         Icon(.xCircle, size: DS.IconSize.m, weight: .fill).foregroundStyle(DS.Color.textTertiary)
                     }
                     .buttonStyle(.plain)
@@ -131,8 +133,12 @@ struct LibraryBrowseView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(hits) { hit in
-                            Button { open(hit) } label: { resultRow(hit) }
-                                .buttonStyle(RowButtonStyle(radius: DS.Radius.rowLarge))
+                            Button {
+                                open(hit)
+                            } label: {
+                                resultRow(hit)
+                            }
+                            .buttonStyle(RowButtonStyle(radius: DS.Radius.rowLarge))
                         }
                     }
                     .padding(.horizontal, 8)
@@ -190,7 +196,9 @@ struct LibraryBrowseView: View {
                     Button {
                         if let main = library.mainPage(archiveID: item.id) {
                             chat.openCitation(
-                                Citation(id: UUID().uuidString, index: 0, title: library.displayName(archiveID: item.id), path: main, archiveID: item.id, snippet: nil))
+                                Citation(
+                                    id: UUID().uuidString, index: 0, title: library.displayName(archiveID: item.id), path: main, archiveID: item.id,
+                                    snippet: nil))
                         }
                     } label: {
                         HStack(spacing: 12) {

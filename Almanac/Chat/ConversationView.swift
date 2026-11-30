@@ -118,8 +118,9 @@ struct ConversationView: View {
         if message.role == .user {
             UserMessageView(
                 message: message, copied: copied, canEdit: !chat.isGenerating,
-                editing: chat.editingMessageID == message.id, actions: actions)
-                .equatable()
+                editing: chat.editingMessageID == message.id, actions: actions
+            )
+            .equatable()
         } else {
             AssistantMessageView(
                 message: message, isLast: isLast, copied: copied,

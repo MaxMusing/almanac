@@ -62,8 +62,9 @@ final class AppState: ObservableObject {
 
     /// Folder of a downloaded, verified model.
     func installedDirectory(for model: CatalogModel) -> URL? {
-        let dirs = (try? FileManager.default.contentsOfDirectory(
-            at: AppPaths.models, includingPropertiesForKeys: nil)) ?? []
+        let dirs =
+            (try? FileManager.default.contentsOfDirectory(
+                at: AppPaths.models, includingPropertiesForKeys: nil)) ?? []
         return dirs.first {
             $0.lastPathComponent.hasPrefix(model.id + "@")
                 && FileManager.default.fileExists(atPath: $0.appendingPathComponent(".ready").path)

@@ -191,7 +191,8 @@ final class MapController: NSObject, ObservableObject {
                 "properties": ["archiveID": $0.archiveID, "path": $0.path, "title": $0.title],
             ]
         }
-        let json = (try? JSONSerialization.data(withJSONObject: ["type": "FeatureCollection", "features": features]))
+        let json =
+            (try? JSONSerialization.data(withJSONObject: ["type": "FeatureCollection", "features": features]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "null"
         call("almanacMap.setPins(\(json))")
     }

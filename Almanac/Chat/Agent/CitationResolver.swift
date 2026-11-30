@@ -157,7 +157,8 @@ enum CitationResolver {
         }
         let head = String(line[..<end])
         let ns = head as NSString
-        let start = sentenceBoundary.matches(in: head, range: NSRange(location: 0, length: ns.length)).last
+        let start =
+            sentenceBoundary.matches(in: head, range: NSRange(location: 0, length: ns.length)).last
             .map { $0.range.upperBound } ?? 0
         return clean(ns.substring(from: start))
     }
