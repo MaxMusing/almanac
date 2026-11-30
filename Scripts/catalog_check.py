@@ -75,7 +75,7 @@ def check_model(model: dict) -> list[str]:
     if remote_sha and revision and not (
         remote_sha.startswith(revision) or revision.startswith(remote_sha[:12])
     ):
-        # Soft warning — revisions move; sizes matter more for overnight
+        # Soft warning: the pin is what matters, and repos keep moving after it.
         print(f"  note: {model['id']} pinned {revision[:12]}… remote tip {str(remote_sha)[:12]}…")
 
     try:

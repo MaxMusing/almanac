@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: bootstrap gen build run test test-e2e lint format catalog-check release clean bench eval help
+.PHONY: bootstrap gen build run test test-e2e lint format catalog-check release clean help
 
 APP_NAME := Almanac
 BUNDLE_ID := io.github.maxmusing.almanac
@@ -22,7 +22,6 @@ help:
 	@echo "  catalog-check  validate catalog.json"
 	@echo "  release        dist/Almanac.dmg (VERSION=0.1.0 optional; ad-hoc unless"
 	@echo "                 SIGN_IDENTITY is set — see docs/RELEASING.md)"
-	@echo "  bench / eval   stubs for quality targets"
 
 bootstrap:
 	@echo "==> Checking Xcode / Metal"
@@ -100,14 +99,6 @@ catalog-check:
 
 release:
 	@VERSION="$(VERSION)" BUILD="$(BUILD)" bash Scripts/release.sh
-
-bench:
-	@echo "bench: stub — run Scripts/bench.swift once a model is installed"
-	@bash Scripts/bench.sh || true
-
-eval:
-	@echo "eval: stub — ~100-question set lives in Scripts/eval_questions.json"
-	@bash Scripts/eval.sh || true
 
 clean:
 	@rm -rf $(DERIVED) Almanac.xcodeproj dist

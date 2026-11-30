@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Almanac design tokens. See almanac-notes/ui-pass/DESIGN.md.
+/// Almanac design tokens: layout, color, type, radii and icon sizes. Views use these, never raw values.
 enum DS {
     enum Layout {
         static let sidebarMin: CGFloat = 220

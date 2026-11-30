@@ -4,7 +4,7 @@ Almanac is a native macOS app (SwiftUI, with AppKit where needed) for Apple Sili
 
 - Bundle ID: `io.github.maxmusing.almanac`
 - License: [GPL-3.0](../LICENSE) (required by libkiwix)
-- Releases: none published yet. Signing, notarization and Sparkle updates are stubbed until a Developer ID certificate is available.
+- Releases: cut with `make release`; signing, notarization and Sparkle updates are covered in [RELEASING.md](RELEASING.md).
 
 ## Requirements
 
@@ -47,8 +47,7 @@ Downloads land in:
 | `make lint` | `swift-format` (strict) + design rules |
 | `make format` | `swift-format` in place |
 | `make catalog-check` | Validate `catalog/catalog.json` |
-| `make release VERSION=0.1.0` | Unsigned local app (signing/notarize stub) |
-| `make bench` / `make eval` | Speed and quality harnesses |
+| `make release VERSION=0.1.0` | `dist/Almanac.dmg` (see [RELEASING.md](RELEASING.md)) |
 
 ## Architecture (v1)
 

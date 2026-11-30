@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Resume/download the overnight test assets (16GB-tier model + Wikipedia 100).
+# Downloads (or resumes) the test assets into the app's data folder: the 16 GB-tier model
+# and Wikipedia Top 100.
 set -euo pipefail
 
 MODEL_DIR="$HOME/Library/Application Support/Almanac/models/qwen3.5-9b@8b2b98c00a6b"

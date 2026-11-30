@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Motion tokens and helpers. Every animation in Almanac goes through these; the
-/// per-interaction decisions are in almanac-notes/ui-pass/MOTION.md.
+/// Motion tokens and helpers. Every animation in Almanac goes through these, so timing and
+/// Reduce Motion behave the same everywhere.
 extension DS {
     enum Motion {
         enum Duration {

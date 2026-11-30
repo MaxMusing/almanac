@@ -13,7 +13,7 @@ make test           # unit tests
 make test-e2e       # tiny model + WikiMed mini ZIM (needs fixtures)
 make lint           # swift-format --lint
 make catalog-check  # validate catalog/catalog.json
-make release VERSION=0.1.0   # unsigned local .app for now (signing stub)
+make release VERSION=0.1.0   # dist/Almanac.dmg — see docs/RELEASING.md
 ```
 
 ## Layout
@@ -31,4 +31,4 @@ make release VERSION=0.1.0   # unsigned local .app for now (signing stub)
 - Apple Silicon only, 16 GB minimum.
 - Internal disk only: `~/Library/Application Support/Almanac`.
 - UI terms: Library, Update, Ask anything. No model knobs.
-- Do not download full English Wikipedia (50–127 GB) during overnight work; use `wikipedia_en_100` or WikiMed mini.
+- Do not download full English Wikipedia (50–127 GB) while testing; use `wikipedia_en_100` or WikiMed mini.
