@@ -1,5 +1,6 @@
 import CryptoKit
 import XCTest
+import os
 
 @testable import Almanac
 
@@ -43,13 +44,29 @@ final class StubURLProtocol: URLProtocol {
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         if !reply.body.isEmpty { client?.urlProtocol(self, didLoad: reply.body) }
         if let error = reply.error {
-            client?.urlProtocol(self, didFailWithError: error)
+            // A real connection drops some time after the bytes before it arrived. Failing in the
+            // same breath lets URLSession end the task before it hands those bytes to the delegate.
+            let loader = Unchecked(value: self)
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) {
+                let stub = loader.value
+                guard !stub.stopped.withLock({ $0 }) else { return }
+                stub.client?.urlProtocol(stub, didFailWithError: error)
+            }
         } else {
             client?.urlProtocolDidFinishLoading(self)
         }
     }
 
-    override func stopLoading() {}
+    private let stopped = OSAllocatedUnfairLock(initialState: false)
+
+    override func stopLoading() {
+        stopped.withLock { $0 = true }
+    }
+}
+
+/// Hands a URLProtocol to the delayed failure; URLProtocol calls its client from any thread.
+private struct Unchecked<Value>: @unchecked Sendable {
+    let value: Value
 }
 
 final class RangeDownloaderTests: XCTestCase {
@@ -118,13 +135,18 @@ final class RangeDownloaderTests: XCTestCase {
                 status: 200, headers: ["Content-Length": "\(body.count)"], body: body.prefix(300),
                 error: URLError(.networkConnectionLost))
         }
+        let reported = OSAllocatedUnfairLock<Int64>(initialState: -1)
         do {
-            _ = try await downloader.fetch(url, to: destination, exactBytes: 1000, sha256: sha) { _ in }
+            _ = try await downloader.fetch(url, to: destination, exactBytes: 1000, sha256: sha) { written in
+                reported.withLock { $0 = written }
+            }
             XCTFail("expected the dropped connection to throw")
         } catch {
             XCTAssertEqual((error as? URLError)?.code, .networkConnectionLost)
         }
         let partial = RangeDownloader.partialURL(for: destination)
+        // Every byte the downloader was handed is on disk, and that's what it last reported.
+        XCTAssertEqual(reported.withLock { $0 }, RangeDownloader.fileSize(partial))
         XCTAssertEqual(RangeDownloader.fileSize(partial), 300)
         XCTAssertNotNil(RangeDownloader.readSidecar(RangeDownloader.sidecarURL(for: destination)))
 

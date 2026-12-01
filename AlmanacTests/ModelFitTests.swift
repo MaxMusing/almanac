@@ -32,6 +32,16 @@ final class ModelFitTests: XCTestCase {
         XCTAssertTrue(ModelFit(recommended, physicalBytes: minimum).fits)
     }
 
+    /// `sysctl hw.memsize` on a 32 GB Mac: 34359738368 bytes (32 GiB).
+    func testThirtyTwoGigabyteMacRunsQwen35B() {
+        let fit = ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 34_359_738_368)
+        XCTAssertTrue(fit.fits)
+        XCTAssertEqual(fit.thisMacGB, 32)
+        for model in CatalogStore.bundled().models {
+            XCTAssertTrue(ModelFit(model, physicalBytes: 34_359_738_368).fits, model.id)
+        }
+    }
+
     func testMessage() {
         let fit = ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 16 * gb)
         XCTAssertEqual(fit.message, "Needs a Mac with 32 GB of memory. This Mac has 16 GB.")

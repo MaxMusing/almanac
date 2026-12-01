@@ -414,6 +414,9 @@ final class RangeTransfer: @unchecked Sendable {
             return (cont, cancelled)
         }
         guard let cont else { return }
+        // Everything received is on disk now, also when the connection dropped: report it, so
+        // what the next attempt resumes from matches what was shown.
+        if handle != nil || written > 0 { progress(written) }
         if wasCancelled {
             cont.resume(throwing: CancellationError())
         } else if let failure {
@@ -425,7 +428,6 @@ final class RangeTransfer: @unchecked Sendable {
         } else if let expectedEnd, written < expectedEnd {
             cont.resume(throwing: URLError(.networkConnectionLost))
         } else {
-            progress(written)
             cont.resume(returning: .finished)
         }
     }
