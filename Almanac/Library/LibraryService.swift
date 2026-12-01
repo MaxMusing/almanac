@@ -246,11 +246,18 @@ struct LibraryReader: Sendable {
                     archiveID: archiveID, title: hit.title, path: hit.path, snippet: hit.snippet, score: hit.score,
                     nameWords: nameWords))
         }
-        let topic = LibraryQuery.rarest(key, counts: counts) ?? (key.count == 1 ? key.first : nil)
-        for name in LibraryQuery.phrases(LibraryQuery.tokens(query)) + (topic.map { [$0] } ?? []) {
-            if let hit = LibraryQuery.nameVariants(name).lazy.compactMap({ archive.article(named: $0) }).first {
-                add(hit, nameWords: LibraryQuery.weight(ofName: name))
-            }
+        func lookUp(_ name: String) -> Bool {
+            guard let hit = LibraryQuery.nameVariants(name).lazy.compactMap({ archive.article(named: $0) }).first
+            else { return false }
+            add(hit, nameWords: LibraryQuery.weight(ofName: name))
+            return true
+        }
+        var foundPhrase = false
+        for phrase in LibraryQuery.phrases(LibraryQuery.tokens(query)) where lookUp(phrase) { foundPhrase = true }
+        // One word names the topic only when no longer name did ("Heat stroke", not "Stroke"):
+        // the rarest key word with an article ("Bleeding" once "cut" has none).
+        if !foundPhrase {
+            for word in LibraryQuery.topics(key, counts: counts) where lookUp(word) { break }
         }
         let named = hits.count
         for hit in archive.search(query, limit: limit) { add(hit) }

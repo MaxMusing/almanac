@@ -33,6 +33,7 @@ enum LibraryQuery {
         "started", "begin", "began", "adult", "adults", "child", "children", "person", "someone", "people",
         "emergency", "safe", "safely", "need", "needs", "recommended", "recommendation", "recommendations", "stop",
         "stopping", "control", "fix", "help", "relieve", "relief", "cure", "manage", "handle", "remedy", "remedies",
+        "heavy", "severe", "serious", "bad", "mild", "minor", "major", "small", "large", "quick", "quickly",
     ]
 
     static func isFiller(_ word: String) -> Bool { filler.contains(word.lowercased()) }
@@ -114,6 +115,35 @@ enum LibraryQuery {
             counts[form.lowercased()] = n
         }
         return (words, counts)
+    }
+
+    /// Key words to look up as article names, rarest first (the likeliest topic): "bleeding"
+    /// and "cut" for "stop heavy bleeding from a cut". Not numbers, and not words too short
+    /// or numeral-like to name a topic on their own ("II" would find a village called Ii).
+    /// Words no article contains are skipped, unless nothing was counted (no full-text index).
+    static func topics(_ words: [String], counts: [String: Int], limit: Int = 4) -> [String] {
+        let counted = counts.values.contains { $0 > 0 }
+        let named = words.filter { word in
+            word.count > 2 && !isNumber(word) && !isRomanNumeral(word) && (!counted || counts[word.lowercased(), default: 0] > 0)
+        }
+        let ranked = named.enumerated().sorted { a, b in
+            let (x, y) = (counts[a.element.lowercased(), default: 0], counts[b.element.lowercased(), default: 0])
+            return x != y ? x < y : a.offset < b.offset
+        }
+        // A far commoner word is context, not the topic: "water" (3,297 articles) next to
+        // "purification" (43); "bleeding" (791) next to "cut" (612) still counts.
+        let rarest = ranked.first.map { counts[$0.element.lowercased(), default: 0] } ?? 0
+        var out: [String] = []
+        for (_, word) in ranked where !out.contains(where: { $0.lowercased() == word.lowercased() }) {
+            if counted, counts[word.lowercased(), default: 0] > rarest * 4 { break }
+            out.append(word)
+        }
+        return Array(out.prefix(limit))
+    }
+
+    /// "II", "XIV": a numeral as written in a name, not a topic.
+    static func isRomanNumeral(_ word: String) -> Bool {
+        word == word.uppercased() && word.range(of: "^[IVXLCDM]+$", options: .regularExpression) != nil
     }
 
     /// The key word the fewest articles contain, which is most likely the topic: "CPR", not
