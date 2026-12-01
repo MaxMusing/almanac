@@ -107,7 +107,18 @@ Almanac is a native Mac app with light and dark appearances, keyboard shortcuts 
 
 ### Get Almanac
 
-There's no ready-made download yet. For now, Almanac is built from this repository with one command on your Mac (see [For developers](#for-developers)). It takes a few minutes the first time, and you don't need to open Xcode or write any code.
+**[Download Almanac](https://github.com/MaxMusing/almanac/releases/latest/download/Almanac.dmg)** (Apple silicon, macOS 14 or later).
+
+Open the downloaded file and drag Almanac into your Applications folder.
+
+### Opening Almanac the first time
+
+Almanac isn't notarized by Apple (it's a free, open-source app without a paid Apple developer account), so macOS asks you to confirm once:
+
+- **macOS 15 Sequoia and later:** double-click Almanac. When macOS says it can't verify it, click **Done** (not Move to Trash). Open **System Settings › Privacy & Security**, scroll to **Security** and click **Open Anyway** next to the message about Almanac (it's there for about an hour after you tried to open it). Enter your login password, then click **Open Anyway** in the dialog.
+- **macOS 14 Sonoma:** Control-click (or right-click) Almanac in Applications, choose **Open**, then click **Open**.
+
+You only do this once; updates install without asking again. (Comfortable in Terminal? `xattr -dr com.apple.quarantine /Applications/Almanac.app` does the same.)
 
 ### First launch
 
@@ -155,7 +166,7 @@ Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. H
 - **Everything runs on your Mac.** The AI model, the search and your Library all live on your disk.
 - **Nothing you ask leaves it.** Your chats and memories are stored locally and are never uploaded.
 - **No account, no tracking, no analytics.**
-- **Online only when you choose.** Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps (from GitHub), and to check for updates. If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online, and downloaded builds look for a new version of Almanac once a day. You can turn either off in **Settings → Library**.
+- **Online only when you choose.** Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps, and to check for updates. Maps and updates come from GitHub: updates are checked at github.com, and both are downloaded from GitHub's file server (release-assets.githubusercontent.com). If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online, and downloaded builds look for a new version of Almanac once a day. You can turn either off in **Settings → Library**.
 
 ## Requirements
 
@@ -185,7 +196,7 @@ Nothing. Almanac is free and open source.
 
 ## For developers
 
-Almanac is a native SwiftUI app. You need Xcode with its Metal toolchain and Homebrew. The Xcode GUI is never required.
+Almanac is a native SwiftUI app. You only need to build it yourself if you want to work on it; to use it, [download it](#get-almanac). You need Xcode with its Metal toolchain and Homebrew. The Xcode GUI is never required.
 
 ```bash
 git clone https://github.com/MaxMusing/almanac.git
