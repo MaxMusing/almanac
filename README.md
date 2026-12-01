@@ -89,8 +89,7 @@ Almanac suggests one model for your Mac:
 
 | Model | Download | Suggested for |
 |---|---|---|
-| Qwen3.5 9B | 6.0 GB | Macs with 16 or 18 GB |
-| Gemma 4 26B A4B | 15.4 GB | Macs with 24 GB |
+| Qwen3.5 9B | 6.0 GB | Macs with 16 to 24 GB |
 | Qwen3.6 35B-A3B | 20.4 GB | Macs with 32 to 64 GB, and a faster choice on bigger Macs |
 | Qwen3.5 122B-A10B | 69.6 GB | Macs with 96 GB or more |
 

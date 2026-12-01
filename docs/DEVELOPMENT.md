@@ -47,7 +47,7 @@ Every download (models, Library files, map packs) goes through `DownloadManager`
 
 ### Model memory
 
-A model can be picked only if its weights fit in three quarters of the Mac's memory (`ModelFit`); bigger ones crash inside MLX. That puts Qwen3.5 9B at 8 GB (below Almanac's 16 GB floor), Gemma 4 26B A4B at 24 GB, Qwen3.6 35B-A3B at 32 GB and Qwen3.5 122B-A10B at 96 GB. Which model Almanac suggests for each Mac is in [MAINTAINING.md](MAINTAINING.md#memory-tiers). A catalog model can override this with `minMemoryGB`.
+A model can be picked only if its weights fit in three quarters of the Mac's memory (`ModelFit`); bigger ones crash inside MLX. That puts Qwen3.5 9B at 8 GB (below Almanac's 16 GB floor), Gemma 4 26B A4B (retired) at 24 GB, Qwen3.6 35B-A3B at 32 GB and Qwen3.5 122B-A10B at 96 GB. Which model Almanac suggests for each Mac is in [MAINTAINING.md](MAINTAINING.md#memory-tiers). A catalog model can override this with `minMemoryGB`.
 
 ## Make targets
 

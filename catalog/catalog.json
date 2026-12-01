@@ -137,10 +137,9 @@
       "id": "gemma-4-26b-a4b",
       "name": "Gemma 4 26B A4B",
       "blurb": "Smarter answers, still quick.",
+      "retired": true,
       "engine": "mlx",
-      "recommendedFor": [
-        24
-      ],
+      "recommendedFor": [],
       "bytes": 15373586252,
       "hf": {
         "repo": "mlx-community/gemma-4-26b-a4b-it-4bit",

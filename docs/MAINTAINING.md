@@ -10,8 +10,7 @@ Almanac recommends one model for each size of Mac. Being opinionated keeps onboa
 
 | Mac memory | Recommended | Download | Why |
 |---|---|---|---|
-| 16 and 18 GB | Qwen3.5 9B | 6.0 GB | Answered all 15 eval questions, faster than Gemma 4 12B (see the measurements below). |
-| 24 GB | Gemma 4 26B A4B | 15.4 GB | Mixture of experts (about 4B parameters active per word), so a much bigger model stays quick. Not measured yet. |
+| 16, 18 and 24 GB | Qwen3.5 9B | 6.0 GB | Answered all 15 eval questions, faster than Gemma 4 12B (see the measurements below). 24 GB Macs get it too: nothing that fits 24 GB is both reliable at tool calls and quick (see Gemma 4 26B A4B below). |
 | 32, 36, 48 and 64 GB | Qwen3.6 35B-A3B | 20.4 GB | Mixture of experts (3B active): the most capable model that fits 32 GB and stays quick. 64 GB Macs keep it rather than an 8-bit build (see below). |
 | 96 GB and up | Qwen3.5 122B-A10B | 69.6 GB | The strongest permissively licensed model mlx-swift-lm can load: better instruction following and long-context reading than gpt-oss-120b (IFBench 76.1 vs 69.0, AA-LCR 66.9 vs 50.7) and much better across the Library's 34 languages. |
 
@@ -20,6 +19,7 @@ On 96 GB and up, Qwen3.6 35B-A3B is also offered under **Other models** as the f
 Considered and rejected (late 2026), so they don't need checking again until something changes:
 
 - **Gemma 4 12B (retired, still works where installed):** same Macs as Qwen3.5 9B, but on our eval 3 of 15 questions got no answer: two ran to the 2,048-token cap without writing an answer (one of them after a malformed tool call), and one searched four times in a loop and stopped. It was also slower.
+- **Gemma 4 26B A4B (retired, still works where installed; was the 24 GB pick):** judged from published numbers, since the owner's Mac isn't used for model tests. It follows instructions well (IFEval 98.5 in the Gemma 4 report), but its tool calls are unreliable in exactly the way Gemma 4 12B failed in Almanac: BFCL v4 drops from 83.9% single-turn to 62.2% agentic (RedHatAI's evaluation of the base model), Qwen's comparison table has it far behind Qwen3.6 35B-A3B on tool benchmarks (MCPMark 14.2 vs 37.0, Tool Decathlon 12.0 vs 26.9), and MLX users report it switching to a malformed `call:name(...)` tool-call form under long, instruction-heavy prompts, which parsers drop and which leaves an empty answer (jundot/omlx#1846). Almanac's prompt plus Library passages is that kind of prompt. Other 24 GB candidates were worse fits: Qwen3.6 27B and Qwen3.8 27B are dense and too slow on 24 GB Macs, GLM-4.7-Flash is a thinking model with an untested tool path in Almanac, and Qwen3.6 35B-A3B needs 32 GB.
 - **Qwen3.8 27B:** dense, so about 3–4 times slower to read the prompt and to write than the mixture-of-experts picks. With Library passages in the prompt, first words take far too long.
 - **8-bit Qwen3.6 35B-A3B for 48 and 64 GB:** within a point or two of 4-bit in published tests, but twice the download (37.7 GB) and slower answers.
 - **gpt-oss-120b:** weaker than Qwen3.5 122B-A10B at following instructions and reading long passages, and weak outside English.
@@ -36,7 +36,7 @@ The 15-question agent eval with a Library of Wikipedia Top 100, WikiMed mini, Wi
 | Gemma 4 12B | 3.8 s | 8.9 s | 15.9 s | 14 | 77 | 7/10 | 3/15 |
 | Qwen3.6 35B-A3B | 7.0 s | 4.9 s | 11.8 s | 20 | 246 | 10/10 | 0/15 |
 
-Not measured: Gemma 4 26B A4B (the test Mac's disk was full) and Qwen3.5 122B-A10B (needs 96 GB).
+Not measured: Gemma 4 26B A4B (judged from published numbers instead; see above) and Qwen3.5 122B-A10B (needs 96 GB). From now on, pick models from published benchmarks: don't download, load or benchmark models on the owner's Mac.
 
 ### Tiers, alternates and retired models
 

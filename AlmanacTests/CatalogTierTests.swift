@@ -19,7 +19,7 @@ final class CatalogTierTests: XCTestCase {
 
     func testOneModelPerTier() {
         let expected: [(Int, String)] = [
-            (16, "qwen3.5-9b"), (18, "qwen3.5-9b"), (24, "gemma-4-26b-a4b"),
+            (16, "qwen3.5-9b"), (18, "qwen3.5-9b"), (24, "qwen3.5-9b"),
             (32, "qwen3.6-35b-a3b"), (36, "qwen3.6-35b-a3b"), (48, "qwen3.6-35b-a3b"), (64, "qwen3.6-35b-a3b"),
             (96, "qwen3.5-122b-a10b"), (128, "qwen3.5-122b-a10b"), (192, "qwen3.5-122b-a10b"),
         ]

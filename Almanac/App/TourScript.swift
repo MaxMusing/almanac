@@ -411,7 +411,7 @@ enum TourScript {
     }
 
     static func fakeDownloads(_ app: AppState, failed: Bool) {
-        let model = app.catalog.models.first { $0.id == "gemma-4-26b-a4b" } ?? app.catalog.models[0]
+        let model = app.catalog.models.first { $0.id == "qwen3.6-35b-a3b" } ?? app.catalog.models[0]
         var modelGroup = DownloadGroup(id: model.id, label: model.name, totalBytes: model.bytes)
         modelGroup.completedBytes = Int64(Double(model.bytes) * 0.42)
         if failed {
