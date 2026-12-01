@@ -47,6 +47,53 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, check=True, capture_output=True, text=True, **kw)
 
 
+STALL_SECONDS = 120
+ATTEMPTS = 3
+
+
+class Stalled(Exception):
+    pass
+
+
+def watched(cmd: list[str], grows: Path | None, timeout: float, log_path: Path) -> None:
+    """Runs `cmd`, killing it when `grows` (and its log) haven't grown for STALL_SECONDS, or
+    after `timeout`. go-pmtiles can hang on a request and never return."""
+    with log_path.open("w") as out:
+        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, text=True)
+        started = last_change = time.time()
+        last = (-1, -1)
+        while proc.poll() is None:
+            time.sleep(5)
+            now = time.time()
+            size = (grows.stat().st_size if grows and grows.exists() else 0, log_path.stat().st_size)
+            if size != last:
+                last, last_change = size, now
+            reason = None
+            if grows is not None and now - last_change > STALL_SECONDS:
+                reason = f"no progress for {STALL_SECONDS} s"
+            elif now - started > timeout:
+                reason = f"still running after {int(timeout)} s"
+            if reason:
+                proc.kill()
+                proc.wait()
+                raise Stalled(reason)
+    if proc.returncode != 0:
+        tail = log_path.read_text(errors="replace").strip()[-400:]
+        raise subprocess.CalledProcessError(proc.returncode, cmd, stderr=tail)
+
+
+def retrying(ident: str, what: str, attempt_once) -> None:
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            attempt_once()
+            return
+        except (Stalled, subprocess.CalledProcessError) as e:
+            why = str(e) if isinstance(e, Stalled) else f"exit {e.returncode}: {e.stderr}"
+            if attempt == ATTEMPTS:
+                raise RuntimeError(f"{what} failed {ATTEMPTS} times; last: {why}") from e
+            log(f"  {ident}: {what} {why}; retrying ({attempt + 1}/{ATTEMPTS})")
+
+
 def latest_build() -> str:
     req = urllib.request.Request(BUILDS, headers={"User-Agent": "AlmanacMaps/0.1"})
     with urllib.request.urlopen(req, timeout=60) as resp:
@@ -143,7 +190,14 @@ def build_pack(item: dict, args, source: str, workdir: Path, data: dict) -> tupl
     out = tmp / f"{ident}.pmtiles"
     try:
         log(f"  {ident}: extracting z0–{recipe(item)[1]}…")
-        run(extract_args(item, source, out, args.threads))
+        # At worst ~1 MB/s, so a 1.9 GB pack gets about 40 min before it counts as hung.
+        expected = item.get("bytes") or MAX_BYTES
+
+        def extract() -> None:
+            out.unlink(missing_ok=True)
+            watched(extract_args(item, source, out, args.threads), out, 600 + expected / 1e6, tmp / "extract.log")
+
+        retrying(ident, "extract", extract)
         size = out.stat().st_size
         if size >= MAX_BYTES:
             raise RuntimeError(
@@ -157,7 +211,8 @@ def build_pack(item: dict, args, source: str, workdir: Path, data: dict) -> tupl
             log(f"  {ident}: {size / 1e9:.3f} GB sha256 {digest} → build/maps/{out.name} (not uploaded)")
             return ident, size
         log(f"  {ident}: {size / 1e9:.3f} GB, uploading…")
-        run(["gh", "release", "upload", args.tag, str(out), "--repo", REPO, "--clobber"])
+        upload = ["gh", "release", "upload", args.tag, str(out), "--repo", REPO, "--clobber"]
+        retrying(ident, "upload", lambda: watched(upload, None, 600 + size / 1e6, tmp / "upload.log"))
         with lock:
             pack = item["map"]
             pack["url"] = ASSET_URL.format(tag=args.tag, id=ident)
