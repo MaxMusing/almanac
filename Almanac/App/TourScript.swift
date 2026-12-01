@@ -130,9 +130,11 @@ enum TourScript {
             // Settings stays open behind it for the steps after these.
             .init(name: "17-map-toronto", settle: 6.0) { app in
                 app.downloads.groups = []
+                chatReady(app)
                 await showMap(app, lon: -79.3832, lat: 43.6532, zoom: 13)
             },
             .init(name: "17b-map-world", settle: 6.0) { app in
+                chatReady(app)
                 await showMap(app, lon: 0, lat: 25, zoom: 3)
             },
             .init(name: "30-settings-download-paused", window: .settings) { app in
@@ -257,6 +259,16 @@ enum TourScript {
         app.chat.isGenerating = false
         app.chat.statusLine = nil
         try? await Task.sleep(for: .seconds(0.4))
+    }
+
+    /// Past onboarding with a model ready, as 03-chat-empty leaves things, so a step run alone
+    /// with --only doesn't land on onboarding.
+    static func chatReady(_ app: AppState) {
+        app.prefs.prefs.onboardingComplete = true
+        if app.activeModel == nil {
+            app.prefs.prefs.activeModelID = app.catalog.models.first { app.installedDirectory(for: $0) != nil }?.id
+        }
+        app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
     }
 
     // MARK: Map

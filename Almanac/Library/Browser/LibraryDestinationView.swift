@@ -203,7 +203,7 @@ private struct LibrarySearchField: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Icon(.magnifyingGlass, size: DS.IconSize.s, weight: .medium)
+            Icon(.magnifyingGlass, size: DS.IconSize.s, weight: .regular)
                 .foregroundStyle(DS.Color.textTertiary)
             TextField(onMap ? "Search places" : "Search the Library", text: $text)
                 .textFieldStyle(.plain)
