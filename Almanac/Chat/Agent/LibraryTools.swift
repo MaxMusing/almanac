@@ -288,7 +288,9 @@ struct LibraryReadTool: AgentTool {
                 full, queries: Array(ledger.queries.suffix(3)) + [source.title], budget: 2000, leadBudget: 400, window: 700)
             guard !passage.isEmpty else { return ToolOutcome(text: "That article is empty.", ledger: ledger) }
             ledger.add(archiveID: source.archiveID, path: source.path, title: source.title, passage: passage)
-            return ToolOutcome(text: "[\(source.id)] \(source.title)\n\(passage)", ledger: ledger)
+            return ToolOutcome(
+                text: "[\(source.id)] \(source.title)\n\(passage)\n\nCite these by number, like [\(source.id)], right after the sentence they support.",
+                ledger: ledger)
         }.value
     }
 }
