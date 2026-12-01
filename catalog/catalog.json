@@ -1076,12 +1076,12 @@
       "name": "World map",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 564287517,
       "description": "Countries, cities and main roads",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-world.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a3a06b9da60f52120882081b203d13b8f1bb55fa9cb6dd34550299584bd84f5b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -180,
@@ -1099,13 +1099,13 @@
       "name": "Southern Ontario",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 621626222,
       "description": "Streets and places",
       "onboarding": false,
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ontario.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c36286ad92d70c418573eea81a6c080f8c2d81ad348ee13b81469e7d065e82a6",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -84.8,
@@ -1133,12 +1133,12 @@
       "name": "Northern Ontario",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 975978100,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-on-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ca43010c6c57cd87ce5efccc2464cd2b43a0cf2b6ced18cb2e7f8bfbabbb1845",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -95.16,
@@ -1169,13 +1169,13 @@
       "name": "Greater Toronto",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 109246354,
       "description": "Streets and places, in fine detail",
       "onboarding": false,
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-toronto.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3c43ebdb6adfd03c6bb9908ad257428612cb44e812c2923b0fe373813fc1f930",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -80.0,
@@ -1199,12 +1199,12 @@
       "name": "Africa",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 327968251,
       "description": "Main roads and cities",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-africa.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9512bd8ac86228788bfdb52545e52b1d71a2185f23dfcfd005103e02e9a1ce62",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -26,
@@ -1229,12 +1229,12 @@
       "name": "Algeria",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 565794720,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-dz.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "65c28dc0e212bd7af0822b1999ab99073df944958476b490813fcf95db07dbf8",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -8.79,
@@ -1263,12 +1263,12 @@
       "name": "Angola",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 443953094,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ao.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "689979f7fe81c0753a9c5033e2c66ad2f2f8fd4c54b8273721046d5ee2cb54a7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             11.64,
@@ -1294,12 +1294,12 @@
       "name": "Benin and Togo",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 302592460,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bj.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "aaaee44310f1b8ad1528a1ab6021f5bb15b2dc405c5d63c44b6a3a06fe82a0d5",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -0.2,
@@ -1327,12 +1327,12 @@
       "name": "Burkina Faso",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 365112746,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bf.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "1ebd961db155dd8620c6b4dbb3f3ae679bec06d1cda775ebda02b1a99549a167",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -5.63,
@@ -1358,12 +1358,12 @@
       "name": "Cameroon",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 881313490,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cm.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "11f6077b061368fec9e480bbee8cfbca37fddb6b2509ef6b7062758162cb1ab3",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             8.43,
@@ -1389,12 +1389,12 @@
       "name": "Chad",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 467325295,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-td.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3ac1979b98ea4bc5fd95c28d4f14022e4318f566542cbdb64cd54772a1fa92f5",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             13.34,
@@ -1423,12 +1423,12 @@
       "name": "Côte d'Ivoire",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 227678752,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ci.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "524a3b1a7b1337479436092045f4baa40da267a41daf4cc43e543708e3692e67",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -8.71,
@@ -1454,12 +1454,12 @@
       "name": "DR Congo",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 791041443,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cd.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ee1e6c111e6d2994040ca248870d35f2beddbd41c8a9fdfb4aaf19388c8df560",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             12.11,
@@ -1486,12 +1486,12 @@
       "name": "Egypt",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 354332775,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-eg.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b3a45b15c22e5da4ce34c1edf160501dd4e953ccc71adaaa576133e870f59a07",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             24.6,
@@ -1520,12 +1520,12 @@
       "name": "Ethiopia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 688163672,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-et.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "cf8f75118b53d5df8e79cf32e2852511f35feef69c0e2e8250b0f9408ae57c1f",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             32.89,
@@ -1554,12 +1554,12 @@
       "name": "Ghana",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 242632834,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-gh.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "21b6af822ab179974a817b58ea522bc1e66de1fb3f0e3bfc62ff7b730cea3eea",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -3.35,
@@ -1585,12 +1585,12 @@
       "name": "Guinea",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 323506593,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-gn.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "fe9c5eb295089b1cd0221c3e2cd0a014d4ed11a3c38a02fe610e007e40eefafa",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -15.16,
@@ -1616,12 +1616,12 @@
       "name": "Kenya",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 657287590,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ke.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3c2dfb23e298b14b0614b9b8c6add4ca9deecb9ba6e0f910e10b125a920e3abc",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             33.79,
@@ -1647,12 +1647,12 @@
       "name": "Libya",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 232290341,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ly.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f3b2e5dac6a31442ba21bde88f651bf1ed3555c2f1a567a0f9675b3f0fed9d24",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             9.21,
@@ -1681,12 +1681,12 @@
       "name": "Madagascar",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 608234008,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mg.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "978656a3c7f5367d3e4eaa76fdb587d3e09293e5838a68744cdbada1b4b8b399",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             43.15,
@@ -1712,12 +1712,12 @@
       "name": "Malawi",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 267523154,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mw.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8e0324d1d536ba0cd99bec6b2d19c16d73c224796f0d45e1e58567ea8c460db9",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             32.57,
@@ -1743,12 +1743,12 @@
       "name": "Mali",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 772576452,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ml.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "26cac22be0649098ed8a508cfa87cf3d184f60ac788d8fabc48079bc39720fc1",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -12.39,
@@ -1775,12 +1775,12 @@
       "name": "Morocco",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 537011774,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ma.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9eddfb242f1e4da98d9e16023f564bece831539b9fdcdc7f622f57b9c63a1119",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -17.11,
@@ -1809,12 +1809,12 @@
       "name": "Mozambique",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 771071216,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mz.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "206fd41a96a9879bd9161e5783a75686ba76999ff6c8746506719a88a4a36fef",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             30.12,
@@ -1840,12 +1840,12 @@
       "name": "Niger",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 520227034,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ne.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "faeb03fcddb2c76a109e79bf958185cf67c1cd239fe16f93bc86e666ef58fda7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             0.06,
@@ -1871,12 +1871,12 @@
       "name": "Nigeria",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 556946322,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ng.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2795d9a34b111689a58dfa626fa9be1f81eea8e18c1531496a980839e8610733",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             2.58,
@@ -1902,12 +1902,12 @@
       "name": "Rwanda and Burundi",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 261858715,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-rw.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f4f5466c3eb64411bba8a6189d9bc74a307bb7c8c758ff92dbf1d94d5e4fd498",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             28.8,
@@ -1935,12 +1935,12 @@
       "name": "Senegal and Gambia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 217818333,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sn.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "6ae67b66ed112dd77fcfe617cef681541728de34ee35fa54e796e9b4629d66a4",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -17.64,
@@ -1968,12 +1968,12 @@
       "name": "Somalia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 500136467,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-so.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a29d5c4d6f184de6ff2ca675876298cdaea255a0f6a09bb24fc2e3ee3ef2c92c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             40.86,
@@ -1999,12 +1999,12 @@
       "name": "South Africa",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 494155060,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-za.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "879a39267006259391ee57c0f4a7cdbc19a45645c9aba45762f912ba5e929f65",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             16.34,
@@ -2034,12 +2034,12 @@
       "name": "South Sudan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 354000514,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ss.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "fd034b313c78178fe264387895a990710e978733e7665957f8b0689a4aa2f06b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             24.04,
@@ -2065,12 +2065,12 @@
       "name": "Sudan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 632805635,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sd.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a0d795d9eb4d48a7182f59e88546995f0732f569ebdc5fbeb0d0af8e847507af",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             21.72,
@@ -2099,12 +2099,12 @@
       "name": "Tanzania",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 403781188,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tz.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b26b0a410c99b830ab28d73aec33f20ac513d2e4db460995a14213b84334686f",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             29.22,
@@ -2130,12 +2130,12 @@
       "name": "Tunisia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 165174685,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tn.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "735ac8b9d324dea0097f54e197d7051b954a241c1830ca2e89d2d5713ad0df7a",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             7.39,
@@ -2164,12 +2164,12 @@
       "name": "Uganda",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 664916058,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ug.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0fef9aa0eca65313e5c31769d5bb7e8f3ae67618edc3c829d8c3d1666ec070da",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             29.46,
@@ -2195,12 +2195,12 @@
       "name": "Zambia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 641052500,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-zm.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "820c18e9757e7186f11f27f0cb2bfb4141652c0f049cc6fe9e7c871a9ddb56ea",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             21.87,
@@ -2226,12 +2226,12 @@
       "name": "Zimbabwe",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 328712398,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-zw.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "7efc8491b5d4c39d1f22d9fc0808cb8b72531d6458c539b962af3fbe46a2dd5f",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             25.12,
@@ -2257,12 +2257,12 @@
       "name": "Asia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1385250985,
       "description": "Main roads and cities",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-asia.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "72293403e669bb4fd7b66edca0aa56d71c7f354ccc0f205f458984774062f772",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             25,
@@ -2291,12 +2291,12 @@
       "name": "Afghanistan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 698823863,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-af.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "fd1b19ccd680a63e5f4b8ddd449b41eba670cca380f878513b1505accf844a95",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             60.38,
@@ -2325,12 +2325,12 @@
       "name": "Armenia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 141933365,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-am.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b1b6900abf5879e5d8cc6e0c4466224268f43f5e4defd2fdcd731242abdbc690",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             43.33,
@@ -2359,12 +2359,12 @@
       "name": "Azerbaijan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 231682872,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-az.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c08c68d1d83278c6db6b845e32b3bf786a12136d46cb61f3086eb3b3ebaa8fd7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             44.66,
@@ -2390,12 +2390,12 @@
       "name": "Bangladesh",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 553399285,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bd.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "66e8d9a2dfd8467b1980bab19565eb71a03c93dda6e415eae1918a087d6ef96a",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             87.92,
@@ -2422,12 +2422,12 @@
       "name": "Beijing and North China",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1158419573,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "e5fc95e93da7d75571bf4fe27b4b2617161e5f48483fed86318455cdefac1d02",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             97.09,
@@ -2451,12 +2451,12 @@
       "name": "Cambodia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 201009508,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kh.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "de96860ce6940f621a4a2f38306f4d6325d7d4ab4ae9596fcfb2acb9e5da8a99",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             102.21,
@@ -2482,12 +2482,12 @@
       "name": "Central India",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 924907387,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-central.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "cd5d48d114e6ef0a5546278f8f7149a31c2ace11794e243f4e452de1c64e1d78",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             73.92,
@@ -2513,12 +2513,12 @@
       "name": "Delhi and North India",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 894896401,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3f10a959eb7d44f7ae47927890fce685d33789063f48c72b3beca9ba3324fc4e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             69.36,
@@ -2549,12 +2549,12 @@
       "name": "Georgia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 353336554,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ge.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b455253f3a62a5a24091ac17299e2ea10e0e9c0ba9e2af74b46c5b065ae15c01",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             39.87,
@@ -2583,12 +2583,12 @@
       "name": "Guangdong and South Central China",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1307179452,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ca7c39dd140c842a4a31733a4197393e46b7915fee0a9ed3525638b82bbc60c9",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             104.38,
@@ -2611,12 +2611,12 @@
       "name": "Hong Kong and Macau",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 52784639,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-hk.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b352b889f0b7f1d10d629ee283a6e2680efda2eeeec286c0aff071a75114ad52",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             113.42,
@@ -2645,12 +2645,12 @@
       "name": "Indonesia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 918385869,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-id.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f11a77ae28517d77827855e9cdd0029873450fed38885de3340a4c75aa60148b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             94.91,
@@ -2681,12 +2681,12 @@
       "name": "Iran",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 596829790,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ir.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2c94c374def5efbd3140dc89857da8ffd922e10b513124f314c5a219276ce001",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             43.92,
@@ -2715,12 +2715,12 @@
       "name": "Iraq",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 465791959,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-iq.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f1f12838609a57cf3be803ca33c067c7f74bfc9238c3a169a7d86bded39d16bd",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             38.67,
@@ -2749,12 +2749,12 @@
       "name": "Israel and Palestine",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 191655802,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-il.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8a910b031cefc56a9a6b29ac0f7a194ae3ea929e4e4707baef43ce5d47efc7b9",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             34.14,
@@ -2788,12 +2788,12 @@
       "name": "Japan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1727270376,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-jp.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "dff7830e7632066a85fd81ae20965e0f5a17e4fa3bd4e60192e7336bb318817c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             122.83,
@@ -2819,12 +2819,12 @@
       "name": "Jordan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 208020604,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-jo.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "40494bc77a023ad1aa6570ae6535849220d4446ceed3742b41c24ce14e881b35",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             34.85,
@@ -2853,12 +2853,12 @@
       "name": "Kazakhstan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1469742049,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kz.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "03b3229b175d2709268948b019a5c5694c6d45f7bf7b74bdbf995c3411609b44",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             46.5,
@@ -2890,12 +2890,12 @@
       "name": "Kolkata and East India",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 568664711,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-east.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "6bb952513ff225c8355517a1062822a540cde15a31d0715a54e308ff8ece23d7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             81.29,
@@ -2921,12 +2921,12 @@
       "name": "Kuwait",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 24522309,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kw.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "bbf9fc1c6ff9975df444eb2f69b4705ca3fd189d1a7159d0b21e0ee631499c26",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             46.48,
@@ -2955,12 +2955,12 @@
       "name": "Kyrgyzstan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 408804161,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kg.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "e7e98009e15ed91d3f9bf93fafd6dc4be814f3b649112a28f041a9e8ccb54a46",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             69.12,
@@ -2986,12 +2986,12 @@
       "name": "Laos",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 706450199,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-la.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f830e3b84461fb9e3d04f5ddb6089460c1220d591cf513fad05d131352776e59",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             100.01,
@@ -3020,12 +3020,12 @@
       "name": "Lebanon",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 84811364,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lb.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "16601772b75e6c31d153f3cb333213f202d3358f8c43ec2e9cb52e07ff605e5b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             35.05,
@@ -3054,12 +3054,12 @@
       "name": "Malaysia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 467593406,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-my.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "218edd045c9356bbbc54196490ca03ca585f4e34293546814860b498c9c53fd3",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             99.54,
@@ -3088,12 +3088,12 @@
       "name": "Mongolia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 620733117,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mn.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0bcee0f3de5275fcb518c72506c1cbcd9d0bc82cfa3ce72451522c65c7b7df1f",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             87.64,
@@ -3121,12 +3121,12 @@
       "name": "Mumbai and West India",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 935974038,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-west.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a04e9b136ea4443b8349ba9fe11f9549a0e332d32889faec86f8737e770e5309",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             68.04,
@@ -3152,12 +3152,12 @@
       "name": "Myanmar",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 564374112,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mm.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "174f843380845f2b491bbf5d3c8ff97a88ba8f40c1c240f27152bccd7493fe01",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             92.07,
@@ -3184,12 +3184,12 @@
       "name": "Nepal",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 701351953,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-np.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "69febae5d21bca38fb1e57c5ae225d290a1649c94c0d039e9bac83180e6ddf8a",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             79.95,
@@ -3219,12 +3219,12 @@
       "name": "North Korea",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 331448794,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kp.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "66458a71aefa602a961d4aa6efcb5a0cb0c70a6807bb320b5aa99f6e2d7573ac",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             124.24,
@@ -3250,12 +3250,12 @@
       "name": "Northeast China",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 976226307,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-northeast.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "cce1fdba972d2890a897b841ea1f10d56566e6de96e7128220edcaca1eb4f2a4",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             118.74,
@@ -3278,12 +3278,12 @@
       "name": "Northeast India",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 625185634,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-northeast.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2c8680573708b4f3bdc88459ced82eb165cf79db75546773bd975813820b2647",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             89.55,
@@ -3309,12 +3309,12 @@
       "name": "Northwest China",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1016369791,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-northwest.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c69b6c8cb405ffaf3fb9ab474c4aa2cf909d568292c2dd11a724019f7747102d",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             73.5,
@@ -3341,12 +3341,12 @@
       "name": "Oman",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 165710244,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-om.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "81b34cec1d238ee6df1420ede6144af91d36bb78020a74f794913a798cd4fab5",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             51.87,
@@ -3375,12 +3375,12 @@
       "name": "Pakistan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 611268961,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pk.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "bad05c912b97c310f800030f918309bab76bc51be053d3bb57d6e45d01da1624",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             60.74,
@@ -3409,12 +3409,12 @@
       "name": "Philippines",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 735428943,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ph.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "96097bac3b1b3ace92410387f2b6f7dfe7c5e11bb8039f420e22e26181dd4d32",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             116.86,
@@ -3440,12 +3440,12 @@
       "name": "Qatar and Bahrain",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 35250301,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-qa.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "190384e92afc938f1a772d4750b6b1018c072b8957ca31505f9f079ee8e2f799",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             50.4,
@@ -3476,12 +3476,12 @@
       "name": "Russian Far East",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 893905359,
       "description": "Most streets and towns",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-fareast.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "484c973b323665d681e5cab92afc882e599241d786d87abffd20ab65b753ea4e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             105.44,
@@ -3515,12 +3515,12 @@
       "name": "Saudi Arabia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 933920040,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sa.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "cbe18532b30564522a828deb73a1a819f300b185fcab2968d7c5e3ca559859d0",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             34.51,
@@ -3549,12 +3549,12 @@
       "name": "Shanghai and East China",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 876844362,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-east.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "aa53f08f991995083a5a51318e6f9963b5cf3ba6a7db7d2228a2cc040aa09dcb",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             113.45,
@@ -3583,12 +3583,12 @@
       "name": "Siberia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1650113361,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-siberia.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "da8f80ce421a65ec505b1baa8f2577f20c326edd5dbdb806839fcde34aa942ba",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             70.28,
@@ -3621,12 +3621,12 @@
       "name": "Singapore",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 27266184,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sg.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "76e1cb1cf5d0db30076d4060eb50b65370966a2167c1fcbb36357f3fea3e1e88",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             103.6,
@@ -3652,12 +3652,12 @@
       "name": "South India",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 529285990,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-in-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "455906d3029e6e52cf12088b886ca0cd2fa66e8e66c8b13f586bebfcd15e8714",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             73.99,
@@ -3683,12 +3683,12 @@
       "name": "South Korea",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 663215939,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-kr.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f6ac29e70ebf26b8f349cc414e5c97e71c1b9a78305955961614d4886afcc1cc",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             125.9,
@@ -3714,12 +3714,12 @@
       "name": "Southwest China",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1126182086,
       "description": "Most streets and towns",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cn-southwest.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "069df280e11cfb67cd49b48b3e812a2617c453cccf3ebd3cd365b8ad209ae242",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             78.28,
@@ -3742,12 +3742,12 @@
       "name": "Sri Lanka",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 175670893,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lk.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "647dd87b4613d9d246eacd702adbf4e05359bd75cc39318baa7bbc0d656d91c1",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             79.65,
@@ -3773,12 +3773,12 @@
       "name": "Syria",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 309550296,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sy.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c102ddc3784db6a996fd3b6b3242c586fc334cbdc151f307a3f1c5ae1681dfc4",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             35.66,
@@ -3807,12 +3807,12 @@
       "name": "Taiwan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 266978963,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tw.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "69baec681be6474b57f9d60d99aaf81fef5e534cd6e8999a603b05e442d1ba62",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             118.18,
@@ -3838,12 +3838,12 @@
       "name": "Tajikistan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 322930849,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tj.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "5bc752a78d4b41348937fffe8a8b7933d1cdfd86ed2d57133607778121b568f3",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             67.24,
@@ -3869,12 +3869,12 @@
       "name": "Thailand",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 897596602,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-th.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2d7b9280a907a0965cb3e85b7bb61a90f299c5c7706f216f759025b3273f2142",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             97.27,
@@ -3903,12 +3903,12 @@
       "name": "Turkey",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 866085767,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-tr.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "d7c4a82448d597713d8c19fdda747ed38f0bf6cca3a324f2d92ddfea58ef875c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             25.56,
@@ -3935,12 +3935,12 @@
       "name": "United Arab Emirates",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 107954794,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ae.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "5e8ca4c6605db115a4fa0c5ddb7e683f5f1a7c37f93027bf860d8be37e03402b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             51.46,
@@ -3969,12 +3969,12 @@
       "name": "Urals",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1345495674,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-urals.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "632d37b58d09d0dfa5b75374f1849e53efdd7b000747240910f43d6516b2d557",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             57.03,
@@ -4000,12 +4000,12 @@
       "name": "Uzbekistan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 605777419,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-uz.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f9213b67fa1dd5a9bb11bee0c1375391ed6a4aeb5bb0025687795ae5f98a08ac",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             55.87,
@@ -4032,12 +4032,12 @@
       "name": "Vietnam",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 922342499,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-vn.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "518139f06375df3fe733a0135648db7bfbbd21daacbcfa7652efccc4483ace10",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             102.02,
@@ -4064,12 +4064,12 @@
       "name": "Yemen",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 169740430,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ye.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "1f2a8a3f35797922796f773df7f91010085d5055f7f8c1dba9a94e3ef52f3900",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             42.44,
@@ -4098,12 +4098,12 @@
       "name": "Europe",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1418980861,
       "description": "Main roads and cities",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-europe.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "08607b3467a2543266df3db486dccaf775772649e43421f5cb8408c2c0f57dbd",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -25,
@@ -4124,12 +4124,12 @@
       "name": "Albania",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 154515525,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-al.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "1381cbe295a4f13e3710f56ddc85432aba7b9b757060ae760c4b52012f6bbfeb",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             19.23,
@@ -4155,12 +4155,12 @@
       "name": "Austria",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1159114358,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-at.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "853f1a980d6bc492e544f36c598b0639a11b7c4d63e62375f7b43a33a0dc4ccc",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             9.42,
@@ -4186,12 +4186,12 @@
       "name": "Belarus",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 762532742,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-by.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "d7eff74c0effd6c5e909ac23eadb58bef2785e1cd83e24f37db604857f1ddd8c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             23.07,
@@ -4217,12 +4217,12 @@
       "name": "Belgium",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 604116122,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-be.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8a2e5eb39cc5cfedbc8ad290acfed1fa538fb98e279b515b681fdd7dcb62dc2d",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             2.42,
@@ -4248,12 +4248,12 @@
       "name": "Bosnia and Herzegovina",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 497561512,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ba.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f10039c3464e4f1235e1f8f7e394f0e2e194978e760921db8b8ea2beeac46b93",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             15.63,
@@ -4279,12 +4279,12 @@
       "name": "Bulgaria",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 511835927,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bg.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "6bd27c8f539ef7c9ab334a4464d6ea77dc11a1e7a9cfc24bb3a0a860f90e70b7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             22.24,
@@ -4310,12 +4310,12 @@
       "name": "Canary Islands",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 63182488,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-es-canarias.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a05132ba14d7975e10c0a03f65b400b2ba9c635ec586fcf102c8a54638f98495",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -18.27,
@@ -4342,12 +4342,12 @@
       "name": "Croatia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 719940094,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-hr.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "bedf884de35af8f3af6fba4f5158919dfc25cba978d85bea5912f0dfd118a21a",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             13.41,
@@ -4373,12 +4373,12 @@
       "name": "Cyprus",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 49406400,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cy.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "df0d0e92da1ab5802a88e97dab073c065d0fe73158e4759b575644e412758e71",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             32.25,
@@ -4406,12 +4406,12 @@
       "name": "Czechia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 953683999,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cz.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2e6a32525dcd915ea6c6954343f407e420cc27adc9c272740c80bb83cf5a64b9",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             11.98,
@@ -4437,12 +4437,12 @@
       "name": "Denmark",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 704801704,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-dk.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "4e92f76be1c8aa574b2df692700c8aa42817a012b1ea499d1dbd49ea01643f01",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             8.02,
@@ -4468,12 +4468,12 @@
       "name": "Estonia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 301858138,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ee.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b23dfca193ec5b233b5e748e202583d8fb2ec3d953c61692f2e049d782e801b6",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             21.75,
@@ -4499,12 +4499,12 @@
       "name": "Finland",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1555696060,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fi.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "398ec7a61f5e3dc3315c16cd7a3ff88dbdc3d01d7a26b4e13e3657b46d5aefba",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             20.52,
@@ -4530,12 +4530,12 @@
       "name": "Northern Germany",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 781861355,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-de-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "6e130ba8fd7d2a00814a0b5e0a5202650f704a80366f27c8bad6beedac08ff44",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             5.75,
@@ -4562,12 +4562,12 @@
       "name": "Central Germany",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1470742950,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-de-central.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "04f5a1eba285b0241bd9710c3b917290892b704c078e61eea42206e22cd96515",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             5.75,
@@ -4590,12 +4590,12 @@
       "name": "Southern Germany",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1615395005,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-de-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0172ec14ca3e0e51f10bb691fcf7a2bd207b7de559b70644d357a2a3971e9007",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             5.75,
@@ -4621,12 +4621,12 @@
       "name": "Greece",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 841775305,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-gr.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8546de2362791588126e5de08ab01eaab5b882445508ceb06783b1810aff4964",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             19.54,
@@ -4652,12 +4652,12 @@
       "name": "Hungary",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 522192903,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-hu.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "31d07a0ade6a664f9fa88d15129f7aa16c0d6dcac1f6c54bfc0d0b709d3dcc79",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             15.99,
@@ -4683,12 +4683,12 @@
       "name": "Iceland",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 271813874,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-is.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8ae5e6ea938247cb4e294796219c82f5f427af4f496f852a22755e549fa64c3d",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -24.58,
@@ -4714,12 +4714,12 @@
       "name": "Ireland",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 543137041,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ie.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "d5d57e9ce47967588585f26f8a6d4459558ad61218e0f3fe5682caf7c6f1183c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -10.5,
@@ -4745,12 +4745,12 @@
       "name": "Northern Italy",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1121371737,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-it-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8480bf0ff6db3cb13a5a7660e5afebafc0ff126fe8b20112d71e4587a53ad68e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             6.52,
@@ -4779,12 +4779,12 @@
       "name": "Rome and Southern Italy",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 734560355,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-it-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ee7a65a496fcd693bf8f1c334408d1d1e0b296d67c77a3a4f8bd1776b938bf21",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             7.9,
@@ -4811,12 +4811,12 @@
       "name": "Kaliningrad",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 115260605,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-kaliningrad.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0537048af7b4623be883d374904a7ee545bce73885b913061d19e8b92ffb2ae8",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             19.5,
@@ -4843,12 +4843,12 @@
       "name": "Kosovo",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 103647333,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-xk.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "1dca2db86273491f303b451c22695a840905c40712bdb016cc7176040232d98b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             19.97,
@@ -4871,12 +4871,12 @@
       "name": "Latvia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 527440005,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lv.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "81c28447d6ee6f3a789c1321bf220f00ba87739b6707182552195bb89754f87b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             20.91,
@@ -4902,12 +4902,12 @@
       "name": "Lithuania",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 658241512,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lt.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "4f2ed1e35e44de40c02ebb236aab0502f0af6c4e359315dab7af61e1609395cd",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             20.79,
@@ -4933,12 +4933,12 @@
       "name": "Luxembourg",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 114590661,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-lu.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c99b34a313c6421c4d95091c3f0c63c29797e117251151004ff1d77d3d642f78",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             5.67,
@@ -4964,12 +4964,12 @@
       "name": "Malta",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 8413598,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mt.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f6ec4ccf10a9fe135c722670c391f0255f9da3825a001a7637e15a64b99cd2c0",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             14.13,
@@ -4995,12 +4995,12 @@
       "name": "Moldova",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 332642687,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-md.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b2361ffc42bf73f0d12641608f4299b0d6eabe34ba01ec2ab3c53ddcb5d10d7f",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             26.51,
@@ -5027,12 +5027,12 @@
       "name": "Montenegro",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 124193535,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-me.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "548a57a6be00d5207ea649a10d9a8ad2daab7c8786d7f9c8be2b34077ec7cde1",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             18.38,
@@ -5058,12 +5058,12 @@
       "name": "Moscow and Central Russia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1684901747,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-central.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "6490c8508eb2e8316689a3af2be6442d0b74021ca373d25819d96f2ed371ae17",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             30.66,
@@ -5090,12 +5090,12 @@
       "name": "Netherlands",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 843480494,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-nl.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "5b4d5eef46443fe1c444b260d75bf9d56d88e875bbfb06ae0995b298407ccfc4",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             3.25,
@@ -5121,12 +5121,12 @@
       "name": "North Macedonia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 113243990,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mk.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "1a8a6d77b367232ee90b33dd3d3e7ea960177fdce207811a698217debd66ee2d",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             20.39,
@@ -5152,12 +5152,12 @@
       "name": "Oslo and Southern Norway",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1320732872,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-no-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0c16461e116fd9ecf9a23bdedc6d1c1fa336eae49e6bea46a34faf11ff4685b8",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             4.69,
@@ -5185,12 +5185,12 @@
       "name": "Northern Norway",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1422690733,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-no-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "6554627741e0690730b8d943b07a4ac3d9b4c3a37d4d95b870867749ead54e7e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             10.0,
@@ -5213,12 +5213,12 @@
       "name": "Paris and Northern France",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1454173362,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fr-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "e48dbd87e5966ab6d5f4fdef8f2c51a24390fc8cd4a41e864dfe6bb650d1c2eb",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -4.87,
@@ -5245,12 +5245,12 @@
       "name": "Central France",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1133717347,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fr-central.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "25f807b488252fee6c80b22fac73ab699c996cf2e8102366e69fb0bc1048787a",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -4.87,
@@ -5273,12 +5273,12 @@
       "name": "Northern Poland",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 789801116,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pl-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "19135017793136bfa1bb2d249ed857259992033d4e13d603226f73ff17442cc6",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             14.02,
@@ -5301,12 +5301,12 @@
       "name": "Warsaw and Southern Poland",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1503502442,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pl-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "efe1800ce5eecca7d5349c00a0bfa05c4f63ecb7a64299e87fabf9fb5efe77e3",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             14.02,
@@ -5333,12 +5333,12 @@
       "name": "Portugal",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 656512786,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pt.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8433a0ca72fc31b97bd76fd14d5df2a4055e241fdd176fb5858affae02eb460e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -9.58,
@@ -5366,12 +5366,12 @@
       "name": "Romania",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 674441478,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ro.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "7d66c934d42b9a3b2d9c0806d61c3b290198468401b7662e131b78a5942f4bcf",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             20.14,
@@ -5397,12 +5397,12 @@
       "name": "Serbia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 665309530,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-rs.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b8fde52437a17796bedb6e1c86f9aa1da88dd5f4a60d54d8b301307d29519169",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             18.73,
@@ -5428,12 +5428,12 @@
       "name": "Slovakia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 897370359,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-sk.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "abd7b6782508d1b319cc07ddaa610d097a84074e90fddd5640261114d433a7a7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             16.76,
@@ -5459,12 +5459,12 @@
       "name": "Slovenia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 696497103,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-si.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c59e3faeee0adf204994028c23479e8e3f6ff066f5874839330a0d5caa81e86e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             13.27,
@@ -5490,12 +5490,12 @@
       "name": "Southern France",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1420176736,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fr-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "488f8a0689f1d8e4284a6bf56f1cc879ff95a63603097541400adbba807c88eb",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -1.9,
@@ -5519,12 +5519,12 @@
       "name": "Southern Russia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 840819424,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c3ecf993a790e16442c4417da6888ac9b480053d7ee1120b0813060c4fa3efd4",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             36.47,
@@ -5551,12 +5551,12 @@
       "name": "Spain",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1698870637,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-es.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3ec393daea3583694a569edc09027e3801c78246c700f864fbddbc45083931e0",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -9.34,
@@ -5587,12 +5587,12 @@
       "name": "St Petersburg and Northwest Russia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 987665105,
       "description": "Main roads and towns",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-northwest.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "48233361fe847cf0bd95e6ccb7cfc0793effac716d96dcd16470fda9f13782d9",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             26.84,
@@ -5615,12 +5615,12 @@
       "name": "St Petersburg",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 517367982,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-spb.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "4f6c3752e725c5d24d981b47bd72d76c64f7f0f9b4dcb96ba538393618c67560",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             27.6,
@@ -5643,12 +5643,12 @@
       "name": "Stockholm and Southern Sweden",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 810698045,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-se-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "7fc7beddebb1d0f6f4c265a6ce34b26e1aed47094a40cb4fbedde83b80ec327b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             11.04,
@@ -5675,12 +5675,12 @@
       "name": "Northern Sweden",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1536049192,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-se-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "6d103b87698f4dd455d9a7cfdcd61ceefc3e8f34d5c2d530a5434aad04038cc6",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             11.5,
@@ -5703,12 +5703,12 @@
       "name": "Switzerland",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 557049254,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ch.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0895937f33fa6cf83ee8f5cf8df320f7ce4b377a8f1a5555228bc1233fab2325",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             5.87,
@@ -5736,12 +5736,12 @@
       "name": "Kyiv and Western Ukraine",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1123038660,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ua-west.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3203f32b90e505abe9d19a496916376e0acac5804b0fab96d5793e07a2f369ef",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             22.03,
@@ -5772,12 +5772,12 @@
       "name": "Eastern Ukraine",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 742108609,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ua-east.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a2855ce125c68fea213a6e202d9260755cb42b9612f7a97b4e2162bd93297877",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             31.4,
@@ -5800,12 +5800,12 @@
       "name": "United Kingdom",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1543188156,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-gb.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ab30beda8f0cb4dec262cb70955241c982674d5c6c47cc4dcd50c82d52052910",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -8.25,
@@ -5838,12 +5838,12 @@
       "name": "Volga Region",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1547634564,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ru-volga.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b764bec4d73cb26de3c12809332e97e2ba2d79f2216817380174bc4ffcddf2ee",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             41.68,
@@ -5872,12 +5872,12 @@
       "name": "North America",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 929930710,
       "description": "Main roads and cities",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-north-america.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b5c2c5ca38d080b16e3132a65e2eb11d99fb262a8010488bd2e9555735d17d24",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -170,
@@ -5898,12 +5898,12 @@
       "name": "Alabama",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 498159495,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-al.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "e984c8448399d9fb6b7a322dd43068ce371ae60ef9bdc3d0bd8447bc67654679",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -88.59,
@@ -5927,12 +5927,12 @@
       "name": "Alaska",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 745669513,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ak.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "787104d08e5a60d85097ab7a55806795987f5f720a44e32f5761586a69e4f79c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -179.25,
@@ -5966,12 +5966,12 @@
       "name": "Alberta",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 585795505,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-ab.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "40dabd14886326c2ca90b8874a0641ae96caa67af4645eca931a29d5c1111a2c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -120.11,
@@ -5998,12 +5998,12 @@
       "name": "Arizona",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 499519865,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-az.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a04a50056a2f37764a327d0884eb503490363f9b73e30517c4238df97143ec48",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -114.93,
@@ -6030,12 +6030,12 @@
       "name": "Arkansas",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 268215253,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ar.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "4c4a2f9e653f1e0d144ffee01b328cda052c654d20c3c2b0bd687f859d0f7d85",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -94.72,
@@ -6059,12 +6059,12 @@
       "name": "British Columbia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1318271049,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-bc.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "53f22ad1a7f6c44b9ecb18d69577fc5cd434df0c5b2cf1301d1a8184092b5c91",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -139.17,
@@ -6094,12 +6094,12 @@
       "name": "California",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 641444963,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ca.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "7949d7ef85d73fb27d27840bec7693d326ac9bbc7343aa7270c0f07a6f8ec263",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -124.51,
@@ -6127,12 +6127,12 @@
       "name": "Central America",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 698987503,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-central-america.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "31a8c21cfc75e7a4d0ef6c662a205007523a673744cad456dc1987e4b2da7db2",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -92.34,
@@ -6170,12 +6170,12 @@
       "name": "Colorado",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 541069563,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-co.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "964fe1e2b2018450ace21ce8f4104ad2af9ec09f21217422ce6ca22d5dab2ece",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -109.15,
@@ -6203,12 +6203,12 @@
       "name": "Connecticut",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 226478286,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ct.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "085823e6503b3c18072aeae423a389197e1ccdf584afb50d73407e4ba20cdfe6",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -73.78,
@@ -6232,12 +6232,12 @@
       "name": "Cuba",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 136383300,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cu.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a21bb818b6867e7dc4d679233b6ea2b9f306fc0e51bb583377a32de48dee6fc1",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -84.99,
@@ -6263,12 +6263,12 @@
       "name": "Delaware",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 64752116,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-de.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8f4af13b593def768887bdfafe73eb19a16a422a32e65895fd882dda01388dc5",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -75.84,
@@ -6292,12 +6292,12 @@
       "name": "Dominican Republic and Haiti",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 112509298,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-hispaniola.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "d4b86e4a709074c52db4dc9cf03d821c34617aaaf18f5f553418b3b1efa76141",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -74.58,
@@ -6325,12 +6325,12 @@
       "name": "Florida",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 616728749,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-fl.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2609c43b55b61ee92703196463e3ba7e03de61cff77f46d8d1cd97b77281049b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -87.73,
@@ -6354,12 +6354,12 @@
       "name": "Georgia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 761660283,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ga.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "1dbbee7c06be50a481a17b2bce579e0ccb9d784b20a78b57b98a817d9bc22d38",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -85.71,
@@ -6383,12 +6383,12 @@
       "name": "Hawaii",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 32631720,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-hi.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "41255433bdc80748992e917930a84805ff2259ca8d7839b528364a3f3b856f13",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -162.05,
@@ -6416,12 +6416,12 @@
       "name": "Idaho",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 457725367,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-id.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "37726577cdba9a092ba0f60552e96181bc07c8067ac8609877017e38aec05202",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -117.32,
@@ -6448,12 +6448,12 @@
       "name": "Illinois",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 718653584,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-il.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b118987016d2a41ad294ca97798b9e340b46f4ce062332ae5a1641466ebb0725",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -91.62,
@@ -6480,12 +6480,12 @@
       "name": "Indiana",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 481659341,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-in.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "102b81ef85e3f73fce1f741f1e90135be0c3def585a09678e453e61f86d918d2",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -88.22,
@@ -6522,12 +6522,12 @@
       "name": "Iowa",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 368119367,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ia.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "41e30c7ac38c946f64668ddb8691746e8dfdae981ae64a35095e87a1d432c2fd",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -96.74,
@@ -6551,12 +6551,12 @@
       "name": "Jamaica",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 40019361,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-jm.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c5037b994587654df86fce3f192f51fd29fcf611cb10992cdbac73e7213f35f7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -78.39,
@@ -6582,12 +6582,12 @@
       "name": "Kansas",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 290667783,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ks.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "194154d2bb03c29a3f8132a42d480120ef488acd8e52e489ff5240965c7a7bf8",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -102.16,
@@ -6611,12 +6611,12 @@
       "name": "Kentucky",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 487067584,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ky.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "cb2b6e489f8aa59bab18cab23d3d30967948fda57e247c41fe251d360ec1d4be",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -89.68,
@@ -6645,12 +6645,12 @@
       "name": "Louisiana",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 313915444,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-la.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "5b3f4af2c228a5e8756e14f15a9dc546635edcc7abff4dd2e56aa4ebcb534952",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -94.15,
@@ -6674,12 +6674,12 @@
       "name": "Maine",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 288021148,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-me.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "17e24ae374ad6ff4c9e044ac8a89897cfd4d41de5325bf00a711048e58733946",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -71.19,
@@ -6703,12 +6703,12 @@
       "name": "Manitoba",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 994050994,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-mb.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ed74a5e22f636194837693ccaee2cd60d1822efd8fb8802bb8867c6811b697b5",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -102.11,
@@ -6735,12 +6735,12 @@
       "name": "Maryland",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 512699344,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-md.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "54433f1c8c19a8324ff6ade37258e332d1b0e797d1e1f4a48fbf24214f048cd1",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -79.59,
@@ -6764,12 +6764,12 @@
       "name": "Massachusetts",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 547407488,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ma.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9c2c9622e0bdc499a55303a5fa109d072a3cf00f914c609db0ef6dfed92a8e7e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -73.61,
@@ -6793,12 +6793,12 @@
       "name": "Mexico",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1293439673,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-mx.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "aa916305f4b15adac4ab952d8e39a8d122622a8bd4b1ab8b1082c4a2732bf62d",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -118.51,
@@ -6837,12 +6837,12 @@
       "name": "Michigan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 570535763,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-mi.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9a9bfa61324069be8c563c9c11fcc4f549b0b95b138c865611de4001ed1d9c42",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -90.52,
@@ -6870,12 +6870,12 @@
       "name": "Minnesota",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 800416206,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-mn.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8c362014ed94e84d2e7a066db1174e5d4036d95b9cb55bce06abdb0c3be5ce28",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -97.33,
@@ -6899,12 +6899,12 @@
       "name": "Mississippi",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 255873571,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ms.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "5df5b782ab961037a441d87c36956345e9ddafee1799a551d4b8dd8c0fef6bf4",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -91.76,
@@ -6928,12 +6928,12 @@
       "name": "Missouri",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 611007088,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-mo.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "5f4ebc9a5b6b851189bb2e2d1f5ddf8b36607424eb4b05d3a47bba5e46c672d0",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -95.88,
@@ -6957,12 +6957,12 @@
       "name": "Montana",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 418834129,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-mt.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f97cecb2526f00cb7b459040273d1fa04903fa65eb54f2d4b81a06199ac64913",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -116.15,
@@ -6986,12 +6986,12 @@
       "name": "Nebraska",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 260746639,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ne.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "24ed3fb79a9783ff1e16bed036306158ef2f10581501941f6cb2d367bb19678e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -104.16,
@@ -7015,12 +7015,12 @@
       "name": "Nevada",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 417113742,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nv.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f9bbe64518b62788ebc0e2b421b0b0be73bbe88dcf77591a3e04429e0e053967",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -120.11,
@@ -7044,12 +7044,12 @@
       "name": "New Brunswick",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 288115734,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-nb.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9e3bec11d3a2d5d104f4e0ff48983409777bbd3b1da51f7cc4367bbf98d76b8c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -69.17,
@@ -7076,12 +7076,12 @@
       "name": "New Hampshire",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 190854999,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nh.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "47e6af249f70cd486b64d09072f9e5497e85e4e1890071b1295c28596dcf9c69",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -72.61,
@@ -7105,12 +7105,12 @@
       "name": "New Jersey",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 376881139,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nj.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "cb0d25169a0d65ad018187595e1a81076de27c7856220fe69d2670964d4c716e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -75.61,
@@ -7134,12 +7134,12 @@
       "name": "New Mexico",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 303620833,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nm.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8c5d7260fff388fb2f3bf447485faecc022d5af2a1eff49948b375c8188bbc58",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -109.15,
@@ -7163,12 +7163,12 @@
       "name": "New York",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 657255813,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ny.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9b854df9a2662858b76609e87984faf7a4c6aa3dbf7bbf9a319041b7f832544e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -79.87,
@@ -7195,12 +7195,12 @@
       "name": "Newfoundland and Labrador",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 615878084,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-nl.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b5a0926e959db403fd42cf7a8e64ed1a117c56b89d140040c348c3352b85d3b9",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -67.91,
@@ -7228,12 +7228,12 @@
       "name": "North Carolina",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 869386329,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nc.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ebdac5b3112288e44f731cf18c2501a2d68abb1df149c5fbe7c6a159b3a65911",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -84.43,
@@ -7257,12 +7257,12 @@
       "name": "North Dakota",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 237728770,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-nd.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "d150e2a78a87d91b9be5446b3dda26f7d9e0cec0cbccf400b9f6a50d51e61eb5",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -104.15,
@@ -7291,12 +7291,12 @@
       "name": "Northwest Territories",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1441027243,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-nt.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "474ee89d7914ea61adae876fc816fb9d3455879c9c4e8eff8b8acc1b394eb2fa",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -136.55,
@@ -7324,12 +7324,12 @@
       "name": "Nova Scotia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 266778478,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-ns.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "6c2ee05133d0928f9e2bc607eab61cd4df49e1f5800e57a253c46c66853b0098",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -66.43,
@@ -7357,12 +7357,12 @@
       "name": "Nunavut",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1421396376,
       "description": "Main roads and towns",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-nu.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "93cdad63e63646efa41acedbe9bfcb6ec2a6125f9aaa34de33389cf854f740c1",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -120.79,
@@ -7393,12 +7393,12 @@
       "name": "Ohio",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 691111672,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-oh.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3043a1aa5aedf3b099c5ac204825b1ba56e6b403e1b191130a20bfdd2e992263",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -84.93,
@@ -7422,12 +7422,12 @@
       "name": "Oklahoma",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 347920030,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ok.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "e9b2933b766f947d7e326477f1388d05a9fd498ba8ab9084420af1dfdda1a666",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -103.11,
@@ -7451,12 +7451,12 @@
       "name": "Oregon",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 530091052,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-or.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8672ed6208b2acfac0caa2c6061682a18916ab008343e6bee779a0a280eeeea0",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -124.67,
@@ -7480,12 +7480,12 @@
       "name": "Pennsylvania",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 681237405,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-pa.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2878d442372a0a01a85189de8d14ee437e584d327bf013c0ea636af430661cf9",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -80.63,
@@ -7509,12 +7509,12 @@
       "name": "Prince Edward Island",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 28460068,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-pe.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "de38f97a170ed8dac70eb3f1d4b928a62610524e1848ee611dc1821d650a1c07",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -64.47,
@@ -7538,12 +7538,12 @@
       "name": "Puerto Rico",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 70549524,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pr.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "30944ce31ddc6160cc1838c432080d938908dbd1fb30200ceba8f212bacf772e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -67.99,
@@ -7569,12 +7569,12 @@
       "name": "Southern Quebec",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 764645557,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-qc-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "87c661e5189e6a8d57ae5d2fd8f7907299d314d81a6a898fdd91c790dd3efc6c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -79.87,
@@ -7602,12 +7602,12 @@
       "name": "Northern Quebec",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1207725670,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-qc-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "5bb87135f555209944c657ae903db2e3a5f50c6383a9c3130c7f0afd7414ece4",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -79.87,
@@ -7631,12 +7631,12 @@
       "name": "Rhode Island",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 86818673,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ri.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a329198869b77080713bd8c7ecb2b0531924b4337e7633b25ba2f16e2e9de149",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -71.93,
@@ -7660,12 +7660,12 @@
       "name": "Saskatchewan",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 480280375,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-sk.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "463d7a7b59ed3ac3cab5d6a57d06c3c096ac5c2134bf217f1be39fde8817e32e",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -110.1,
@@ -7693,12 +7693,12 @@
       "name": "South Carolina",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 435247348,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-sc.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b862562f494b2116a2b328446fdd9d26b0d96dba82ebf7f7b0336a9472fd5a35",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -83.46,
@@ -7722,12 +7722,12 @@
       "name": "South Dakota",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 182213688,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-sd.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2af7148940025b60e879f825520eed6185768c92745f08e5074e8597fd462206",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -104.16,
@@ -7751,12 +7751,12 @@
       "name": "Tennessee",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 428671258,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-tn.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "a97c043d407c3c4cb5cf92a738342d08bed4d4cb2d193e47333e0a3a39a74d0b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -90.42,
@@ -7780,12 +7780,12 @@
       "name": "Texas",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 685210252,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-tx.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "e213c0301882f34ad9c677f1dfb1ff315bb81dfaec697b918c846a3225f8b859",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -106.77,
@@ -7809,12 +7809,12 @@
       "name": "Utah",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 311975766,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-ut.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ef35ae360e2eee1ba5783bbc22ee694a17a78aa88d48df52a1bc5d24ae4337ac",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -114.15,
@@ -7838,12 +7838,12 @@
       "name": "Vermont",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 146257533,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-vt.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0a90210f709d92b8ee5344aacda38e3143b190abd2a63b2cfddc63ef5e79ac43",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -73.49,
@@ -7867,12 +7867,12 @@
       "name": "Virginia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 483731192,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-va.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "5190ed3c6d28d193789c1436d035f157c82a55815e5af2b3ae0e12ec111754ac",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -83.77,
@@ -7896,12 +7896,12 @@
       "name": "Washington",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 685040340,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-wa.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "dccc27091dee85bcefd6143d7c3e42a594fff64223d6bff453245d6589cf5762",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -124.84,
@@ -7925,12 +7925,12 @@
       "name": "Washington, D.C.",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 48502481,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-dc.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "cea33d7ccb7c80f1e9faf3982f0504a7292edd1e8ed2819dab07e9ccb12274b2",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -77.17,
@@ -7954,12 +7954,12 @@
       "name": "West Virginia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 616146820,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-wv.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "60c9d215c1448fad331352409eaed19cc8734684a95932e957608410dfd6ea08",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -82.74,
@@ -7983,12 +7983,12 @@
       "name": "Wisconsin",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 652163616,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-wi.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "edf9a59c1f72e31f5caa3791d4f489ab578a1fd0ad771d10517b5af98b6dabf5",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -93.01,
@@ -8012,12 +8012,12 @@
       "name": "Wyoming",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 260646892,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-us-wy.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9696ba26de2efb7ac3599af4e9605f6ff0dbc48e795bc24093f38c2c1759a135",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -111.16,
@@ -8041,12 +8041,12 @@
       "name": "Yukon",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 627077830,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ca-yt.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0bebeec15c5b20f7ff94c3f031ac4509e07d9a5e832038290e04ef90a9728d3d",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -141.11,
@@ -8074,12 +8074,12 @@
       "name": "Australia and New Zealand",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 79449755,
       "description": "Main roads and cities",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-oceania.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "ea0df2e40fac63052bc6b5b1e2a75d82fc4d6610496c5054f977c0570cdc37a8",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             112,
@@ -8100,12 +8100,12 @@
       "name": "Fiji",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 24947143,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-fj.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "935dd965d3e426728ae28f04b72c825b0753021f82465cf96967905f7d2f4f72",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             177.13,
@@ -8131,12 +8131,12 @@
       "name": "New South Wales",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 750482480,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-nsw.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9fe53960177567af4f1aca4cfb5061c2c6ec9de544a9fe6d4444473a494deae7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             140.9,
@@ -8169,12 +8169,12 @@
       "name": "New Zealand",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 635858741,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-nz.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "9a6d44223be6c2a5e23c0b7d7007ff0e6fceb6f7b48ec976cb99821355d031f7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             166.37,
@@ -8201,12 +8201,12 @@
       "name": "Northern Territory",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 94167240,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-nt.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "f52d2d6e576fd42d10b2cd0a44861b4edf66089328402d4abde870768e99cbe7",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             128.9,
@@ -8233,12 +8233,12 @@
       "name": "Papua New Guinea",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 164532231,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pg.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "17d1cff12381b44ea1bea7c88562cc525c65bd136fa4278505086d7eca7301dc",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             140.76,
@@ -8265,12 +8265,12 @@
       "name": "Queensland",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 555571908,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-qld.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "932a2a87f758f1d107579d15cc03a37e0347d4f9af387d7dbdee56fb5ae8f2f3",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             137.9,
@@ -8298,12 +8298,12 @@
       "name": "South Australia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 205027200,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-sa.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "d76f97e7874e1f7c4850b2594852f60c7e686b30dd85f153a26fe0e538176cfe",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             128.9,
@@ -8330,12 +8330,12 @@
       "name": "Tasmania",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 113833466,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-tas.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "2febc45d06777e33aab2d8b9f8f563695f749959a3aebf6478c5a193b7d5a020",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             143.73,
@@ -8363,12 +8363,12 @@
       "name": "Victoria",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 532822163,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-vic.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "d90ea28aace6856b92f7da876f4da82c84f35f8b22c8ec4ecabbfb30028a6fed",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             140.86,
@@ -8395,12 +8395,12 @@
       "name": "Western Australia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 359103748,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-au-wa.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0ceb542b7bd99df308bc9c5615f7c39bb2d37321079f92e77a89d18e71b49f44",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             112.81,
@@ -8428,12 +8428,12 @@
       "name": "South America",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 215549085,
       "description": "Main roads and cities",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-south-america.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "dbce9ba7b896a0352711bdae9aa26551113f3c851189f0d2fe8ba98972345dd5",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -82,
@@ -8454,12 +8454,12 @@
       "name": "Argentina",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1099152373,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ar.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3620ba4c8d570e4176c11b575e49b271ee6c710dbbdc9b26983a737a3ae68931",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -73.68,
@@ -8499,12 +8499,12 @@
       "name": "Bolivia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 616964351,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-bo.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "32ca77bfdc7fc85e07c2ce5d567ca729564040067db295d4786829b674b4db26",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -69.75,
@@ -8530,12 +8530,12 @@
       "name": "Brasília and Central-West Brazil",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 713456416,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-centralwest.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "bbf1aa98b0e088e2720a556b4c0a9320863a651b0843b18fcf344ff637910a2c",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -61.72,
@@ -8562,12 +8562,12 @@
       "name": "Chile",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 579254229,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-cl.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "b81d06a0075fc5d0b3223347bbf5bc50c599e22c359135e3d628f490e4bb5275",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -75.81,
@@ -8596,12 +8596,12 @@
       "name": "Colombia",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 932827566,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-co.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "55c03398d7780494cd586a8a128a724d52232d2ac68345c11162f1288843b2c0",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -79.13,
@@ -8627,12 +8627,12 @@
       "name": "Ecuador",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 266318273,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ec.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "0b6a1fb67cd1ee60bc32d3d381e866cf8acf8539374b5f29dea022c1ad740a98",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -81.07,
@@ -8659,12 +8659,12 @@
       "name": "North Brazil",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 604574571,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-north.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "08c9e859e5b5d4863fb2c3bd6043e338d4f41ec251cd1306f2a0e30d8e6279a9",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -74.12,
@@ -8698,12 +8698,12 @@
       "name": "Northeast Brazil",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 582458898,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-northeast.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "84c20908632cdbc2a25cfcd209dc633fee1fb5377545ee49549481a0c5f79b64",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -48.85,
@@ -8733,12 +8733,12 @@
       "name": "Paraguay",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 377428455,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-py.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "8e3501383a95b55bbd6b58b1e713d6f44dd7b5a6c337bac23226b24b8916920a",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -62.76,
@@ -8764,12 +8764,12 @@
       "name": "Peru",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 838928272,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-pe.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "3ea69352e50a8c90c5738103faf69632c616fc79978cdc033139f84594883dbf",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -81.44,
@@ -8795,12 +8795,12 @@
       "name": "South Brazil",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 560263925,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-south.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "fba0bcd1a94b21ef0ee8df5b106807666a32ae503bd5240ce4dfbcd08a3ef3d3",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -57.72,
@@ -8823,12 +8823,12 @@
       "name": "São Paulo and Southeast Brazil",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 1018656012,
       "description": "Streets and places",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-br-southeast.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "19808236ad3e983ffebac3eeae2da46eec1e3fd22755d1549cea7b2579f7e77f",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -53.27,
@@ -8855,12 +8855,12 @@
       "name": "Uruguay",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 195160506,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-uy.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "c4df766f68947be235f412117ebf6bbaa05bf6688b878a9c340332e7f9e23646",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -58.54,
@@ -8886,12 +8886,12 @@
       "name": "Venezuela",
       "required": false,
       "source": "pmtiles",
-      "bytes": null,
+      "bytes": 540974493,
       "description": "Streets and places, in fine detail",
       "map": {
         "url": "https://github.com/MaxMusing/almanac/releases/download/maps-2026-11/map-ve.pmtiles",
-        "sha256": null,
-        "sourceBuild": null,
+        "sha256": "39967fb7a46ccdf6bee38137ddb9fe84224eb79d853a7acf57d73aa7012cc50b",
+        "sourceBuild": "20261130",
         "recipe": {
           "bbox": [
             -73.47,
