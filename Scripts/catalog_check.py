@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -59,6 +60,77 @@ def check_model_files(model: dict) -> list[str]:
     total = sum(f.get("bytes") or 0 for f in files)
     if model.get("bytes") != total:
         errors.append(f"{ident}: bytes {model.get('bytes')} != sum of files {total}")
+    return errors
+
+
+# Mac memory sizes (GB) that must each get exactly one recommended model.
+TIERS = [16, 24, 32, 48, 64, 96, 128]
+MAX_ALTERNATES = 2
+# ModelFit.weightShare: a model's weights may fill at most this share of the Mac's memory.
+WEIGHT_SHARE = 0.75
+
+
+def model_fits(model: dict, memory_gb: int) -> bool:
+    """ModelFit: the Mac has minMemoryGB, or its memory holds the weights in WEIGHT_SHARE."""
+    physical = memory_gb << 30
+    if model.get("minMemoryGB") is not None:
+        return physical >= model["minMemoryGB"] << 30
+    return physical >= math.ceil(max(0, model.get("bytes") or 0) / WEIGHT_SHARE)
+
+
+def recommended_for(models: list[dict], memory_gb: int) -> list[dict]:
+    """CatalogStore.recommendedModel: among models that aren't retired and fit, the ones
+    recommended for the highest tier at or below this memory. More than one is ambiguous."""
+    scored = []
+    for m in models:
+        if m.get("retired") or not model_fits(m, memory_gb):
+            continue
+        tiers = [t for t in m.get("recommendedFor") or [] if t <= memory_gb]
+        if tiers:
+            scored.append((max(tiers), m))
+    if not scored:
+        return []
+    top = max(t for t, _ in scored)
+    return [m for t, m in scored if t == top]
+
+
+def check_tiers(models: list[dict]) -> list[str]:
+    """Offline: one recommended model per memory tier, few alternates, retired models out of tiers."""
+    errors: list[str] = []
+    alternates = 0
+    for m in models:
+        ident = m.get("id")
+        rec = m.get("recommendedFor") or []
+        alt = m.get("alternativeFor") or []
+        if not all(isinstance(t, int) and t > 0 for t in rec + alt):
+            errors.append(f"{ident}: recommendedFor and alternativeFor are memory sizes in GB")
+            continue
+        if m.get("retired"):
+            if rec or alt:
+                errors.append(f"{ident}: a retired model can't be recommended or an alternate")
+            continue
+        if not m.get("blurb"):
+            errors.append(f"{ident}: needs a blurb for onboarding")
+        for t in rec:
+            if not model_fits(m, t):
+                errors.append(f"{ident}: recommended for {t} GB but doesn't fit it (weights over 75% of memory)")
+        for t in alt:
+            alternates += 1
+            if t in rec:
+                errors.append(f"{ident}: both recommended and an alternate for {t} GB")
+            if not model_fits(m, t):
+                errors.append(f"{ident}: alternate for {t} GB but doesn't fit it")
+            if not any(t in (o.get("recommendedFor") or []) for o in models if o is not m and not o.get("retired")):
+                errors.append(f"{ident}: alternate for {t} GB, but no other model is recommended for {t} GB")
+    if alternates > MAX_ALTERNATES:
+        errors.append(f"{alternates} alternates; keep it to {MAX_ALTERNATES} at most")
+    for gb in TIERS:
+        picks = recommended_for(models, gb)
+        if len(picks) != 1:
+            names = ", ".join(p["id"] for p in picks) or "none"
+            errors.append(f"{gb} GB Macs need exactly one recommended model (got {names})")
+        else:
+            print(f"  {gb} GB: {picks[0]['id']}")
     return errors
 
 
@@ -497,6 +569,8 @@ def main() -> int:
     errors += [f"two Wikipedias in {lang}" for lang in sorted({x for x in languages if languages.count(x) > 1})]
 
     print(f"Checking {path} (version {data.get('version')}){' offline' if offline else ''}")
+    print("- memory tiers")
+    errors.extend(check_tiers(data.get("models") or []))
     for m in data["models"]:
         print(f"- model {m.get('id')}")
         errors.extend(check_model_files(m) if offline else check_model(m))
