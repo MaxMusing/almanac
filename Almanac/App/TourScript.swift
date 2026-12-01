@@ -92,6 +92,10 @@ enum TourScript {
             .init(name: "12-download-failed") { app in
                 fakeDownloads(app, failed: true)
             },
+            .init(name: "12a-model-loading") { app in
+                app.downloads.groups = []
+                app.chat.modelStatus = .loading(name: "Qwen3.6 35B-A3B")
+            },
             .init(name: "12b-model-repairing") { app in
                 app.downloads.groups = []
                 app.chat.modelStatus = .repairing(name: "Qwen3.6 35B-A3B")

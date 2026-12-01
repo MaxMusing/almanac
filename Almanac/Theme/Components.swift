@@ -312,20 +312,20 @@ struct ProgressRing: View {
 }
 
 /// Indeterminate spinner. It turns faster than the system one: a quick loader makes the wait feel shorter.
+/// The angle comes from the clock each frame, so only the rotation ever moves.
 struct Spinner: View {
     var size: CGFloat = 13
-    @State private var turning = false
 
     var body: some View {
-        Circle()
-            .trim(from: 0, to: 0.72)
-            .stroke(DS.Color.textSecondary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-            .frame(width: size, height: size)
-            .rotationEffect(.degrees(turning ? 360 : 0))
-            .animation(DS.Motion.spin, value: turning)
-            .onAppear { turning = true }
-            .accessibilityElement()
-            .accessibilityLabel("Loading")
+        TimelineView(.animation) { context in
+            Circle()
+                .trim(from: 0, to: 0.72)
+                .stroke(DS.Color.textSecondary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                .rotationEffect(.degrees(DS.Motion.Loop.ramp(context.date, period: DS.Motion.Loop.spin) * 360))
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement()
+        .accessibilityLabel("Loading")
     }
 }
 
@@ -345,15 +345,14 @@ struct Badge: View {
 /// Under Reduce Motion the sweep becomes a gentle opacity pulse.
 struct Shimmer: ViewModifier {
     @Environment(\.motionReduced) private var reduced
-    @State private var sweeping = false
 
     func body(content: Content) -> some View {
-        Group {
+        TimelineView(.animation) { context in
             if reduced {
                 content
-                    .opacity(sweeping ? 0.55 : 1)
-                    .animation(DS.Motion.pulse, value: sweeping)
+                    .opacity(1 - 0.45 * DS.Motion.Loop.pulse(context.date, half: DS.Motion.Loop.pulseHalf))
             } else {
+                let sweep = DS.Motion.Loop.ramp(context.date, period: DS.Motion.Loop.shimmer) * 2 - 1
                 content.overlay(
                     GeometryReader { geo in
                         LinearGradient(
@@ -361,15 +360,13 @@ struct Shimmer: ViewModifier {
                             startPoint: .leading, endPoint: .trailing
                         )
                         .frame(width: geo.size.width * 0.6)
-                        .offset(x: (sweeping ? 1 : -1) * geo.size.width * 1.4)
-                        .animation(DS.Motion.shimmer, value: sweeping)
+                        .offset(x: sweep * geo.size.width * 1.4)
                     }
                     .mask(content)
                     .allowsHitTesting(false)
                 )
             }
         }
-        .onAppear { sweeping = true }
     }
 }
 
@@ -384,17 +381,17 @@ extension View {
 /// Pulsing dot shown while waiting for the first token.
 struct PulsingDot: View {
     @Environment(\.motionReduced) private var reduced
-    @State private var on = false
     var body: some View {
-        Circle()
-            .fill(DS.Color.ink)
-            .frame(width: 10, height: 10)
-            .scaleEffect(on || reduced ? 1 : 0.75)
-            .opacity(on ? 1 : 0.45)
-            .animation(DS.Motion.pulse, value: on)
-            .onAppear { on = true }
-            .accessibilityElement()
-            .accessibilityLabel("Thinking")
+        TimelineView(.animation) { context in
+            let on = DS.Motion.Loop.pulse(context.date, half: DS.Motion.Loop.pulseHalf)
+            Circle()
+                .fill(DS.Color.ink)
+                .scaleEffect(reduced ? 1 : 0.75 + 0.25 * on)
+                .opacity(0.45 + 0.55 * on)
+        }
+        .frame(width: 10, height: 10)
+        .accessibilityElement()
+        .accessibilityLabel("Thinking")
     }
 }
 

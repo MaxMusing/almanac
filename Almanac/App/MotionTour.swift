@@ -146,6 +146,22 @@ enum MotionTour {
                 await wait(0.6)
                 UITour.log("m7: editing \(app.chat.editingMessageID ?? "none"), question \(app.chat.messages.first?.content ?? "")")
             },
+            // The model starts loading in the same update that swaps the conversation for a new chat,
+            // the layout pass that used to send the spinner looping in from the window's corner.
+            // Frames a-c should show it in one place, only turned.
+            Scene(name: "m8-model-loading", prepare: chatReady) { app in
+                await wait(0.5)
+                app.chat.newChat()
+                app.chat.modelStatus = .loading(name: "Qwen3.6 35B-A3B")
+                for frame in ["a", "b", "c"] {
+                    await wait(0.4)
+                    snapshot("m8-loading-\(frame)")
+                }
+                TourScript.select(app, title: TourScript.bleachTitle)
+                await wait(1.2)
+                app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
+                await wait(0.6)
+            },
         ]
         if let question = UITour.e2eQuestion {
             scenes.append(

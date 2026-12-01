@@ -39,9 +39,30 @@ extension DS {
         static var page: Animation { spring(Duration.page) }
         static var progress: Animation { out(0.25) }
 
-        static var spin: Animation { .linear(duration: 0.75 * slowdown).repeatForever(autoreverses: false) }
-        static var shimmer: Animation { .linear(duration: 1.0 * slowdown).repeatForever(autoreverses: false) }
-        static var pulse: Animation { .easeInOut(duration: 0.5 * slowdown).repeatForever(autoreverses: true) }
+        /// Looping motion (spinner, shimmer, pulse) is computed from the clock in a `TimelineView`,
+        /// never from a repeating animation: `repeatForever` also loops any layout change made in the
+        /// same transaction, so a spinner that appears mid-layout keeps sliding in from the window's corner.
+        enum Loop {
+            static let spin = 0.75
+            static let shimmer = 1.0
+            /// One way of a pulse; out and back takes twice this.
+            static let pulseHalf = 0.5
+
+            /// 0 → 1 once every `period` seconds (slowed by `--slow-motion`), then starts over.
+            static func ramp(_ date: Date, period: Double) -> Double {
+                let length = period * slowdown
+                guard length > 0 else { return 0 }
+                let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: length)
+                return (t < 0 ? t + length : t) / length
+            }
+
+            /// 0 → 1 → 0, eased in and out, taking `half` seconds each way.
+            static func pulse(_ date: Date, half: Double) -> Double {
+                let u = ramp(date, period: half * 2) * 2
+                let x = u > 1 ? 2 - u : u
+                return 0.5 - 0.5 * cos(x * .pi)
+            }
+        }
 
         static let pressScale: CGFloat = 0.97
         static let cardPressScale: CGFloat = 0.985
