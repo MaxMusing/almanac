@@ -32,7 +32,7 @@ enum AboutAlmanac {
     }
 
     /// "Almanac 0.1.0 (12)".
-    static var versionLine: String { versionLine(version: version, build: build) }
+    static var versionLine: String { Self.versionLine(version: version, build: build) }
 
     static func versionLine(version: String, build: String) -> String {
         guard !version.isEmpty else { return "Almanac" }
