@@ -20,6 +20,8 @@ import importlib.util
 import os
 import sys
 
+sys.dont_write_bytecode = True  # importing dmg-background.py shouldn't leave Scripts/__pycache__
+
 try:
     from PIL import Image, ImageDraw, ImageFilter
 except ImportError:
