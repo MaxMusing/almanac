@@ -10,8 +10,8 @@ Almanac recommends one model for each size of Mac. Being opinionated keeps onboa
 
 | Mac memory | Recommended | Download | Why |
 |---|---|---|---|
-| 16 and 18 GB | Gemma 4 12B | 6.8 GB | Picked over Qwen3.5 9B (now retired), which served the same Macs; one recommendation per tier is enough. |
-| 24 GB | Gemma 4 26B A4B | 15.4 GB | Mixture of experts (about 4B parameters active per word): smarter than the 12B and still quick. |
+| 16 and 18 GB | Qwen3.5 9B | 6.0 GB | Answered all 15 eval questions, faster than Gemma 4 12B (see the measurements below). |
+| 24 GB | Gemma 4 26B A4B | 15.4 GB | Mixture of experts (about 4B parameters active per word), so a much bigger model stays quick. Not measured yet. |
 | 32, 36, 48 and 64 GB | Qwen3.6 35B-A3B | 20.4 GB | Mixture of experts (3B active): the most capable model that fits 32 GB and stays quick. 64 GB Macs keep it rather than an 8-bit build (see below). |
 | 96 GB and up | Qwen3.5 122B-A10B | 69.6 GB | The strongest permissively licensed model mlx-swift-lm can load: better instruction following and long-context reading than gpt-oss-120b (IFBench 76.1 vs 69.0, AA-LCR 66.9 vs 50.7) and much better across the Library's 34 languages. |
 
@@ -19,6 +19,7 @@ On 96 GB and up, Qwen3.6 35B-A3B is also offered under **Other models** as the f
 
 Considered and rejected (late 2026), so they don't need checking again until something changes:
 
+- **Gemma 4 12B (retired, still works where installed):** same Macs as Qwen3.5 9B, but on our eval 3 of 15 questions got no answer: two ran to the 2,048-token cap without writing an answer (one of them after a malformed tool call), and one searched four times in a loop and stopped. It was also slower.
 - **Qwen3.8 27B:** dense, so about 3–4 times slower to read the prompt and to write than the mixture-of-experts picks. With Library passages in the prompt, first words take far too long.
 - **8-bit Qwen3.6 35B-A3B for 48 and 64 GB:** within a point or two of 4-bit in published tests, but twice the download (37.7 GB) and slower answers.
 - **gpt-oss-120b:** weaker than Qwen3.5 122B-A10B at following instructions and reading long passages, and weak outside English.
@@ -27,10 +28,15 @@ Considered and rejected (late 2026), so they don't need checking again until som
 
 ### Measured on an M1 Pro (32 GB)
 
-TODO: fill in.
+The 15-question agent eval with a Library of Wikipedia Top 100, WikiMed mini, Wikivoyage and iFixit. Other builds were running at the same time, so the speeds are conservative. First words and total are medians; first words and cited answers count the 10 factual and multi-hop questions.
 
-| Model | Load | First words | Tokens/s | Cited answers |
-|---|---|---|---|---|
+| Model | Load | First words | Total | Writing (tokens/s) | Reading (tokens/s) | Cited answers | No answer |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5 9B | 2.2 s | 7.8 s | 10.5 s | 27 | 120 | 8/10 | 0/15 |
+| Gemma 4 12B | 3.8 s | 8.9 s | 15.9 s | 14 | 77 | 7/10 | 3/15 |
+| Qwen3.6 35B-A3B | 7.0 s | 4.9 s | 11.8 s | 20 | 246 | 10/10 | 0/15 |
+
+Not measured: Gemma 4 26B A4B (the test Mac's disk was full) and Qwen3.5 122B-A10B (needs 96 GB).
 
 ### Tiers, alternates and retired models
 
