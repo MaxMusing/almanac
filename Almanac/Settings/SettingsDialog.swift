@@ -143,7 +143,8 @@ private struct SettingsPanel: View {
                 .padding(12)
         }
         .clipShape(shape)
-        .modifier(DialogSurface(shape: shape))
+        // Opaque, like a window: nothing behind the dialog reads through it.
+        .background(shape.fill(DS.Color.surface))
         .overlay(shape.strokeBorder(DS.Color.border, lineWidth: 1))
         .shadow(color: .black.opacity(0.22), radius: 40, y: 18)
         .contentShape(shape)
@@ -152,24 +153,6 @@ private struct SettingsPanel: View {
         .accessibilityLabel("Settings")
         .accessibilityAddTraits(.isModal)
         .tourAnchor("settings-dialog")
-    }
-}
-
-/// Liquid Glass on macOS 26 and later, a material before it; a wash of the surface colour on top
-/// keeps text over a busy chat readable.
-private struct DialogSurface: ViewModifier {
-    let shape: RoundedRectangle
-
-    func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
-            content
-                .background(shape.fill(DS.Color.surface.opacity(0.6)))
-                .glassEffect(.regular, in: shape)
-        } else {
-            content
-                .background(shape.fill(DS.Color.surface.opacity(0.6)))
-                .background(shape.fill(.regularMaterial))
-        }
     }
 }
 

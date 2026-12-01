@@ -83,7 +83,7 @@ struct LibraryHomeView: View {
                 .foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Open Settings") { app.openSettings(.library) }
-            .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(PrimaryButtonStyle())
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
