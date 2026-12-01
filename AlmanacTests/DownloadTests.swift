@@ -132,8 +132,10 @@ final class RangeDownloaderTests: XCTestCase {
         let body = body
         StubURLProtocol.reset { _ in
             .init(
-                status: 200, headers: ["Content-Length": "\(body.count)"], body: body.prefix(300),
-                error: URLError(.networkConnectionLost))
+                // URLSession holds back the first 512 bytes to sniff the type and drops them if the
+                // connection fails first, so the stub sends more than that before dropping.
+                status: 200, headers: ["Content-Length": "\(body.count)", "Content-Type": "application/octet-stream"],
+                body: body.prefix(600), error: URLError(.networkConnectionLost))
         }
         let reported = OSAllocatedUnfairLock<Int64>(initialState: -1)
         do {
@@ -147,12 +149,12 @@ final class RangeDownloaderTests: XCTestCase {
         let partial = RangeDownloader.partialURL(for: destination)
         // Every byte the downloader was handed is on disk, and that's what it last reported.
         XCTAssertEqual(reported.withLock { $0 }, RangeDownloader.fileSize(partial))
-        XCTAssertEqual(RangeDownloader.fileSize(partial), 300)
+        XCTAssertEqual(RangeDownloader.fileSize(partial), 600)
         XCTAssertNotNil(RangeDownloader.readSidecar(RangeDownloader.sidecarURL(for: destination)))
 
         StubURLProtocol.reset(rangeServer())
         _ = try await downloader.fetch(url, to: destination, exactBytes: 1000, sha256: sha) { _ in }
-        XCTAssertEqual(StubURLProtocol.seen.first?.value(forHTTPHeaderField: "Range"), "bytes=300-")
+        XCTAssertEqual(StubURLProtocol.seen.first?.value(forHTTPHeaderField: "Range"), "bytes=600-")
         XCTAssertEqual(try Data(contentsOf: partial), body)
     }
 
