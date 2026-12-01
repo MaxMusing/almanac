@@ -13,6 +13,8 @@ enum CitationResolver {
         var dropped: [String]
         /// Every support check that ran, kept or not.
         var checks: [Check] = []
+        /// Markers added to an answer that had none, e.g. "[2] Sprained ankle: Rest and ice help…".
+        var added: [String] = []
     }
 
     struct Check: Codable, Sendable {
@@ -22,7 +24,21 @@ enum CitationResolver {
         var verdict: SupportCheck.Verdict
     }
 
+    /// When an answer cites nothing although the model was shown sources (it forgot the
+    /// markers), the sentences a source clearly supports get one: see `citingSupported`.
     static func resolve(_ answer: String, ledger: SourceLedger, check: SupportCheck?) -> Resolution {
+        let first = resolveMarkers(answer, ledger: ledger, check: check)
+        guard first.citations.isEmpty, let check, !ledger.sources.isEmpty, !saysLibraryLacks(first.text),
+            let cited = citingSupported(first.text, ledger: ledger, check: check)
+        else { return first }
+        var second = resolveMarkers(cited.text, ledger: ledger, check: check)
+        second.dropped = first.dropped + second.dropped
+        second.checks = first.checks + second.checks
+        second.added = cited.added
+        return second
+    }
+
+    private static func resolveMarkers(_ answer: String, ledger: SourceLedger, check: SupportCheck?) -> Resolution {
         let text = normalizingMarkers(in: strippingSourceList(answer))
         var lines = text.components(separatedBy: "\n")
         var dropped: [String] = []
@@ -92,8 +108,10 @@ enum CitationResolver {
         }
 
         // A source the answer credits with a figure it doesn't contain was misread, so its
-        // other citations in the answer go too: a chip would vouch for a wrong answer.
-        let misread = Set(checks.filter { !$0.verdict.missingNumbers.isEmpty }.map(\.id))
+        // other citations in the answer go too: a chip would vouch for a wrong answer. Unless
+        // more of its citations are clearly backed than credit it with a wrong figure: a list
+        // answer adds general knowledge ("Call 911") next to what the source says.
+        let misread = misreadSources(checks, check: check)
         for id in order where misread.contains(id) {
             dropped.append("[\(id)] \(ledger.source(id: id)?.title ?? ""): other citations of a misread source")
         }
@@ -139,6 +157,81 @@ enum CitationResolver {
         return Resolution(
             text: lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines),
             citations: citations, dropped: dropped, checks: checks)
+    }
+
+    /// Sources credited with a figure they don't contain at least as often as they clearly
+    /// back a claim (word overlap at the pass mark).
+    static func misreadSources(_ checks: [Check], check: SupportCheck?) -> Set<Int> {
+        let pass = check?.overlapPass ?? 0.45
+        var out = Set<Int>()
+        for (id, own) in Dictionary(grouping: checks, by: \.id) {
+            let wrong = own.filter { !$0.verdict.missingNumbers.isEmpty }.count
+            let backed = own.filter { $0.verdict.supported && $0.verdict.overlap >= pass }.count
+            if wrong > 0, wrong >= backed { out.insert(id) }
+        }
+        return out
+    }
+
+    /// Whether the answer says the Library didn't have it, so it's from general knowledge.
+    static func saysLibraryLacks(_ text: String) -> Bool {
+        let pattern =
+            #"(?i)\b(library|search results?|results|sources?)\b[^.\n]{0,40}\b(doesn['’]t|does not|didn['’]t|did not|don['’]t|do not|has no|have no)\b[^.\n]{0,20}\b(cover|have|contain|include|mention|say|answer)|\b(couldn['’]t|could not|didn['’]t|did not)\b find\b[^.\n]{0,60}\b(library|results|sources?)\b|general (medical )?knowledge"#
+        return text.range(of: pattern, options: .regularExpression) != nil
+    }
+
+    /// The answer with a marker after each sentence or list item that a shown source clearly
+    /// supports, for an answer that has none: at most `limit` markers, one per sentence, the
+    /// articles the model read tried first. Never on headings, lead-ins or short phrases, and
+    /// only on a full pass of the support check (enough word overlap, or close in meaning by
+    /// the sentence embedding): not on the check's lenient answer without an embedding.
+    /// Nil when nothing qualifies.
+    static func citingSupported(
+        _ text: String, ledger: SourceLedger, check: SupportCheck, limit: Int = 4
+    ) -> (text: String, added: [String])? {
+        let sources = ledger.sources.enumerated()
+            .sorted { ($0.element.passages.count > 1 ? 0 : 1, $0.offset) < ($1.element.passages.count > 1 ? 0 : 1, $1.offset) }
+            .map(\.element)
+        var lines = text.components(separatedBy: "\n")
+        var added: [String] = []
+        var inCode = false
+        for i in lines.indices {
+            let trimmed = lines[i].trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("```") { inCode.toggle() }
+            guard !inCode, added.count < limit, !trimmed.isEmpty, !"#|>".contains(trimmed.first ?? "#") else { continue }
+            var line = lines[i]
+            var from = 0
+            for sentence in TextMatch.sentences(line) where added.count < limit {
+                let start = line.index(line.startIndex, offsetBy: from)
+                guard let range = line.range(of: sentence, range: start..<line.endIndex) else { continue }
+                from = line.distance(from: line.startIndex, to: range.upperBound)
+                let bare = clean(sentence).trimmingCharacters(in: CharacterSet(charactersIn: "*_ "))
+                guard !bare.hasSuffix(":"), TextMatch.terms(bare).count >= 4 else { continue }
+                let at = insertionPoint(in: line, sentence: range)
+                let offset = line.distance(from: line.startIndex, to: at) + 1
+                for source in sources {
+                    let candidate = String(line[..<at]) + " [\(source.id)]" + String(line[at...])
+                    let placed = markers(in: candidate).first { candidate.distance(from: candidate.startIndex, to: $0.range.lowerBound) == offset }
+                    guard let marker = placed else { continue }
+                    let claim = claim(for: marker, in: candidate)
+                    let verdict = check.verdict(claim: claim, source: source)
+                    guard verdict.supported, verdict.missingNumbers.isEmpty, verdict.overlap >= check.overlapPass || verdict.distance != nil
+                    else { continue }
+                    line = candidate
+                    from += " [\(source.id)]".count
+                    added.append("[\(source.id)] \(source.title): \(claim)")
+                    break
+                }
+            }
+            lines[i] = line
+        }
+        return added.isEmpty ? nil : (lines.joined(separator: "\n"), added)
+    }
+
+    /// Where a marker goes in a sentence: before its closing full stop (and bold), else at its end.
+    private static func insertionPoint(in line: String, sentence: Range<String.Index>) -> String.Index {
+        let text = line[sentence]
+        if let stop = text.range(of: #"[.!?](?:\*\*|__)?$"#, options: .regularExpression) { return stop.lowerBound }
+        return sentence.upperBound
     }
 
     /// Whether a marker ends a line that introduces a list: "Here are the steps [1]:" or

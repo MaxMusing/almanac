@@ -150,6 +150,79 @@ final class AgentTests: XCTestCase {
         XCTAssertEqual(r.checks.first?.verdict.missingNumbers, ["2000", "6500"])
     }
 
+    private func heatStrokeLedger() -> SourceLedger {
+        var l = SourceLedger()
+        _ = l.add(
+            archiveID: "m", path: "Heat_stroke", title: "Heat stroke",
+            passage:
+                "Heat stroke is a severe heat illness that results in a body temperature greater than 40.0 °C (104.0 °F). Treatment is by rapid physical cooling of the body and supportive care. Recommended methods include spraying the person with water and using a fan, putting the person in ice water, or giving cold intravenous fluids."
+        )
+        return l
+    }
+
+    func testASourceMostlyCitedRightSurvivesOneWrongFigure() {
+        let l = heatStrokeLedger()
+        let answer = """
+            - Call 911 right away [1].
+            - Spray the person with water and use a fan [1].
+            - Put the person in ice water [1].
+            - Cool the body rapidly [1].
+            """
+        let r = CitationResolver.resolve(answer, ledger: l, check: SupportCheck(sources: l.sources, useEmbedding: false))
+        XCTAssertEqual(r.citations.map(\.title), ["Heat stroke"])
+        XCTAssertEqual(
+            r.text,
+            """
+            - Call 911 right away.
+            - Spray the person with water and use a fan [1].
+            - Put the person in ice water [1].
+            - Cool the body rapidly [1].
+            """)
+        XCTAssertEqual(r.dropped, ["[1] Heat stroke: unsupported (overlap 0.00, source lacks 911)"])
+    }
+
+    func testAnswerWithoutMarkersIsCitedWhereASourceClearlySupportsIt() {
+        var l = SourceLedger()
+        _ = l.add(archiveID: "m", path: "Frog", title: "Frog", passage: "Frogs are tailless amphibians that live in wet places.")
+        let passage = "Most sprained ankles heal with rest, ice, compression and elevation within a few weeks."
+        _ = l.add(archiveID: "m", path: "Sprained_ankle", title: "Sprained ankle", passage: passage)
+        // Read as well, so it's tried first.
+        _ = l.add(archiveID: "m", path: "Sprained_ankle", title: "Sprained ankle", passage: "Ankle sprains are common in sports.")
+        let answer = """
+            ### Rest, ice, compression and elevation
+            **What to do:**
+            - Most sprained ankles heal within a few weeks with rest, ice, compression and elevation.
+            - Sing to your ankle every night before going to bed.
+            - Ice it.
+            """
+        let r = CitationResolver.resolve(answer, ledger: l, check: SupportCheck(sources: l.sources, useEmbedding: false))
+        XCTAssertEqual(r.citations.map(\.title), ["Sprained ankle"])
+        XCTAssertEqual(
+            r.text,
+            """
+            ### Rest, ice, compression and elevation
+            **What to do:**
+            - Most sprained ankles heal within a few weeks with rest, ice, compression and elevation [1].
+            - Sing to your ankle every night before going to bed.
+            - Ice it.
+            """)
+        XCTAssertEqual(r.added.count, 1)
+    }
+
+    func testNoMarkersAreAddedToAnAnswerFromGeneralKnowledge() {
+        var l = SourceLedger()
+        _ = l.add(
+            archiveID: "m", path: "Sprained_ankle", title: "Sprained ankle",
+            passage: "Most sprained ankles heal with rest, ice, compression and elevation within a few weeks.")
+        let check = SupportCheck(sources: l.sources, useEmbedding: false)
+        let lacking = "The Library doesn't cover this. Most sprained ankles heal within a few weeks with rest, ice, compression and elevation."
+        XCTAssertTrue(CitationResolver.resolve(lacking, ledger: l, check: check).citations.isEmpty)
+        let unrelated = "Frogs are tailless amphibians that live in wet places near ponds and rivers."
+        XCTAssertTrue(CitationResolver.resolve(unrelated, ledger: l, check: check).citations.isEmpty)
+        XCTAssertTrue(CitationResolver.saysLibraryLacks("I couldn't find this in the Library results, so from general knowledge:"))
+        XCTAssertFalse(CitationResolver.saysLibraryLacks("Burns are injuries to the skin caused by heat."))
+    }
+
     func testClaimStartsAfterAnEarlierMarkerAndComma() {
         let line = "It was ratified in December 1865 [1], and the act was signed in 1965 [2]."
         let m = CitationResolver.markers(in: line)[1]
