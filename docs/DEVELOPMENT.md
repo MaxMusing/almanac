@@ -67,9 +67,9 @@ A model can be picked only if its weights fit in three quarters of the Mac's mem
 
 ## Architecture (v1)
 
-- **UI:** SwiftUI + AppKit where needed; native SF Symbols
+- **UI:** SwiftUI + AppKit where needed; native SF Symbols. One window: Settings, About and Acknowledgements are a dialog inside it (`Almanac/Settings/SettingsDialog.swift`), not windows of their own.
 - **Inference:** `InferenceEngine` protocol → `MLXEngine` (mlx-swift-lm) or `MockEngine`
-- **Library:** libzim via `CoreKiwix.xcframework` + thin ObjC++ bridge; Xapian full-text search inside each ZIM. Any ZIM file can be added from Settings → Library.
+- **Library:** libzim via `CoreKiwix.xcframework` + thin ObjC++ bridge; Xapian full-text search inside each ZIM. Any ZIM file can be added from Settings › Library.
 - **Maps:** MapLibre GL with Protomaps PMTiles packs
 - **Storage:** GRDB / SQLite for threads and memory facts
 - **Catalog:** hand-edited `catalog/catalog.json` (models pinned to Hugging Face revisions, including config, tokenizer and chat template files)

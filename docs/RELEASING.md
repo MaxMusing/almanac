@@ -104,10 +104,12 @@ its EdDSA signature matches the public key in the installed app (`SPARKLE_PUBLIC
 update is installed by the app itself, macOS doesn't ask again.
 
 Release builds check for updates automatically in the background, once a day; people can turn that
-off in Settings → Library, and **Check for Updates…** in the app menu checks right away. A check
+off in Settings › Updates, and **Check for Updates…** (in the app menu, and in Settings › Updates)
+checks right away; Settings › Updates shows the version and build and what the last check found. A check
 contacts `github.com` for the appcast and, for an update, downloads the DMG from GitHub's file server,
 `release-assets.githubusercontent.com`. Nothing is installed without the user. Debug builds
-(`make build`) never check for updates and don't show **Check for Updates…**; forks can blank
+(`make build`) never check for updates: **Check for Updates…** is there but disabled, and Settings ›
+Updates says updates are only available in release builds. Forks can blank
 `SPARKLE_PUBLIC_ED_KEY` to turn updates off in release builds too.
 
 ## The one secret: `SPARKLE_PRIVATE_KEY`

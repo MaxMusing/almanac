@@ -52,7 +52,7 @@ Almanac is a reference shelf and someone to ask, in one app. An AI that runs on 
 | **Wikivoyage** | Travel guides for places around the world | 1.1 GB |
 | **Maps** | 247 map regions, from a world overview to street-level countries, US states, Canadian provinces and more | World: 564 MB. Regions: 0.1–1.7 GB each |
 
-Almanac suggests the Wikipedia language and map region your Mac is set to. Add or remove anything later in **Settings → Library**.
+Almanac suggests the Wikipedia language and map region your Mac is set to. Add or remove anything later in **Settings › Library** and **Settings › Maps**.
 
 ## Ask it like you'd ask a person
 
@@ -133,7 +133,7 @@ Type into **Ask anything** and press Return. Almanac looks things up in your Lib
 
 ### Browsing the Library and maps
 
-Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. Home (⇧⌘H) returns to the Library front page, and Back and Forward work like a browser (⌘[ and ⌘]). Press ⇧⌘M for maps. Add more collections and maps any time from **Settings → Library**.
+Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. Home (⇧⌘H) returns to the Library front page, and Back and Forward work like a browser (⌘[ and ⌘]). Press ⇧⌘M for maps. Add more collections any time from **Settings › Library**, and maps from **Settings › Maps** (⌘,).
 
 ### Keyboard shortcuts
 
@@ -150,6 +150,7 @@ Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. H
 | Library home | ⇧⌘H |
 | Back / Forward | ⌘[ / ⌘] |
 | Maps | ⇧⌘M |
+| Settings | ⌘, |
 | Find in article | ⌘F, then ⌘G / ⇧⌘G |
 
 ## Requirements
@@ -171,7 +172,7 @@ Almanac answers from your Library and links the articles it used, so you can che
 **Top 100 articles** to try Almanac. **Text only** if you want all of Wikipedia and care about disk space. **With images** if you have plenty of room.
 
 **When does Almanac go online?**
-Only when you choose. Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps (from GitHub: map packs from release-assets.githubusercontent.com, map fonts from raw.githubusercontent.com), and to check for updates. Almanac looks for a new version once a day at github.com, and updates download from GitHub's file server (release-assets.githubusercontent.com). If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online. You can turn either off in **Settings → Library**.
+Only when you choose. Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps (from GitHub: map packs from release-assets.githubusercontent.com, map fonts from raw.githubusercontent.com), and to check for updates. Almanac looks for a new version once a day at github.com, and updates download from GitHub's file server (release-assets.githubusercontent.com). If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online. You can turn these off in **Settings › Library** and **Settings › Updates**.
 
 **Can I use an Intel Mac?**
 No. Almanac needs Apple silicon to run the AI model at a usable speed.
