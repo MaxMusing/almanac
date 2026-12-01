@@ -12,8 +12,16 @@
 #   SPARKLE_PRIVATE_KEY     signs the DMG for Sparkle and writes dist/appcast.xml
 #   RELEASE_TAG             tag the appcast points at (default: v$VERSION)
 #
-# Writes version/build/appcast to $GITHUB_OUTPUT when that is set.
+#   DMG_LAYOUT              plain: skip the custom Finder window and make a plain DMG
+#
+# Writes version/build/appcast/dmg_layout to $GITHUB_OUTPUT when that is set.
+#
+#   Scripts/release.sh --dmg-only <Almanac.app>
+#
+# only packages an existing app into dist/preview/Almanac.dmg (no build, signing or appcast), to
+# preview the DMG window: `make dmg`.
 set -euo pipefail
+invoked_from=$PWD
 cd "$(dirname "$0")/.."
 
 APP_NAME=Almanac
@@ -28,6 +36,137 @@ die() {
   printf 'error: %s\n' "$*" >&2
   exit 1
 }
+warn() {
+  printf 'warning: %s\n' "$*" >&2
+  [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::warning title=Almanac.dmg::$*"
+  return 0
+}
+
+# --- DMG helpers -----------------------------------------------------------------------------
+
+# The DMG opens as a fixed 660×400 Finder window: background art from Scripts/dmg-background.py,
+# Almanac on the left, an Applications link on the right, 128 pt icons, no toolbar or sidebar.
+# dmgbuild (Scripts/dmg-settings.py) writes that layout's .DS_Store directly, without Finder or
+# AppleScript, so it works the same on CI runners with nobody logged in. If it can't run or keeps
+# failing, make_dmg falls back to the plain hdiutil DMG: it still installs fine, it's just plainer.
+
+DMG_FORMAT=UDZO
+DMG_VENV="$DERIVED/dmgbuild-venv"
+DMG_REQUIREMENTS=Scripts/dmg-requirements.txt
+dmg_layout=custom
+
+# A Python 3.11+ (dmgbuild's minimum; macOS's own /usr/bin/python3 is older).
+dmg_python() {
+  local py candidates=(python3.14 python3.13 python3.12 python3.11 python3)
+  command -v brew >/dev/null && candidates+=("$(brew --prefix)/bin/python3")
+  for py in "${candidates[@]}"; do
+    command -v "$py" >/dev/null || continue
+    "$py" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null && {
+      command -v "$py"
+      return 0
+    }
+  done
+  return 1
+}
+
+# dmgbuild in build/dmgbuild-venv, pinned with hashes; reinstalled when the requirements change.
+dmgbuild_ready() {
+  local py
+  if [[ -x "$DMG_VENV/bin/dmgbuild" ]] && cmp -s "$DMG_REQUIREMENTS" "$DMG_VENV/requirements.txt"; then
+    return 0
+  fi
+  py=$(dmg_python) || {
+    echo "No Python 3.11 or later for dmgbuild (brew install python@3.13)." >&2
+    return 1
+  }
+  echo "Installing dmgbuild into $DMG_VENV ($("$py" --version))"
+  rm -rf "$DMG_VENV"
+  "$py" -m venv "$DMG_VENV" &&
+    "$DMG_VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
+      --require-hashes --only-binary :all: -r "$DMG_REQUIREMENTS" &&
+    cp "$DMG_REQUIREMENTS" "$DMG_VENV/requirements.txt"
+}
+
+# The custom window. Returns non-zero (after a few attempts) instead of exiting.
+custom_dmg() {
+  local app=$1 dmg=$2 tmp icon attempt
+  local args=()
+  dmgbuild_ready || return 1
+  tmp=$(mktemp -d)
+  # One multi-resolution TIFF: Finder picks the 2x image on Retina screens.
+  if ! tiffutil -cathidpicheck Support/dmg/background.png Support/dmg/background@2x.png \
+    -out "$tmp/background.tiff"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  args=(-D "app=$app" -D "background=$tmp/background.tiff" -D "format=$DMG_FORMAT")
+  icon="$app/Contents/Resources/AppIcon.icns"
+  [[ -f "$icon" ]] && args+=(-D "icon=$icon")
+  for attempt in 1 2 3; do
+    rm -f "$dmg"
+    if "$DMG_VENV/bin/dmgbuild" --no-hidpi -s Scripts/dmg-settings.py "${args[@]}" \
+      "$APP_NAME" "$dmg"; then
+      rm -rf "$tmp"
+      return 0
+    fi
+    echo "dmgbuild failed (attempt $attempt)" >&2
+    sleep $((attempt * 5))
+  done
+  rm -rf "$tmp"
+  return 1
+}
+
+# The plain DMG: Almanac.app and an Applications link in a default Finder window.
+plain_dmg() {
+  local app=$1 dmg=$2 attempt
+  local stage
+  stage="$(dirname "$dmg")/dmg-root"
+  rm -rf "$stage"
+  mkdir -p "$stage"
+  ditto "$app" "$stage/$APP_NAME.app"
+  ln -s /Applications "$stage/Applications"
+  # hdiutil occasionally fails with "Resource busy" on CI runners; retry a few times.
+  for attempt in 1 2 3 4 5; do
+    if hdiutil create -volname "$APP_NAME" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"; then
+      break
+    fi
+    [[ $attempt -lt 5 ]] || die "hdiutil create failed"
+    echo "hdiutil failed (attempt $attempt); retrying…"
+    sleep $((attempt * 5))
+  done
+  rm -rf "$stage"
+}
+
+make_dmg() {
+  local app=$1 dmg=$2
+  mkdir -p "$(dirname "$dmg")"
+  rm -f "$dmg"
+  if [[ "${DMG_LAYOUT:-}" == plain ]]; then
+    dmg_layout=plain
+  elif custom_dmg "$app" "$dmg"; then
+    dmg_layout=custom
+  else
+    dmg_layout=plain
+    printf '\n%s\n' "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >&2
+    warn "The custom DMG window (dmgbuild) failed; making a PLAIN DMG instead. It installs fine, but has no background or icon layout. See the dmgbuild output above."
+    printf '%s\n\n' "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" >&2
+  fi
+  [[ "$dmg_layout" == plain ]] && plain_dmg "$app" "$dmg"
+  # Still compressed, still small?
+  hdiutil imageinfo "$dmg" | grep -E '^Format:' || true
+  du -h "$dmg" | cut -f1 | sed 's/^/Size: /'
+}
+
+if [[ "${1:-}" == --dmg-only ]]; then
+  preview_app="${2:-}"
+  [[ -z "$preview_app" || "$preview_app" == /* ]] || preview_app="$invoked_from/$preview_app"
+  [[ -d "$preview_app" ]] || die "usage: Scripts/release.sh --dmg-only <path to Almanac.app>"
+  step "Creating $DIST/preview/$APP_NAME.dmg from $preview_app"
+  make_dmg "${preview_app%/}" "$DIST/preview/$APP_NAME.dmg"
+  echo "Window layout: $dmg_layout. Open it: open $DIST/preview/$APP_NAME.dmg"
+  exit 0
+fi
+[[ $# -eq 0 ]] || die "unknown argument: $1 (Scripts/release.sh [--dmg-only <Almanac.app>])"
 
 # --- Version ---------------------------------------------------------------------------------
 
@@ -126,20 +265,7 @@ codesign --display --verbose=2 "$APP" 2>&1 | grep -E '^(Identifier|Signature|Cod
 # --- DMG -------------------------------------------------------------------------------------
 
 step "Creating $DMG"
-stage="$DIST/dmg-root"
-mkdir -p "$stage"
-ditto "$APP" "$stage/$APP_NAME.app"
-ln -s /Applications "$stage/Applications"
-# hdiutil occasionally fails with "Resource busy" on CI runners; retry a few times.
-for attempt in 1 2 3 4 5; do
-  if hdiutil create -volname "$APP_NAME" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$DMG"; then
-    break
-  fi
-  [[ $attempt -lt 5 ]] || die "hdiutil create failed"
-  echo "hdiutil failed (attempt $attempt); retrying…"
-  sleep $((attempt * 5))
-done
-rm -rf "$stage"
+make_dmg "$APP" "$DMG"
 
 # --- Checksum and appcast --------------------------------------------------------------------
 
@@ -162,6 +288,7 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "version=$VERSION"
     echo "build=$BUILD"
     echo "appcast=$appcast"
+    echo "dmg_layout=$dmg_layout"
   } >>"$GITHUB_OUTPUT"
 fi
 
@@ -169,6 +296,7 @@ echo
 echo "================================================================"
 echo " $DMG  —  Almanac $VERSION (build $BUILD)"
 echo " Signed:     Ad-hoc signed (not notarized by Apple)"
+echo " Window:     $([[ "$dmg_layout" == custom ]] && echo "custom layout" || echo "PLAIN (custom layout failed or was skipped)")"
 echo " Appcast:    $([[ "$appcast" == true ]] && echo "$DIST/appcast.xml" || echo "none")"
 echo " SHA-256:    $(cut -d' ' -f1 "$DMG.sha256")"
 echo "================================================================"

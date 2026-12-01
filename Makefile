@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: bootstrap gen build run test test-e2e lint format catalog-check update-maps release clean help
+.PHONY: bootstrap gen build run test test-e2e lint format catalog-check update-maps release dmg dmg-background clean help
 
 APP_NAME := Almanac
 BUNDLE_ID := io.github.maxmusing.almanac
@@ -23,6 +23,9 @@ help:
 	@echo "  update-maps    build map packs, host them on the maps release, pin them in catalog.json"
 	@echo "  release        dist/Almanac.dmg, ad-hoc signed (VERSION=0.1.0 optional;"
 	@echo "                 see docs/RELEASING.md)"
+	@echo "  dmg            preview the DMG window: package an existing app (APP=…, default"
+	@echo "                 the Debug build) into dist/preview/Almanac.dmg and open it"
+	@echo "  dmg-background redraw Support/dmg/background*.png (needs Pillow)"
 
 bootstrap:
 	@echo "==> Checking Xcode / Metal"
@@ -106,6 +109,18 @@ update-maps:
 
 release:
 	@VERSION="$(VERSION)" BUILD="$(BUILD)" bash Scripts/release.sh
+
+# A second volume named Almanac would mount as "Almanac 1" and lose its background, so eject any
+# open one first.
+dmg:
+	@if [ -d /Volumes/$(APP_NAME) ]; then \
+		echo "/Volumes/$(APP_NAME) is mounted; eject it first: hdiutil detach /Volumes/$(APP_NAME)"; exit 1; \
+	fi
+	@bash Scripts/release.sh --dmg-only "$(or $(APP),$(APP_PATH))"
+	@open dist/preview/$(APP_NAME).dmg
+
+dmg-background:
+	@python3 Scripts/dmg-background.py
 
 clean:
 	@rm -rf $(DERIVED) Almanac.xcodeproj dist
