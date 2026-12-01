@@ -86,17 +86,33 @@ struct LibraryDestinationView: View {
                 LibrarySearchField()
             }
         }
-        // Always there (dimmed off an article), so the toolbar never shifts as articles open.
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button {
-                DS.Motion.snap { browser.page.showFind() }
-            } label: {
-                Image(icon: .magnifyingGlass)
+        // Always there, invisible off an article, so the toolbar never shifts as articles open.
+        if #available(macOS 26.0, *) {
+            ToolbarItem(placement: .primaryAction) {
+                findButton
             }
-            .help("Find in article (⌘F)")
-            .accessibilityLabel("Find in article")
-            .disabled(!isArticle)
+            .sharedBackgroundVisibility(isArticle ? .automatic : .hidden)
+        } else {
+            ToolbarItem(placement: .primaryAction) {
+                findButton
+            }
         }
+    }
+}
+
+extension LibraryDestinationView {
+    fileprivate var findButton: some View {
+        Button {
+            DS.Motion.snap { browser.page.showFind() }
+        } label: {
+            Image(icon: .findInText)
+        }
+        .help("Find in article (⌘F)")
+        .accessibilityLabel("Find in article")
+        .disabled(!isArticle)
+        .opacity(isArticle ? 1 : 0)
+        .allowsHitTesting(isArticle)
+        .accessibilityHidden(!isArticle)
     }
 }
 

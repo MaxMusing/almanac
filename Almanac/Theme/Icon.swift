@@ -25,6 +25,7 @@ struct Icon: View {
         case dotsThree = "ellipsis"
         case drop = "drop"
         case fileText = "doc.text"
+        case findInText = "text.magnifyingglass"
         case gear = "gearshape"
         case hardDrive = "internaldrive"
         case home = "house"
