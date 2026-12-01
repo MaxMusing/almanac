@@ -55,19 +55,30 @@ class Stalled(Exception):
     pass
 
 
+def allocated(path: Path | None) -> int:
+    """Bytes actually on disk. go-pmtiles preallocates its (sparse) output at full size, so the
+    file's length doesn't move while tiles arrive; its allocated blocks do."""
+    if path is None or not path.exists():
+        return 0
+    return path.stat().st_blocks * 512
+
+
 def watched(cmd: list[str], grows: Path | None, timeout: float, log_path: Path) -> None:
-    """Runs `cmd`, killing it when `grows` (and its log) haven't grown for STALL_SECONDS, or
-    after `timeout`. go-pmtiles can hang on a request and never return."""
+    """Runs `cmd`, killing it when `grows` stops filling in for STALL_SECONDS, or after `timeout`.
+    go-pmtiles can hang on a request and never return. Until the output has data, a growing log
+    counts as progress (it's fetching directories); after that only the output's blocks do,
+    since a progress bar can redraw without progress."""
     with log_path.open("w") as out:
         proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, text=True)
         started = last_change = time.time()
-        last = (-1, -1)
+        last_blocks, last_log = 0, 0
         while proc.poll() is None:
             time.sleep(5)
             now = time.time()
-            size = (grows.stat().st_size if grows and grows.exists() else 0, log_path.stat().st_size)
-            if size != last:
-                last, last_change = size, now
+            blocks, log_size = allocated(grows), log_path.stat().st_size
+            if blocks > last_blocks or (blocks == 0 and log_size != last_log):
+                last_change = now
+            last_blocks, last_log = max(blocks, last_blocks), log_size
             reason = None
             if grows is not None and now - last_change > STALL_SECONDS:
                 reason = f"no progress for {STALL_SECONDS} s"
