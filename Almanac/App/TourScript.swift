@@ -29,7 +29,22 @@ enum TourScript {
                 seed(app)
                 app.chat.newChat()
             },
+            // Another three from the pool, from a fixed seed so the screenshot holds still.
+            .init(name: "03b-chat-empty-other-prompts") { app in
+                chatReady(app)
+                app.chat.newChat()
+                var generator = SeededGenerator(seed: 3)
+                app.chat.starters = StarterPrompts.pick(count: 3, using: &generator)
+            },
+            // The three longest prompts in the smallest window: each must still fit on one line.
+            .init(name: "03c-chat-empty-longest-prompts", settle: 1.0) { app in
+                chatReady(app)
+                app.chat.newChat()
+                app.chat.starters = Array(StarterPrompts.longest.prefix(3))
+                resizeMainWindow(NSSize(width: 760, height: 560))
+            },
             .init(name: "04-chat-streaming") { app in
+                resizeMainWindow(UITour.windowSize)
                 select(app, title: bleachTitle)
                 var messages = app.chat.messages
                 if var last = messages.popLast() {
