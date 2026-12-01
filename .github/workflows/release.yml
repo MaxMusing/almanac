@@ -97,6 +97,18 @@ jobs:
           } >>"$GITHUB_OUTPUT"
           echo "Almanac $version (tag $tag, build $build); publish: $PUBLISH"
 
+      # dmgbuild (Scripts/dmg-requirements.txt) lays out the DMG window and needs Python 3.11+.
+      # If this fails, release.sh still makes a plain DMG and warns, so don't fail here.
+      - name: Python for dmgbuild
+        run: |
+          for py in python3.14 python3.13 python3.12 python3.11 python3; do
+            if command -v "$py" >/dev/null && "$py" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+              echo "Using $("$py" --version) for dmgbuild"
+              exit 0
+            fi
+          done
+          brew install python@3.13 || echo "::warning::Couldn't install Python 3.11+; the DMG will have a plain window."
+
       - name: Build, sign and package
         id: package
         env:
