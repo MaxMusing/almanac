@@ -67,6 +67,11 @@ final class AgentTests: XCTestCase {
             "The 2022 prize went to Bob Dylan [1]. It was for new poetic expressions [1].", ledger: l, check: check)
         XCTAssertTrue(mixed.citations.isEmpty)
         XCTAssertEqual(mixed.text, "The 2022 prize went to Bob Dylan. It was for new poetic expressions.")
+        // Nor does the fallback for answers without citations bring a misread source back.
+        let laundered = CitationResolver.resolve(
+            "The 2022 prize went to Bob Dylan [1]. Bob Dylan was awarded the Nobel Prize in Literature for new poetic expressions.",
+            ledger: l, check: check)
+        XCTAssertTrue(laundered.citations.isEmpty, laundered.text)
     }
 
     func testSourcesCitedTogetherShareTheSentencesFigures() {

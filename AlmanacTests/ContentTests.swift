@@ -195,7 +195,11 @@ final class ContentTests: XCTestCase {
         let r = CitationResolver.resolve("长城是中国古代的军事防御工程[1]。大熊猫主要吃竹子[2]。", ledger: l, check: check)
         XCTAssertEqual(r.citations.map(\.title), ["长城", "大熊猫"], "\(r.dropped)")
         let wrong = CitationResolver.resolve("秦始皇统一了六国[2]。", ledger: l, check: check)
-        XCTAssertTrue(wrong.citations.isEmpty, "a sentence the panda article doesn't back")
+        XCTAssertFalse(wrong.citations.contains { $0.title == "大熊猫" }, "a sentence the panda article doesn't back")
+        XCTAssertTrue(wrong.dropped.contains { $0.hasPrefix("[2] 大熊猫: unsupported") }, "\(wrong.dropped)")
+        // With no citation left, the fallback cites the source that does back it.
+        XCTAssertEqual(wrong.citations.map(\.title), ["长城"])
+        XCTAssertEqual(wrong.text, "秦始皇统一了六国[1]。")
     }
 
     func testAnswerInAnotherLanguageThanItsSourcesKeepsItsCitation() {

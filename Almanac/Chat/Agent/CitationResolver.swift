@@ -25,11 +25,14 @@ enum CitationResolver {
     }
 
     /// When an answer cites nothing although the model was shown sources (it forgot the
-    /// markers), the sentences a source clearly supports get one: see `citingSupported`.
+    /// markers, or every one failed), the sentences a source clearly supports get one: see
+    /// `citingSupported`. A source the model misread (credited with a figure it lacks) isn't
+    /// cited again this way.
     static func resolve(_ answer: String, ledger: SourceLedger, check: SupportCheck?) -> Resolution {
         let first = resolveMarkers(answer, ledger: ledger, check: check)
         guard first.citations.isEmpty, let check, !ledger.sources.isEmpty, !saysLibraryLacks(first.text),
-            let cited = citingSupported(first.text, ledger: ledger, check: check)
+            let cited = citingSupported(
+                first.text, ledger: ledger, check: check, excluding: misreadSources(first.checks, check: check))
         else { return first }
         var second = resolveMarkers(cited.text, ledger: ledger, check: check)
         second.dropped = first.dropped + second.dropped
@@ -186,9 +189,9 @@ enum CitationResolver {
     /// the sentence embedding): not on the check's lenient answer without an embedding.
     /// Nil when nothing qualifies.
     static func citingSupported(
-        _ text: String, ledger: SourceLedger, check: SupportCheck, limit: Int = 4
+        _ text: String, ledger: SourceLedger, check: SupportCheck, excluding: Set<Int> = [], limit: Int = 4
     ) -> (text: String, added: [String])? {
-        let sources = ledger.sources.enumerated()
+        let sources = ledger.sources.filter { !excluding.contains($0.id) }.enumerated()
             .sorted { ($0.element.passages.count > 1 ? 0 : 1, $0.offset) < ($1.element.passages.count > 1 ? 0 : 1, $1.offset) }
             .map(\.element)
         var lines = text.components(separatedBy: "\n")
@@ -207,9 +210,11 @@ enum CitationResolver {
                 let bare = clean(sentence).trimmingCharacters(in: CharacterSet(charactersIn: "*_ "))
                 guard !bare.hasSuffix(":"), TextMatch.terms(bare).count >= 4 else { continue }
                 let at = insertionPoint(in: line, sentence: range)
-                let offset = line.distance(from: line.startIndex, to: at) + 1
+                // No space before the marker after Chinese or Japanese: "统一了六国[1]。"
+                let gap = at > line.startIndex && line[line.index(before: at)].unicodeScalars.first.map(TextMatch.isUnspaced) == true ? "" : " "
+                let offset = line.distance(from: line.startIndex, to: at) + gap.count
                 for source in sources {
-                    let candidate = String(line[..<at]) + " [\(source.id)]" + String(line[at...])
+                    let candidate = String(line[..<at]) + gap + "[\(source.id)]" + String(line[at...])
                     let placed = markers(in: candidate).first { candidate.distance(from: candidate.startIndex, to: $0.range.lowerBound) == offset }
                     guard let marker = placed else { continue }
                     let claim = claim(for: marker, in: candidate)
@@ -217,7 +222,7 @@ enum CitationResolver {
                     guard verdict.supported, verdict.missingNumbers.isEmpty, verdict.overlap >= check.overlapPass || verdict.distance != nil
                     else { continue }
                     line = candidate
-                    from += " [\(source.id)]".count
+                    from += (gap + "[\(source.id)]").count
                     added.append("[\(source.id)] \(source.title): \(claim)")
                     break
                 }
@@ -230,7 +235,7 @@ enum CitationResolver {
     /// Where a marker goes in a sentence: before its closing full stop (and bold), else at its end.
     private static func insertionPoint(in line: String, sentence: Range<String.Index>) -> String.Index {
         let text = line[sentence]
-        if let stop = text.range(of: #"[.!?](?:\*\*|__)?$"#, options: .regularExpression) { return stop.lowerBound }
+        if let stop = text.range(of: #"[.!?。！？](?:\*\*|__)?$"#, options: .regularExpression) { return stop.lowerBound }
         return sentence.upperBound
     }
 
