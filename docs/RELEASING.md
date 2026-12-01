@@ -44,13 +44,52 @@ A published release needs `SPARKLE_PRIVATE_KEY`: without it there's no `appcast.
 copies would never hear about the update, so the job fails early. A dry run only warns.
 
 Locally, `make release` (or `make release VERSION=0.1.0`) builds the same ad-hoc signed
-`dist/Almanac.dmg`; set `SPARKLE_PRIVATE_KEY` to also write `dist/appcast.xml`.
+`dist/Almanac.dmg`; set `SPARKLE_PRIVATE_KEY` to also write `dist/appcast.xml`. The DMG's Finder
+window is described in [The DMG window](#the-dmg-window).
 
 ### Why the hardened runtime is off
 
 An ad-hoc signed app with the hardened runtime can't load the ad-hoc signed Sparkle framework:
 library validation treats each ad-hoc signature as a different team, and the app crashes at launch.
 Notarization is what needs the hardened runtime, so without it there's no reason to turn it on.
+
+## The DMG window
+
+`Almanac.dmg` opens as a fixed 660×400 Finder window: Almanac on the left, an arrow, and an
+Applications link on the right, on a warm graphite background with "Drag Almanac to
+Applications". The pieces:
+
+- `Scripts/dmg-background.py` draws `Support/dmg/background.png` and `background@2x.png` (Pillow;
+  `make dmg-background`). Commit the PNGs. `release.sh` joins them into one multi-resolution TIFF
+  with `tiffutil -cathidpicheck` so Finder uses the 2x image on Retina screens.
+- `Scripts/dmg-settings.py` is the [dmgbuild](https://github.com/dmgbuild/dmgbuild) layout: window
+  size, icon positions and size, no toolbar, sidebar or status bar, the app icon as the volume icon.
+  Its window size and icon positions must match the background script.
+- dmgbuild writes the window's `.DS_Store` itself, with no Finder or AppleScript, so it behaves the
+  same locally and on CI runners. It's pinned with hashes in `Scripts/dmg-requirements.txt` and
+  installed into `build/dmgbuild-venv` on first use; it needs Python 3.11+ (`brew install
+  python@3.13`; macOS's own `python3` is too old).
+
+The background is a mid-tone on purpose: Finder draws icon labels in black in light mode and white
+in dark mode, but the picture doesn't change, so its luminance sits between the two and both get
+about 4.5:1 contrast.
+
+If dmgbuild can't be installed or fails three times, `release.sh` falls back to the old plain DMG
+(same contents, default Finder window) and prints a loud warning (a `::warning` annotation in
+Actions) rather than failing the release. `DMG_LAYOUT=plain` forces the plain DMG. Either way it's
+a compressed UDZO image.
+
+To preview the window without a release, eject any mounted Almanac volume (a second one mounts as
+"Almanac 1" and loses its background), then:
+
+```bash
+make dmg                                   # packages the Debug build (make build first)
+make dmg APP=dist/Almanac.app              # or any Almanac.app
+```
+
+That's `Scripts/release.sh --dmg-only <app>`: it writes `dist/preview/Almanac.dmg` and opens it.
+Check it in both light and dark mode. Finder caches a volume's window, so if a change doesn't
+show, eject, rebuild and open again.
 
 ## Sparkle updates
 
