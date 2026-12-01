@@ -148,6 +148,42 @@ static BOOL AlmanacIsNonArticleItem(const std::string &title, const std::string 
     return hits;
 }
 
+- (nullable AlmanacZimHit *)articleNamed:(NSString *)name {
+    if (name.length == 0) return nil;
+    std::string path = [name stringByReplacingOccurrencesOfString:@" " withString:@"_"].UTF8String ?: "";
+    std::string title = [name stringByReplacingOccurrencesOfString:@"_" withString:@" "].UTF8String ?: "";
+    for (int attempt = 0; attempt < 2; attempt++) {
+        try {
+            zim::Entry entry = attempt == 0 ? _archive->getEntryByPath(path) : _archive->getEntryByTitle(title);
+            zim::Item item = entry.getItem(true);
+            if (item.getMimetype().rfind("text/html", 0) != 0) return nil;
+            if (AlmanacIsNonArticleItem(item.getTitle(), item.getPath())) return nil;
+            AlmanacZimHit *hit = [AlmanacZimHit new];
+            hit.path = [NSString stringWithUTF8String:item.getPath().c_str()] ?: @"";
+            hit.title = [NSString stringWithUTF8String:item.getTitle().c_str()] ?: hit.path;
+            hit.score = 1.0f;
+            return hit;
+        } catch (...) {
+            continue;
+        }
+    }
+    return nil;
+}
+
+- (NSInteger)estimatedMatches:(NSString *)query {
+    if (query.length == 0) return 0;
+    try {
+        if (!_archive->hasFulltextIndex()) return 0;
+        std::vector<zim::Archive> archives = {*_archive};
+        zim::Searcher searcher(archives);
+        auto search = searcher.search(zim::Query(std::string(query.UTF8String ?: "")));
+        return (NSInteger)search.getEstimatedMatches();
+    } catch (const std::exception &ex) {
+        NSLog(@"Almanac ZIM count error: %s", ex.what());
+    }
+    return 0;
+}
+
 - (nullable AlmanacZimContent *)contentAtPath:(NSString *)path {
     if (path.length == 0) return nil;
     NSArray<NSString *> *candidates = @[

@@ -35,6 +35,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSString *)mainPagePath;
 - (nullable NSString *)plainTextAtPath:(NSString *)path maxChars:(NSInteger)maxChars;
 
+/// The HTML article at exactly this path or title ("Burn", "World_War_II"), following
+/// redirects ("CPR" → "Cardiopulmonary resuscitation"); nil when there is none.
+- (nullable AlmanacZimHit *)articleNamed:(NSString *)name NS_SWIFT_NAME(article(named:));
+/// Roughly how many articles full-text search finds for `query`; 0 without a full-text index.
+- (NSInteger)estimatedMatches:(NSString *)query NS_SWIFT_NAME(estimatedMatches(_:));
 /// Title suggestions only (no full-text pass), for search-as-you-type.
 - (NSArray<AlmanacZimHit *> *)suggest:(NSString *)query limit:(NSInteger)limit;
 /// A random HTML article path, skipping category and file pages.

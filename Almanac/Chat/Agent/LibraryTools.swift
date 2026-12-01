@@ -137,7 +137,7 @@ struct LibrarySearchTool: AgentTool {
     ) -> [[(hit: LibrarySearchHit, text: String)]] {
         // Searching an archive from two threads at once throws inside libzim, so only the
         // HTML-to-text conversion runs concurrently.
-        let hits = queries.map { reader.search($0, limit: perQueryLimit + 2) }
+        let hits = queries.map { reader.find($0, limit: perQueryLimit + 3) }
         let pages = hits.flatMap { $0 }.map { hit in
             (hit: hit, html: reader.readHTML(archiveID: hit.archiveID, path: hit.path)?.html)
         }
@@ -154,12 +154,35 @@ struct LibrarySearchTool: AgentTool {
         }
         return found.indices.map { i in
             let query = Set(TextMatch.terms(queries[i]))
-            let relevant = found[i].filter { isRelevant($0.hit.title, opening: String($0.text.prefix(400)), to: query) }
-            // The article the query names ("Singapore") before ones that mention it ("Singapore/Marina Bay").
-            return relevant.enumerated().sorted { a, b in
-                let (x, y) = (titleMatch(a.element.hit.title, query), titleMatch(b.element.hit.title, query))
-                return x != y ? x > y : a.offset < b.offset
-            }.map(\.element)
+            // An article the query names is about it, whatever its opening says.
+            let relevant = found[i].filter {
+                $0.hit.nameWords > 0 || isRelevant($0.hit.title, opening: String($0.text.prefix(400)), to: query)
+            }
+            let ranked = rank(
+                relevant.map { (hit: $0.hit, opening: String($0.text.prefix(3000))) }, query: query)
+            var titles = Set<String>()
+            // The same article from two archives (WikiMed and Wikipedia) is shown once.
+            return ranked.map { relevant[$0] }.filter { titles.insert($0.hit.title.lowercased()).inserted }
+        }
+    }
+
+    /// The order to show a query's hits in, as indices: articles the query names, longest
+    /// name first ("Sprained ankle" before "Sprain"); then by how much of the title is in the
+    /// query ("Singapore" before "Singapore/Marina Bay"); then by how many of the query's
+    /// terms the opening has; then as found.
+    nonisolated static func rank(_ hits: [(hit: LibrarySearchHit, opening: String)], query: Set<String>) -> [Int] {
+        let keys = hits.map { hit, opening in
+            (
+                named: hit.nameWords, title: titleMatch(hit.title, query),
+                covered: query.intersection(TextMatch.terms(hit.title + "\n" + opening)).count
+            )
+        }
+        return keys.indices.sorted { a, b in
+            let (x, y) = (keys[a], keys[b])
+            if x.named != y.named { return x.named > y.named }
+            if x.title != y.title { return x.title > y.title }
+            if x.covered != y.covered { return x.covered > y.covered }
+            return a < b
         }
     }
 

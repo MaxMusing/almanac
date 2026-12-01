@@ -7,6 +7,9 @@ struct LibrarySearchHit: Identifiable, Hashable, Sendable {
     var path: String
     var snippet: String?
     var score: Float
+    /// For an article found by its name ("Burn" for "first aid for burns"), how many of the
+    /// query's words the name has; 0 when full-text search found it.
+    var nameWords = 0
 }
 
 @MainActor
@@ -208,15 +211,57 @@ struct LibraryReader: Sendable {
 
     func search(_ query: String, limit: Int = 8) -> [LibrarySearchHit] {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        var results: [LibrarySearchHit] = []
-        for id in archiveIDs {
-            guard let archive = zim.archive(withID: id) else { continue }
-            for h in archive.search(query, limit: limit) where LibraryService.isArticle(title: h.title, path: h.path) {
-                results.append(
-                    LibrarySearchHit(archiveID: id, title: h.title, path: h.path, snippet: h.snippet, score: h.score))
+        let lists = archiveIDs.compactMap { id in
+            zim.archive(withID: id).map { archive in
+                archive.search(query, limit: limit).filter { LibraryService.isArticle(title: $0.title, path: $0.path) }
+                    .map { LibrarySearchHit(archiveID: id, title: $0.title, path: $0.path, snippet: $0.snippet, score: $0.score) }
             }
         }
-        return Array(results.sorted { $0.score > $1.score }.prefix(limit))
+        return LibraryQuery.merge(lists, limit: limit)
+    }
+
+    /// Search for the agent's queries, which read like questions ("how to do CPR on an adult
+    /// steps"). Besides full-text search, each archive gives the articles the query names
+    /// ("Burn" for "first aid for burns", "CPR" → "Cardiopulmonary resuscitation") and, when
+    /// the whole query finds too little, the results of looser queries (see `LibraryQuery`).
+    func find(_ query: String, limit: Int) -> [LibrarySearchHit] {
+        let words = LibraryQuery.words(query)
+        guard !words.isEmpty else { return search(query, limit: limit) }
+        let lists = archiveIDs.compactMap { id in
+            zim.archive(withID: id).map { find(query, words: words, in: $0, archiveID: id, limit: limit) }
+        }
+        return LibraryQuery.merge(lists, limit: limit)
+    }
+
+    private func find(
+        _ query: String, words: [String], in archive: AlmanacZimArchive, archiveID: String, limit: Int
+    ) -> [LibrarySearchHit] {
+        let key = LibraryQuery.keyWords(words)
+        var counts: [String: Int] = [:]
+        if key.count > 1 {
+            for word in key { counts[word.lowercased()] = archive.estimatedMatches(word) }
+        }
+        var hits: [LibrarySearchHit] = []
+        var seen = Set<String>()
+        func add(_ hit: AlmanacZimHit, nameWords: Int = 0) {
+            guard LibraryService.isArticle(title: hit.title, path: hit.path), seen.insert(hit.path).inserted else { return }
+            hits.append(
+                LibrarySearchHit(
+                    archiveID: archiveID, title: hit.title, path: hit.path, snippet: hit.snippet, score: hit.score,
+                    nameWords: nameWords))
+        }
+        let topic = key.count == 1 ? key.first : LibraryQuery.rarest(key, counts: counts)
+        for name in LibraryQuery.phrases(LibraryQuery.tokens(query)) + (topic.map { [$0] } ?? []) {
+            if let hit = LibraryQuery.nameVariants(name).lazy.compactMap({ archive.article(named: $0) }).first {
+                add(hit, nameWords: LibraryQuery.weight(ofName: name))
+            }
+        }
+        let named = hits.count
+        for hit in archive.search(query, limit: limit) { add(hit) }
+        for fallback in LibraryQuery.fallbacks(words: words, keyWords: key, counts: counts) where hits.count - named < limit {
+            for hit in archive.search(fallback, limit: limit) { add(hit) }
+        }
+        return hits
     }
 
     func readHTML(archiveID: String, path: String) -> (title: String, html: Data, mime: String)? {

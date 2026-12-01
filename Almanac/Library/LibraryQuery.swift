@@ -1,0 +1,140 @@
+import Foundation
+
+/// Turns the model's conversational queries ("how to do CPR on an adult steps") into what
+/// libzim can find. Its full-text search needs every word of a query, and in a small archive
+/// (WikiMed mini keeps only each article's opening) the article about the topic often lacks
+/// the extra ones, so "first aid for burns" misses `Burn`. So besides the full query, search
+/// also looks up the articles the query names and tries looser queries.
+enum LibraryQuery {
+    /// The query's words in order and as written ("CPR", "Parkinson's", "heat-stroke").
+    static func tokens(_ query: String) -> [String] {
+        let marks = CharacterSet(charactersIn: "'’-")
+        return query.components(separatedBy: CharacterSet.alphanumerics.union(marks).inverted)
+            .map { $0.trimmingCharacters(in: marks) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// The query's words without stop words.
+    static func words(_ query: String) -> [String] { tokens(query).filter { !isStopWord($0) } }
+
+    static func isStopWord(_ word: String) -> Bool {
+        (word.count < 2 && word.first?.isNumber != true) || TextMatch.stopWords.contains(word.lowercased())
+    }
+
+    /// Words that frame a question rather than name its topic: "steps" in "CPR steps",
+    /// "first aid" in "first aid for burns".
+    static let filler: Set<String> = [
+        "steps", "step", "guide", "guides", "guidelines", "guideline", "instructions", "instruction", "procedure",
+        "procedures", "tips", "way", "ways", "method", "methods", "technique", "techniques", "treat", "treating",
+        "treated", "treatment", "treatments", "home", "make", "making", "get", "getting", "use", "using", "best",
+        "first", "aid", "basic", "basics", "overview", "facts", "fact", "information", "info", "explained", "explain",
+        "meaning", "definition", "list", "examples", "example", "symptoms", "symptom", "signs", "sign", "cause",
+        "causes", "prevent", "prevention", "date", "year", "years", "happen", "happened", "end", "ended", "start",
+        "started", "begin", "began", "adult", "adults", "child", "children", "person", "someone", "people",
+        "emergency", "safe", "safely", "need", "needs", "recommended", "recommendation", "recommendations", "stop",
+        "stopping", "control", "fix", "help", "relieve", "relief", "cure", "manage", "handle", "remedy", "remedies",
+    ]
+
+    static func isFiller(_ word: String) -> Bool { filler.contains(word.lowercased()) }
+
+    /// The words that name the topic: `words` without filler, or all of them when only filler is left.
+    static func keyWords(_ words: [String]) -> [String] {
+        let key = words.filter { !isFiller($0) }
+        return key.isEmpty ? words : key
+    }
+
+    /// Runs of two to five tokens that could be an article's title, longest first: "sprained
+    /// ankle" in "treat sprained ankle", "Georgia on my mind". A run doesn't start or end with
+    /// a stop word, and filler alone ("first aid") doesn't count.
+    static func phrases(_ tokens: [String]) -> [String] {
+        guard tokens.count > 1 else { return [] }
+        var out: [String] = []
+        for length in stride(from: min(tokens.count, 5), through: 2, by: -1) {
+            for start in 0...(tokens.count - length) {
+                let run = tokens[start..<start + length]
+                guard let first = run.first, let last = run.last, !isStopWord(first), !isStopWord(last),
+                    run.contains(where: { !isStopWord($0) && !isFiller($0) })
+                else { continue }
+                let phrase = run.joined(separator: " ")
+                if !out.contains(phrase) { out.append(phrase) }
+            }
+        }
+        return Array(out.prefix(16))
+    }
+
+    /// How many words of a name aren't stop words: how specific a match on it is.
+    static func weight(ofName name: String) -> Int { words(name).count }
+
+    /// Paths to try for a name: as typed, in sentence and title case, in capitals when it's a
+    /// short acronym ("cpr"), each also with its last word singular ("Burns" → "Burn").
+    static func nameVariants(_ name: String) -> [String] {
+        let words = name.split(separator: " ").map(String.init)
+        guard let first = words.first else { return [] }
+        func capitalized(_ word: String) -> String { word.prefix(1).uppercased() + word.dropFirst() }
+        var forms = [
+            [capitalized(first)] + words.dropFirst(),
+            [capitalized(first.lowercased())] + words.dropFirst().map { $0.lowercased() },
+            words.map(capitalized),
+        ]
+        if words.count == 1, first.count <= 5 { forms.append([first.uppercased()]) }
+        var out: [String] = []
+        for form in forms {
+            for variant in [form, Array(form.dropLast()) + [singular(form[form.count - 1])]] {
+                let path = variant.joined(separator: "_")
+                if !out.contains(path) { out.append(path) }
+            }
+        }
+        return out
+    }
+
+    /// An English plural made singular ("burns" → "burn", "injuries" → "injury"); other words as they are.
+    static func singular(_ word: String) -> String {
+        let lower = word.lowercased()
+        if lower.count > 4, lower.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
+        if lower.count > 4, ["ches", "shes", "xes", "sses"].contains(where: lower.hasSuffix) { return String(word.dropLast(2)) }
+        if lower.count > 3, lower.hasSuffix("s"), !["ss", "us", "is"].contains(where: lower.hasSuffix) {
+            return String(word.dropLast())
+        }
+        return word
+    }
+
+    /// The key word the fewest articles contain, which is most likely the topic: "CPR", not
+    /// "adult". `counts` are full-text match counts by lowercased word; numbers don't count.
+    static func rarest(_ words: [String], counts: [String: Int]) -> String? {
+        words.filter { !isNumber($0) && counts[$0.lowercased(), default: 0] > 0 }
+            .min { counts[$0.lowercased(), default: 0] < counts[$1.lowercased(), default: 0] }
+    }
+
+    /// Looser full-text queries for when the whole query finds too little: the key words the
+    /// archive has, then its two rarest, then the rarest alone.
+    static func fallbacks(words: [String], keyWords: [String], counts: [String: Int]) -> [String] {
+        let relaxed = keyWords.filter { !isNumber($0) && counts[$0.lowercased(), default: 0] > 0 }
+        var out: [String] = []
+        if !relaxed.isEmpty, relaxed != words { out.append(relaxed.joined(separator: " ")) }
+        if relaxed.count > 2 {
+            let rare = Set(relaxed.sorted { counts[$0.lowercased(), default: 0] < counts[$1.lowercased(), default: 0] }.prefix(2))
+            out.append(relaxed.filter(rare.contains).joined(separator: " "))
+        }
+        if relaxed.count > 1, let rarest = rarest(relaxed, counts: counts) { out.append(rarest) }
+        return out
+    }
+
+    private static func isNumber(_ word: String) -> Bool { word.allSatisfy(\.isNumber) }
+
+    /// Each archive's hits, best first, merged so that every archive gets a fair share: Xapian
+    /// scores are relative to their own archive, so a big archive with many weak matches
+    /// (repair guides for "burns") would otherwise crowd out a small one with the article.
+    /// Within a rank, articles found by name come first.
+    static func merge(_ lists: [[LibrarySearchHit]], limit: Int) -> [LibrarySearchHit] {
+        var out: [LibrarySearchHit] = []
+        var seen = Set<String>()
+        var rank = 0
+        while out.count < limit, lists.contains(where: { rank < $0.count }) {
+            let row = lists.compactMap { rank < $0.count ? $0[rank] : nil }
+                .sorted { ($0.nameWords, $0.score) > ($1.nameWords, $1.score) }
+            for hit in row where out.count < limit && seen.insert(hit.id).inserted { out.append(hit) }
+            rank += 1
+        }
+        return out
+    }
+}
