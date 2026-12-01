@@ -31,7 +31,7 @@ except ImportError:
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "Support", "dmg")
 
-# Points (1x). Must match Scripts/dmg-settings.py.
+# Points (1x). Must match Scripts/dmg-settings.py (CONTENT, icon_locations, icon_size).
 WINDOW = (660, 400)
 APP_SLOT = (165, 180)
 APPLICATIONS_SLOT = (495, 180)

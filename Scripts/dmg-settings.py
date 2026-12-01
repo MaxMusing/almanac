@@ -30,8 +30,12 @@ if defines.get("icon"):
 # A multi-resolution TIFF (1x + 2x), copied into the image as the hidden .background.tiff.
 background = defines["background"]
 
-# 660 × 400 points, matching WINDOW in Scripts/dmg-background.py. Origin is where it opens.
-window_rect = ((200, 140), (660, 400))
+# WindowBounds is the whole window frame, title bar included, so the height is the 400 pt art
+# (WINDOW in Scripts/dmg-background.py) plus Finder's ~28 pt title bar. Icon positions below are in
+# content coordinates and need no adjustment. Origin is where the window opens.
+CONTENT = (660, 400)
+TITLE_BAR = 28
+window_rect = ((200, 140), (CONTENT[0], CONTENT[1] + TITLE_BAR))
 default_view = "icon-view"
 show_status_bar = False
 show_tab_view = False
