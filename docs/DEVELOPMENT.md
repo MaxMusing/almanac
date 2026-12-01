@@ -74,6 +74,19 @@ A model can be picked only if its weights fit in three quarters of the Mac's mem
 - **Storage:** GRDB / SQLite for threads and memory facts
 - **Catalog:** hand-edited `catalog/catalog.json` (models pinned to Hugging Face revisions, including config, tokenizer and chat template files)
 
+## Citation check
+
+Practical questions (burn first aid, CPR, choking, safe drinking water, when World War II ended, a sprained ankle, heat stroke, hypothermia, bleeding) must be answered from the Library, with inline `[n]` markers and source chips. `Scripts/agent_eval_citations.json` runs them through the real app and installed model, and `Scripts/agent_eval_cited.py` checks each answer: whether it searched, how many chips it got, and PASS when it has at least one chip and one inline marker. It exits 1 if any question fails. Its `article` column says whether a chip is one of the articles the question lists under `expect`; that column is for information only, because what a Library holds varies.
+
+```bash
+make build
+EVAL_QUESTIONS=Scripts/agent_eval_citations.json Scripts/agent-eval.sh /tmp/eval-cited
+Scripts/agent_eval_cited.py /tmp/eval-cited
+Scripts/agent_eval_summary.py /tmp/eval-cited   # timings, queries and dropped citations
+```
+
+The Library this was tuned on is Top 100 articles, WikiMed mini, Wikivoyage and iFixit. For the general question set, and for comparing models, see [MAINTAINING.md](MAINTAINING.md#evaluating).
+
 ## Screenshots
 
 `Scripts/ui-tour.sh <out-dir>` snapshots every screen of the real app window in light and dark, on a throwaway data root that links to your real models and Library. Add `--e2e "question"` for a real model answer. The images in `docs/images/` were made this way.
