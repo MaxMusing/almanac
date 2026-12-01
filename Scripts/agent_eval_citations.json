@@ -1,0 +1,11 @@
+[
+  {"id": "c1", "kind": "medical", "q": "What's the first aid for a burn?", "expect": ["Burn", "Burns"]},
+  {"id": "c2", "kind": "medical", "q": "How do I do CPR on an adult?", "expect": ["Cardiopulmonary resuscitation"]},
+  {"id": "c3", "kind": "medical", "q": "What should I do if someone is choking?", "expect": ["Choking", "Heimlich maneuver"]},
+  {"id": "c4", "kind": "safety", "q": "How can I make water safe to drink in an emergency?", "expect": ["Portable water purification", "Water purification", "Water purification tablets", "Drinking water", "Boiling"]},
+  {"id": "c5", "kind": "factual", "q": "When did World War II end?", "expect": ["World War II", "End of World War II in Europe", "Surrender of Japan", "Victory in Europe Day", "Pacific War", "World War II in Europe"]},
+  {"id": "c6", "kind": "medical", "q": "How do I treat a sprained ankle?", "expect": ["Sprained ankle", "Sprain"]},
+  {"id": "c7", "kind": "medical", "q": "What are the signs of heat stroke, and what should I do?", "expect": ["Heat stroke", "Hyperthermia", "Heat illness"]},
+  {"id": "c8", "kind": "medical", "q": "How do I help someone with hypothermia?", "expect": ["Hypothermia"]},
+  {"id": "c9", "kind": "medical", "q": "How do I stop heavy bleeding from a cut?", "expect": ["Bleeding", "Hemostasis", "Tourniquet", "Wound"]}
+]
