@@ -23,9 +23,11 @@ struct ReaderPanel: View {
                     ZimWebView(citation: c, state: web)
                         .id(c.id)
                         .accessibilityLabel(web.title ?? c.title)
-                        // Revealed once styled and scrolled to the cited passage.
-                        .opacity(web.readyID == c.id ? 1 : 0)
-                        .animation(DS.Motion.reveal, value: web.readyID)
+                        // Revealed once styled, scrolled to the cited passage and drawn there.
+                        // Only the opacity animates, and only on the way in.
+                        .animation(web.readyID == c.id ? DS.Motion.reveal : nil) {
+                            $0.opacity(web.readyID == c.id ? 1 : 0)
+                        }
                     askButton
                         .padding(.bottom, 18)
                 } else {
@@ -375,8 +377,12 @@ struct ZimWebView: NSViewRepresentable {
             if let shown = ArticleRenderer.article(from: url) {
                 js += LibraryService.shared.attribution(archiveID: shown.archiveID).script
             }
-            webView.evaluateJavaScript(js) { [weak self] _, _ in
-                MainActor.assumeIsolated { self?.reveal() }
+            Task { [weak self] in
+                _ = await webView.evaluateString(js, timeout: .seconds(2))
+                // The jump to the passage is drawn before the page shows, so it never moves on screen.
+                await webView.nextFrames(timeout: .milliseconds(100))
+                guard let self, self.shownURL == url else { return }
+                self.reveal()
             }
         }
 

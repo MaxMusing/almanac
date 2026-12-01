@@ -86,16 +86,16 @@ struct LibraryDestinationView: View {
                 LibrarySearchField()
             }
         }
+        // Always there (dimmed off an article), so the toolbar never shifts as articles open.
         ToolbarItemGroup(placement: .primaryAction) {
-            if case .article = browser.route {
-                Button {
-                    DS.Motion.snap { browser.page.showFind() }
-                } label: {
-                    Image(icon: .magnifyingGlass)
-                }
-                .help("Find in article (⌘F)")
-                .accessibilityLabel("Find in article")
+            Button {
+                DS.Motion.snap { browser.page.showFind() }
+            } label: {
+                Image(icon: .magnifyingGlass)
             }
+            .help("Find in article (⌘F)")
+            .accessibilityLabel("Find in article")
+            .disabled(!isArticle)
         }
     }
 }

@@ -297,7 +297,8 @@ final class ArticlePageController: NSObject, ObservableObject {
         closeFind()
         self.ref = ref
         title = ref.title
-        outline = []
+        // The outline stays (hidden) until the new page's replaces it, so the contents column
+        // doesn't go and come back, resizing the page, on every open.
         currentSection = nil
         pendingScrollY = scrollY
         self.scrollY = scrollY
@@ -418,6 +419,10 @@ final class ArticlePageController: NSObject, ObservableObject {
 
     /// Styles the page, restores the scroll position and shows it. Runs once per load, on the
     /// page's ready message or, failing that, when the load finishes.
+    ///
+    /// The outline decides whether the contents column is beside the page, which changes the
+    /// page's width. So the outline is published first, the page gets to lay out and draw at its
+    /// final width, and only then is it scrolled into place and shown: nothing reflows on screen.
     private func reveal(_ ref: ArticleRef) {
         guard self.ref == ref, readyRef == nil, revealing != ref, problem == nil,
             ArticleRenderer.url(webView.url, shows: ref.archiveID, ref.path)
@@ -429,30 +434,51 @@ final class ArticlePageController: NSObject, ObservableObject {
             fragment.map { "window.almanacPage.scrollTo(\(ArticleRenderer.jsString($0)));" }
             ?? "window.scrollTo(0, \(pendingScrollY));"
         fragment = nil
-        let js = """
+        let decorate = """
             (function(){
               window.almanacPage.decorate(\(ArticleRenderer.jsString(sourceLine)));
               \(LibraryService.shared.attribution(archiveID: ref.archiveID).script)
-              \(place)
               return JSON.stringify(window.almanacPage.outline());
             })();
             """
-        webView.evaluateJavaScript(js) { [weak self] result, _ in
-            MainActor.assumeIsolated {
-                guard let self, self.ref == ref, self.revealing == ref else { return }
-                if let json = result as? String, let data = json.data(using: .utf8),
-                    let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-                {
-                    self.outline = items.compactMap { item in
-                        guard let id = item["id"] as? String, let text = item["text"] as? String else { return nil }
-                        return Heading(id: id, text: text, level: (item["level"] as? NSNumber)?.intValue ?? 2)
-                    }
-                }
-                self.watchdog?.cancel()
-                self.readyRef = ref
-                ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .shown)
-                self.onLoaded?(ArticleRef(archiveID: ref.archiveID, path: ref.path, title: pageTitle))
+        Task { [weak self] in
+            guard let self else { return }
+            let json = await self.webView.evaluateString(decorate, timeout: .seconds(2))
+            guard self.ref == ref, self.revealing == ref else { return }
+            let headings = Self.headings(fromJSON: json)
+            let resizes = Self.showsContents(headings) != Self.showsContents(self.outline)
+            self.outline = headings
+            if resizes {
+                // SwiftUI resizes the web view on its next pass; then let the page draw at that width.
+                try? await Task.sleep(for: .milliseconds(16))
+                await self.webView.nextFrames(timeout: .milliseconds(150))
+                guard self.ref == ref, self.revealing == ref else { return }
             }
+            _ = await self.webView.evaluateString("(function(){ \(place) return ''; })();", timeout: .seconds(1))
+            await self.webView.nextFrames(timeout: .milliseconds(100))
+            guard self.ref == ref, self.revealing == ref else { return }
+            self.watchdog?.cancel()
+            self.readyRef = ref
+            ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .shown)
+            self.onLoaded?(ArticleRef(archiveID: ref.archiveID, path: ref.path, title: pageTitle))
+        }
+    }
+
+    /// Fewest headings for a contents column beside the article (when the window is wide enough).
+    nonisolated static let contentsMinHeadings = 3
+
+    nonisolated static func showsContents(_ outline: [Heading]) -> Bool {
+        outline.count >= contentsMinHeadings
+    }
+
+    /// The page script's `outline()` result: `[{id, text, level}]` as JSON.
+    nonisolated static func headings(fromJSON json: String?) -> [Heading] {
+        guard let data = json?.data(using: .utf8),
+            let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+        else { return [] }
+        return items.compactMap { item in
+            guard let id = item["id"] as? String, let text = item["text"] as? String else { return nil }
+            return Heading(id: id, text: text, level: (item["level"] as? NSNumber)?.intValue ?? 2)
         }
     }
 
@@ -623,6 +649,28 @@ extension WKWebView {
         await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
             let once = ResumeOnce(continuation)
             evaluateJavaScript(js) { result, _ in once.resume(result as? String) }
+            Task { @MainActor in
+                try? await Task.sleep(for: timeout)
+                once.resume(nil)
+            }
+        }
+    }
+}
+
+extension WKWebView {
+    /// Returns once the page has drawn two more frames, so a resize or scroll made before the call
+    /// is on screen; or after `timeout`, for a page that isn't drawing.
+    func nextFrames(timeout: Duration) async {
+        let js = """
+            await new Promise(function(done) {
+              var timer = setTimeout(done, 250);
+              requestAnimationFrame(function() { requestAnimationFrame(function() { clearTimeout(timer); done(); }); });
+            });
+            return '';
+            """
+        _ = await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            let once = ResumeOnce(continuation)
+            callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { _ in once.resume(nil) }
             Task { @MainActor in
                 try? await Task.sleep(for: timeout)
                 once.resume(nil)

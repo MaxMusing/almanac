@@ -42,6 +42,24 @@ final class LibraryPageTests: XCTestCase {
         XCTAssertFalse(ArticlePageController.isCancellation(NSError(domain: NSURLErrorDomain, code: NSURLErrorFileDoesNotExist)))
     }
 
+    func testOutlineParsesThePageScriptsJSON() {
+        let json = #"[{"id":"Anatomy","text":"Anatomy","level":2},{"id":"Wings","text":"Wings","level":3},{"text":"no id"}]"#
+        let headings = ArticlePageController.headings(fromJSON: json)
+        XCTAssertEqual(headings.map(\.id), ["Anatomy", "Wings"])
+        XCTAssertEqual(headings.map(\.level), [2, 3])
+        XCTAssertEqual(ArticlePageController.headings(fromJSON: nil), [])
+        XCTAssertEqual(ArticlePageController.headings(fromJSON: "not json"), [])
+    }
+
+    /// The contents column (and so the page's width) only changes when the heading count crosses
+    /// the threshold; that's when the page is left to lay out again before it's shown.
+    func testContentsColumnNeedsThreeHeadings() {
+        let heading = { (i: Int) in ArticlePageController.Heading(id: "h\(i)", text: "H\(i)", level: 2) }
+        XCTAssertFalse(ArticlePageController.showsContents([]))
+        XCTAssertFalse(ArticlePageController.showsContents((0..<2).map(heading)))
+        XCTAssertTrue(ArticlePageController.showsContents((0..<3).map(heading)))
+    }
+
     func testThePageShownLoads() {
         let decision = ArticlePageController.decide(url("Bird"), type: .other, showing: ref("Bird"), requested: true)
         XCTAssertEqual(decision, .allow)

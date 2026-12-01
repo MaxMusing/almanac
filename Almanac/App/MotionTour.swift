@@ -162,6 +162,36 @@ enum MotionTour {
                 app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
                 await wait(0.6)
             },
+            // The first article opened after launch (cold web view), then a second one from home:
+            // each should appear in place with one short fade, nothing sliding or reflowing.
+            Scene(name: "m9-library-open", prepare: chatReady) { app in
+                app.chat.readerVisible = false
+                app.browser.resetForTour()
+                app.chat.libraryOpen = true
+                app.browser.loadFeatured()
+                await wait(1.2)
+                for (pass, title) in ["Earth", "Moon"].enumerated() {
+                    let ref =
+                        (pass == 0 ? app.browser.featured?.ref : nil)
+                        ?? app.library.reader.article(titled: title, preferring: app.library.primaryArchiveID)
+                    guard let ref else {
+                        UITour.log("m9: no article \(title)")
+                        continue
+                    }
+                    app.browser.openArticle(ref)
+                    let started = Date()
+                    while app.browser.page.readyRef == nil, Date().timeIntervalSince(started) < 10 { await wait(0.02) }
+                    for frame in ["a", "b", "c"] {
+                        snapshot("m9-open\(pass + 1)-\(frame)")
+                        await wait(0.12)
+                    }
+                    UITour.log("m9: \(ref.path) shown in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
+                    await wait(1.2)
+                    app.browser.open(.home)
+                    await wait(0.8)
+                }
+                app.chat.libraryOpen = false
+            },
         ]
         if let question = UITour.e2eQuestion {
             scenes.append(

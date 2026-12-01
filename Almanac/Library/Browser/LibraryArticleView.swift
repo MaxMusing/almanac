@@ -16,17 +16,21 @@ struct LibraryArticleView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let contents = !page.failed && page.outline.count >= 3 && geo.size.width >= Self.contentsMinWidth
+            let contents =
+                !page.failed && ArticlePageController.showsContents(page.outline) && geo.size.width >= Self.contentsMinWidth
+            // Only opacity animates, and only on the way in: the page and its contents appear in place
+            // once laid out, and hide at once when the next article starts loading.
+            let shown = page.readyRef != nil && page.readyRef == page.ref && !page.failed
             HStack(spacing: 0) {
                 if contents {
                     ArticleContentsColumn(page: page)
                         .frame(width: 232)
-                        .transition(.opacity)
+                        .animation(shown ? DS.Motion.reveal : nil) { $0.opacity(shown ? 1 : 0) }
+                        .allowsHitTesting(shown)
                 }
                 ZStack(alignment: .bottom) {
                     ArticlePageWebView(page: page, active: active)
-                        .opacity(page.readyRef == page.ref && !page.failed ? 1 : 0)
-                        .animation(DS.Motion.reveal, value: page.readyRef)
+                        .animation(shown ? DS.Motion.reveal : nil) { $0.opacity(shown ? 1 : 0) }
                     if page.failed {
                         failure
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
