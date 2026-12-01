@@ -4,21 +4,56 @@ The recurring manual work that keeps Almanac current: models, Library editions, 
 
 ## Models
 
+### Memory tiers
+
+Almanac recommends one model for each size of Mac. Being opinionated keeps onboarding to one obvious choice.
+
+| Mac memory | Recommended | Download | Why |
+|---|---|---|---|
+| 16 and 18 GB | Gemma 4 12B | 6.8 GB | Picked over Qwen3.5 9B (now retired), which served the same Macs; one recommendation per tier is enough. |
+| 24 GB | Gemma 4 26B A4B | 15.4 GB | Mixture of experts (about 4B parameters active per word): smarter than the 12B and still quick. |
+| 32, 36, 48 and 64 GB | Qwen3.6 35B-A3B | 20.4 GB | Mixture of experts (3B active): the most capable model that fits 32 GB and stays quick. 64 GB Macs keep it rather than an 8-bit build (see below). |
+| 96 GB and up | Qwen3.5 122B-A10B | 69.6 GB | The strongest permissively licensed model mlx-swift-lm can load: better instruction following and long-context reading than gpt-oss-120b (IFBench 76.1 vs 69.0, AA-LCR 66.9 vs 50.7) and much better across the Library's 34 languages. |
+
+On 96 GB and up, Qwen3.6 35B-A3B is also offered under **Other models** as the faster choice (about three times the speed of the 122B).
+
+Considered and rejected (late 2026), so they don't need checking again until something changes:
+
+- **Qwen3.8 27B:** dense, so about 3–4 times slower to read the prompt and to write than the mixture-of-experts picks. With Library passages in the prompt, first words take far too long.
+- **8-bit Qwen3.6 35B-A3B for 48 and 64 GB:** within a point or two of 4-bit in published tests, but twice the download (37.7 GB) and slower answers.
+- **gpt-oss-120b:** weaker than Qwen3.5 122B-A10B at following instructions and reading long passages, and weak outside English.
+- **Not loadable in mlx-swift-lm 3.33:** Qwen3.8-Flash-Next (`qwen4_exp`, and a custom Qwen license), Recursive Flint (`flint`), Mistral Small 4 (`mistral4` text), GLM-5.3-Flash (also 204 GB), and Inkling 2 Mini (vision loader only, and too new).
+- **License:** Nemotron 3.5 (NVIDIA OpenMDW) and LFM2.5 (LFM Open License) aren't Apache-2.0 or MIT.
+
+### Measured on an M1 Pro (32 GB)
+
+TODO: fill in.
+
+| Model | Load | First words | Tokens/s | Cited answers |
+|---|---|---|---|---|
+
+### Tiers, alternates and retired models
+
+In `catalog/catalog.json`, each model says where it belongs:
+
+- `recommendedFor`: memory sizes in GB where it's the recommended model. A Mac gets the model recommended for the highest tier at or below its memory that fits it, so 48 GB Macs get the 32 GB pick.
+- `alternativeFor`: tiers where it's listed second under **Other models**, as the other choice. It must name a tier some other model is recommended for.
+- `blurb`: the one line onboarding shows under its name. Alternates show "Faster answers, a little less capable." instead.
+- `retired: true`: no longer offered. It's never recommended, and onboarding and Settings list it only on Macs that already have it, where it keeps working (use, repair, remove).
+
+The rules, which `make catalog-check` enforces:
+
+- One recommended model per tier (16, 24, 32, 48, 64, 96 and 128 GB), and it must fit that tier.
+- At most two alternates in the whole catalog.
+- Retire a model instead of deleting it, so installs keep working. Installs live at `models/<id>@<revision>`, so keep its `id`, revision and files unchanged. A retired model has no `recommendedFor` or `alternativeFor`.
+
 ### Finding candidates
 
 Look at [mlx-community on Hugging Face](https://huggingface.co/mlx-community). New releases from the big labs (Qwen, Gemma, Llama, Mistral and others) usually appear there within days as MLX conversions. Prefer the `-4bit` conversions of instruction-tuned models (`-it`, `-Instruct`, or chat models with no `-Base` suffix).
 
 A model is worth evaluating when it:
 
-- **Fits a memory tier.** The weights, the KV cache for a long answer and macOS itself must fit together. Rough download-size ceilings that work in practice:
-
-  | Mac memory | Model download |
-  |---|---|
-  | 16 GB | up to about 7 GB (dense 8–12B) |
-  | 24 GB | up to about 16 GB (for example 26B mixture-of-experts) |
-  | 32 GB | up to about 21 GB (for example 35B-A3B) |
-  | 48 GB | up to about 30 GB |
-  | 64 GB and up | up to about 45 GB |
+- **Fits a memory tier.** The weights may fill at most three quarters of the Mac's memory (`ModelFit`), leaving room for macOS, the Library search and the model's working memory. See [Memory tiers](#memory-tiers) for the current pick in each.
 
   Mixture-of-experts models (`A3B`, `A4B`) answer much faster than dense models of the same size, which matters more than a small quality gain.
 - **Has a license that allows redistribution and use**, such as Apache-2.0 or MIT. Read the license on the base model's card, not only the conversion's. Avoid licenses with usage caps or acceptance gates, because Almanac downloads without a Hugging Face login.
@@ -49,7 +84,7 @@ Replace a catalog model only when the candidate is clearly better on these quest
 1. Pin a revision: copy the commit hash from the repo's **Files and versions** tab.
 2. Add an entry to `models` in `catalog/catalog.json`, using the existing entries as a template:
    - `id` (stable forever, since installs are stored as `models/<id>@<revision>`), `name`, `engine: "mlx"`;
-   - `recommendedFor`: the memory tiers (in GB) where it should be the suggested model, and `alternativeFor` where it's offered as the other choice. `minMemoryGB` at the top of the catalog is the app's overall floor;
+   - `recommendedFor`, `alternativeFor` and `blurb` (see [Tiers, alternates and retired models](#tiers-alternates-and-retired-models)). Retire the model it replaces. `minMemoryGB` at the top of the catalog is the app's overall floor;
    - `hf.repo` and `hf.revision`;
    - `files`: every file a load reads, each with `bytes` and `sha256`. That's `config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, the `.safetensors` shards with `model.safetensors.index.json` when sharded, and any `*processor_config.json` or `vocab.json` the repo ships. Hugging Face shows each file's SHA-256 on its page; the tree API (`/api/models/<repo>/tree/<revision>`) lists sizes and LFS hashes;
    - `bytes`: the sum of the files.
