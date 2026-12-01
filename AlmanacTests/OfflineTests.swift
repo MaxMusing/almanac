@@ -29,12 +29,14 @@ final class OfflineTests: XCTestCase {
         try? await WKContentRuleListStore.default().removeContentRuleList(forIdentifier: id)
     }
 
-    /// The map's style, glyphs, sprites and tiles all come through the app's own scheme.
+    /// The map's style (map.js + style.js), glyphs, sprites and tiles all come through the app's own scheme.
     func testMapPageLoadsNothingFromTheWeb() throws {
         let html = try String(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "map", withExtension: "html")), encoding: .utf8)
         XCTAssertNil(html.range(of: #"(src|href)\s*=\s*["']?(https?:)?//"#, options: .regularExpression), "map.html loads a remote file")
 
-        let js = try String(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "map", withExtension: "js")), encoding: .utf8)
+        let js = try ["map", "style"].map {
+            try String(contentsOf: XCTUnwrap(Bundle.main.url(forResource: $0, withExtension: "js")), encoding: .utf8)
+        }.joined(separator: "\n")
         for key in ["tiles:", "glyphs:", "sprite:"] {
             let lines = js.split(separator: "\n").filter { $0.contains(key) }
             XCTAssertFalse(lines.isEmpty, key)
