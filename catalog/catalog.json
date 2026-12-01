@@ -7,8 +7,9 @@
       "name": "Qwen3.5 9B",
       "blurb": "Fast, and good for everyday questions.",
       "engine": "mlx",
-      "retired": true,
-      "recommendedFor": [],
+      "recommendedFor": [
+        16
+      ],
       "bytes": 5977071067,
       "hf": {
         "repo": "mlx-community/Qwen3.5-9B-4bit",
@@ -77,9 +78,8 @@
       "name": "Gemma 4 12B",
       "blurb": "Fast, and good for everyday questions.",
       "engine": "mlx",
-      "recommendedFor": [
-        16
-      ],
+      "retired": true,
+      "recommendedFor": [],
       "bytes": 6773371194,
       "hf": {
         "repo": "mlx-community/gemma-4-12B-it-4bit",

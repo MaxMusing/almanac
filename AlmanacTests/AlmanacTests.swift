@@ -13,7 +13,7 @@ final class AlmanacTests: XCTestCase {
     func testRecommendedModelFor16() {
         let cat = CatalogStore.bundled()
         let m = CatalogStore.recommendedModel(forMemoryGB: 16, catalog: cat)
-        XCTAssertEqual(m.id, "gemma-4-12b")
+        XCTAssertEqual(m.id, "qwen3.5-9b")
     }
 
     func testRecommendedModelFor32() {

@@ -17,6 +17,7 @@ final class ModelFitTests: XCTestCase {
         for (id, needs) in expected {
             XCTAssertEqual(ModelFit(model(id), physicalBytes: 16 * gb).requiredGB, needs, id)
         }
+        XCTAssertTrue(ModelFit(model("qwen3.5-9b"), physicalBytes: 16 * gb).fits)
         XCTAssertTrue(ModelFit(model("gemma-4-12b"), physicalBytes: 16 * gb).fits)
         XCTAssertFalse(ModelFit(model("gemma-4-26b-a4b"), physicalBytes: 18 * gb).fits)
         XCTAssertTrue(ModelFit(model("gemma-4-26b-a4b"), physicalBytes: 24 * gb).fits)

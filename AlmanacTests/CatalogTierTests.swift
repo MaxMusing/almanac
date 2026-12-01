@@ -19,7 +19,7 @@ final class CatalogTierTests: XCTestCase {
 
     func testOneModelPerTier() {
         let expected: [(Int, String)] = [
-            (16, "gemma-4-12b"), (18, "gemma-4-12b"), (24, "gemma-4-26b-a4b"),
+            (16, "qwen3.5-9b"), (18, "qwen3.5-9b"), (24, "gemma-4-26b-a4b"),
             (32, "qwen3.6-35b-a3b"), (36, "qwen3.6-35b-a3b"), (48, "qwen3.6-35b-a3b"), (64, "qwen3.6-35b-a3b"),
             (96, "qwen3.5-122b-a10b"), (128, "qwen3.5-122b-a10b"), (192, "qwen3.5-122b-a10b"),
         ]
@@ -82,8 +82,8 @@ final class CatalogTierTests: XCTestCase {
         XCTAssertTrue(CatalogStore.isAlternate(qwen35B, forMemoryGB: 96, catalog: catalog))
         XCTAssertFalse(CatalogStore.isAlternate(qwen35B, forMemoryGB: 64, catalog: catalog))
         let small = CatalogStore.modelChoices(forMemoryGB: 16, catalog: catalog) { _ in false }.map(\.id)
-        XCTAssertEqual(small.first, "gemma-4-12b")
-        XCTAssertFalse(small.contains("qwen3.5-9b"))
+        XCTAssertEqual(small.first, "qwen3.5-9b")
+        XCTAssertFalse(small.contains("gemma-4-12b"))
         XCTAssertEqual(Set(small), Set(big))
     }
 
