@@ -54,6 +54,25 @@ final class LibrarySearchTests: XCTestCase {
         XCTAssertNil(LibraryQuery.rarest(["typo"], counts: counts))
     }
 
+    func testEveryKeyWordCanNameTheTopic() {
+        // "heavy" is rarer than "bleeding" in WikiMed but has no article: the next word is tried.
+        let words = LibraryQuery.words("stop heavy bleeding from cut first aid")
+        let key = LibraryQuery.keyWords(words)
+        XCTAssertEqual(key, ["bleeding", "cut"])
+        XCTAssertEqual(LibraryQuery.topics(key, counts: ["bleeding": 791, "cut": 612]), ["cut", "bleeding"])
+        let tokens = LibraryQuery.tokens("stop heavy bleeding from cut first aid")
+        XCTAssertEqual(
+            LibraryQuery.fallbacks(tokens: tokens, keyWords: key, counts: ["bleeding": 791, "cut": 612]), ["bleeding cut", "cut"])
+        // A far commoner word is context, not the topic.
+        XCTAssertEqual(LibraryQuery.topics(["water", "purification"], counts: ["water": 3297, "purification": 43]), ["purification"])
+        // Numerals and two-letter words never name a topic alone ("II" found a village called Ii).
+        XCTAssertEqual(LibraryQuery.topics(["World", "War", "II"], counts: ["world": 900, "war": 800, "ii": 50]), ["War", "World"])
+        XCTAssertTrue(LibraryQuery.isRomanNumeral("XIV"))
+        XCTAssertFalse(LibraryQuery.isRomanNumeral("Mix"))
+        // Without a full-text index nothing is counted, and every key word is tried in order.
+        XCTAssertEqual(LibraryQuery.topics(["burns"], counts: ["burns": 0]), ["burns"])
+    }
+
     func testKeyWordsAreCountedAndTriedSingular() {
         let index = ["emu": 20, "eat": 82, "cpr": 72]
         let (words, counts) = LibraryQuery.counted(["emus", "eat", "2025"]) { index[$0.lowercased(), default: 0] }
@@ -107,6 +126,46 @@ final class LibrarySearchTests: XCTestCase {
         }
         XCTAssertTrue(relevant("Burn", "A burn is an injury to skin, or other tissues, caused by heat.", "first aid for burns"))
         XCTAssertTrue(relevant("Choking", "Choking is the mechanical obstruction of the flow of air.", "choking first aid"))
+    }
+
+    func testStubPagesAreSkippedAndTheFullerCopyOfATitleIsKept() {
+        let footer = "This page is based on a Wikivoyage article, available under Creative Commons licenses."
+        XCTAssertLessThan(PassagePicker.substance("Heat stroke\n" + footer), LibrarySearchTool.minSubstance)
+        let article = String(repeating: "Heat stroke is a severe heat illness with a body temperature above 40 °C. ", count: 4)
+        XCTAssertGreaterThanOrEqual(PassagePicker.substance(article), LibrarySearchTool.minSubstance)
+
+        func hit(_ archive: String, _ title: String) -> LibrarySearchHit {
+            LibrarySearchHit(archiveID: archive, title: title, path: title, snippet: nil, score: 0.5)
+        }
+        let kept = LibrarySearchTool.onePerTitle([
+            (hit("wikivoyage", "Heat stroke"), "Heat stroke"), (hit("wikimed", "Heat illness"), article),
+            (hit("wikimed", "Heat stroke"), article),
+        ])
+        XCTAssertEqual(kept.map(\.hit.archiveID), ["wikimed", "wikimed"])
+        XCTAssertEqual(kept.map(\.hit.title), ["Heat stroke", "Heat illness"])
+    }
+
+    func testWhenQuestionsGetTheDatedSentence() {
+        XCTAssertTrue(PassagePicker.asksWhen(["when did World War II end"]))
+        XCTAssertFalse(PassagePicker.asksWhen(["World War II causes"]))
+        let text = """
+            World War II was a global conflict fought by the Allies and the Axis powers across many continents.
+            The war in Europe was long. Battles raged across the continent for years and years. Armies of the world war moved east and west. The war in Europe ended with the surrender of Germany on 8 May 1945, and Japan surrendered in August 1945.
+            """
+        let passage = PassagePicker.pick(text, queries: ["when did World War II end"], budget: 300, leadBudget: 100, window: 160)
+        XCTAssertTrue(passage.contains("1945"), passage)
+    }
+
+    func testReadingKeepsMoreOfALongParagraph() {
+        let text = """
+            A burn is an injury to skin, or other tissues, caused by heat, electricity, chemicals, friction, or radiation.
+            Burns are generally preventable. Treatment depends on the severity of the burn. Superficial burns may be managed with little more than simple pain medication, while major burns may require prolonged treatment in specialized burn centers. Cooling with tap water may help pain and decrease damage; however, prolonged cooling may result in low body temperature.
+            """
+        let queries = ["first aid for burn", "how to treat burns at home", "Burn"]
+        let short = PassagePicker.pick(text, queries: queries, budget: 2000, leadBudget: 120)
+        let long = PassagePicker.pick(text, queries: queries, budget: 2000, leadBudget: 120, window: 700)
+        XCTAssertFalse(short.contains("Cooling with tap water"), short)
+        XCTAssertTrue(long.contains("Cooling with tap water"), long)
     }
 
     func testCategoryPagesAreNotArticles() {

@@ -154,15 +154,36 @@ struct LibrarySearchTool: AgentTool {
         }
         return found.indices.map { i in
             let query = Set(TextMatch.terms(queries[i]))
+            // A page with next to nothing past its title (a travel guide's stub) answers nothing.
             // An article the query names is about it, whatever its opening says.
             let relevant = found[i].filter {
-                $0.hit.nameWords > 0 || isRelevant($0.hit.title, opening: String($0.text.prefix(400)), to: query)
+                PassagePicker.substance($0.text) >= minSubstance
+                    && ($0.hit.nameWords > 0 || isRelevant($0.hit.title, opening: String($0.text.prefix(400)), to: query))
             }
             let ranked = rank(
                 relevant.map { (hit: $0.hit, opening: String($0.text.prefix(3000))) }, query: query)
-            var titles = Set<String>()
-            // The same article from two archives (WikiMed and Wikipedia) is shown once.
-            return ranked.map { relevant[$0] }.filter { titles.insert($0.hit.title.lowercased()).inserted }
+            return onePerTitle(ranked.map { relevant[$0] })
+        }
+    }
+
+    /// Characters of real paragraphs a page needs to be shown.
+    static let minSubstance = 200
+
+    /// The same article from two archives (WikiMed and Wikipedia's "Heat stroke", or a
+    /// travel guide's) is shown once, in the place of the first, as the copy with more to say.
+    nonisolated static func onePerTitle(
+        _ hits: [(hit: LibrarySearchHit, text: String)]
+    ) -> [(hit: LibrarySearchHit, text: String)] {
+        var best: [String: (hit: LibrarySearchHit, text: String)] = [:]
+        for hit in hits {
+            let title = hit.hit.title.lowercased()
+            if let kept = best[title], PassagePicker.substance(kept.text) >= PassagePicker.substance(hit.text) { continue }
+            best[title] = hit
+        }
+        var shown = Set<String>()
+        return hits.compactMap { hit in
+            let title = hit.hit.title.lowercased()
+            return shown.insert(title).inserted ? best[title] : nil
         }
     }
 
@@ -261,8 +282,10 @@ struct LibraryReadTool: AgentTool {
         return await Task.detached(priority: .userInitiated) {
             var ledger = ledger
             let full = reader.readPlain(archiveID: source.archiveID, path: source.path, maxChars: 80_000) ?? ""
+            // Reading is for more of the article, so long paragraphs keep more of their text: the
+            // first aid in a short article's opening ("Cooling with tap water may help pain…").
             let passage = PassagePicker.pick(
-                full, queries: Array(ledger.queries.suffix(3)) + [source.title], budget: 2000, leadBudget: 400)
+                full, queries: Array(ledger.queries.suffix(3)) + [source.title], budget: 2000, leadBudget: 400, window: 700)
             guard !passage.isEmpty else { return ToolOutcome(text: "That article is empty.", ledger: ledger) }
             ledger.add(archiveID: source.archiveID, path: source.path, title: source.title, passage: passage)
             return ToolOutcome(text: "[\(source.id)] \(source.title)\n\(passage)", ledger: ledger)
@@ -273,7 +296,9 @@ struct LibraryReadTool: AgentTool {
 /// What the model sees of an article: its opening, then the paragraphs that best match the
 /// queries, in article order, within a character budget.
 enum PassagePicker {
-    static func pick(_ text: String, queries: [String], budget: Int, leadBudget: Int) -> String {
+    /// `window` caps what one long paragraph contributes. For a question about when something
+    /// happened ("when did World War II end"), paragraphs and sentences with a year come first.
+    static func pick(_ text: String, queries: [String], budget: Int, leadBudget: Int, window: Int = 320) -> String {
         var seen = Set<String>()
         let paragraphs = text.components(separatedBy: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -295,12 +320,16 @@ enum PassagePicker {
         let docs = paragraphs.map(TextMatch.terms)
         let idf = TextMatch.idf(documents: docs.map(Set.init))
         let avg = Double(docs.reduce(0) { $0 + $1.count }) / Double(docs.count)
+        let dated = asksWhen(queries)
         let ranked = (leadEnd..<paragraphs.count)
-            .map { ($0, TextMatch.bm25(query: query, doc: docs[$0], avgLength: avg, idf: idf)) }
+            .map { i in
+                let score = TextMatch.bm25(query: query, doc: docs[i], avgLength: avg, idf: idf)
+                return (i, dated && hasYear(paragraphs[i]) ? score * 1.5 : score)
+            }
             .filter { $0.1 > 0 }
             .sorted { $0.1 > $1.1 }
         for (i, _) in ranked where used < budget - 80 {
-            let piece = bestWindow(paragraphs[i], query: query, idf: idf, limit: min(320, budget - used))
+            let piece = bestWindow(paragraphs[i], query: query, idf: idf, dated: dated, limit: min(window, budget - used))
             guard !piece.isEmpty else { continue }
             chosen[i] = piece
             used += piece.count
@@ -316,6 +345,23 @@ enum PassagePicker {
         return out
     }
 
+    /// Whether a query asks when something happened: "when did World War II end", "Brexit date".
+    static func asksWhen(_ queries: [String]) -> Bool {
+        queries.contains { $0.range(of: #"(?i)\b(when|what year|which year|dates?|years?)\b"#, options: .regularExpression) != nil }
+    }
+
+    private static func hasYear(_ text: String) -> Bool {
+        text.range(of: #"\b(1[0-9]{3}|20[0-9]{2})\b"#, options: .regularExpression) != nil
+    }
+
+    /// How much a page has to say: the length of its paragraphs that aren't boilerplate.
+    static func substance(_ text: String) -> Int {
+        text.components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.count >= 40 && !isBoilerplate($0) }
+            .reduce(0) { $0 + $1.count }
+    }
+
     /// Reference-list entries ("↑ Brewer, Bryan (1998)…", "^ …"), breadcrumb trails
     /// ("Travel topics > Space > Astronomy") and category footers: never what an answer needs.
     static func isBoilerplate(_ paragraph: String) -> Bool {
@@ -327,7 +373,7 @@ enum PassagePicker {
 
     private static let boilerplatePrefixes = [
         "Hidden categories:", "Categories:", "Short description", "All Wikipedia articles", "All articles",
-        "Articles with", "Wikipedia articles",
+        "Articles with", "Wikipedia articles", "This page is issued from", "This page is based on",
     ]
 
     /// Whole sentences from the start of `paragraph`, at most `limit` characters (but at least one sentence
@@ -347,11 +393,15 @@ enum PassagePicker {
     }
 
     /// The best-matching sentence of a long paragraph with its neighbours, within `limit`.
-    private static func bestWindow(_ paragraph: String, query: Set<String>, idf: [String: Double], limit: Int) -> String {
+    private static func bestWindow(
+        _ paragraph: String, query: Set<String>, idf: [String: Double], dated: Bool, limit: Int
+    ) -> String {
         if paragraph.count <= limit { return paragraph }
         let sentences = TextMatch.sentences(paragraph)
         guard !sentences.isEmpty else { return String(paragraph.prefix(limit)) }
-        let scores = sentences.map { TextMatch.coverage(of: query, in: Set(TextMatch.terms($0)), idf: idf) }
+        let scores = sentences.map {
+            TextMatch.coverage(of: query, in: Set(TextMatch.terms($0)), idf: idf) + (dated && hasYear($0) ? 0.3 : 0)
+        }
         let best = scores.indices.max { scores[$0] < scores[$1] } ?? 0
         var lo = best
         var hi = best
