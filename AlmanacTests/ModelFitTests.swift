@@ -12,6 +12,7 @@ final class ModelFitTests: XCTestCase {
     func testCatalogModelsAgainstCommonMacs() {
         let expected: [(String, Int)] = [
             ("qwen3.5-9b", 8), ("gemma-4-12b", 16), ("gemma-4-26b-a4b", 24), ("qwen3.6-35b-a3b", 32),
+            ("qwen3.5-122b-a10b", 96),
         ]
         for (id, needs) in expected {
             XCTAssertEqual(ModelFit(model(id), physicalBytes: 16 * gb).requiredGB, needs, id)
@@ -23,6 +24,8 @@ final class ModelFitTests: XCTestCase {
         XCTAssertFalse(ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 24 * gb).fits)
         XCTAssertTrue(ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 32 * gb).fits)
         XCTAssertTrue(ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 36 * gb).fits)
+        XCTAssertFalse(ModelFit(model("qwen3.5-122b-a10b"), physicalBytes: 64 * gb).fits)
+        XCTAssertTrue(ModelFit(model("qwen3.5-122b-a10b"), physicalBytes: 96 * gb).fits)
     }
 
     func testEveryCatalogModelHasAModelThatFitsTheMinimumMac() {
@@ -37,7 +40,7 @@ final class ModelFitTests: XCTestCase {
         let fit = ModelFit(model("qwen3.6-35b-a3b"), physicalBytes: 34_359_738_368)
         XCTAssertTrue(fit.fits)
         XCTAssertEqual(fit.thisMacGB, 32)
-        for model in CatalogStore.bundled().models {
+        for model in CatalogStore.bundled().models where model.recommendedFor.contains(where: { $0 <= 32 }) {
             XCTAssertTrue(ModelFit(model, physicalBytes: 34_359_738_368).fits, model.id)
         }
     }

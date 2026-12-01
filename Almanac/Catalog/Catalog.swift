@@ -19,6 +19,13 @@ struct CatalogModel: Codable, Identifiable, Sendable {
     var files: [CatalogFile]
     /// Memory a Mac needs for this model, when the rule in `ModelFit` doesn't suit it.
     var minMemoryGB: Int? = nil
+    /// One line for onboarding, in plain words.
+    var blurb: String? = nil
+    /// No longer offered: never recommended, and listed only where it's already installed, where
+    /// it keeps working. Retire a model instead of deleting it so installs stay recognised.
+    var retired: Bool? = nil
+
+    var isRetired: Bool { retired ?? false }
 
     struct HFRef: Codable, Sendable {
         var repo: String
@@ -161,11 +168,36 @@ enum CatalogStore {
         fatalError("catalog.json missing from bundle")
     }
 
+    /// The model to suggest for a Mac with this much memory: the one recommended for the highest
+    /// tier at or below it that fits (`ModelFit`), never a retired one.
     static func recommendedModel(forMemoryGB memory: Int, catalog: Catalog = bundled()) -> CatalogModel {
+        let physicalBytes = UInt64(max(0, memory)) << 30
         let scored: [(CatalogModel, Int)] = catalog.models.compactMap { model in
+            guard !model.isRetired, ModelFit(model, physicalBytes: physicalBytes).fits else { return nil }
             let best = model.recommendedFor.filter { $0 <= memory }.max()
             return best.map { (model, $0) }
         }
-        return scored.max(by: { $0.1 < $1.1 })?.0 ?? catalog.models[0]
+        return scored.max(by: { $0.1 < $1.1 })?.0 ?? catalog.models.first { !$0.isRetired } ?? catalog.models[0]
+    }
+
+    /// The models to list: every model that isn't retired, and retired ones only when installed.
+    static func offeredModels(catalog: Catalog, installed: (CatalogModel) -> Bool) -> [CatalogModel] {
+        catalog.models.filter { !$0.isRetired || installed($0) }
+    }
+
+    /// Whether `model` is the other choice offered next to this Mac's recommended model.
+    static func isAlternate(_ model: CatalogModel, forMemoryGB memory: Int, catalog: Catalog) -> Bool {
+        let recommended = recommendedModel(forMemoryGB: memory, catalog: catalog)
+        guard model.id != recommended.id, let tier = recommended.recommendedFor.filter({ $0 <= memory }).max() else { return false }
+        return !model.isRetired && model.alternativeFor?.contains(tier) == true
+    }
+
+    /// `offeredModels` in the order onboarding lists them: the recommended model, this Mac's
+    /// alternate, then the rest in catalog order.
+    static func modelChoices(forMemoryGB memory: Int, catalog: Catalog, installed: (CatalogModel) -> Bool) -> [CatalogModel] {
+        let recommended = recommendedModel(forMemoryGB: memory, catalog: catalog)
+        let offered = offeredModels(catalog: catalog, installed: installed)
+        let ranks = offered.map { $0.id == recommended.id ? 0 : isAlternate($0, forMemoryGB: memory, catalog: catalog) ? 1 : 2 }
+        return offered.indices.sorted { (ranks[$0], $0) < (ranks[$1], $1) }.map { offered[$0] }
     }
 }

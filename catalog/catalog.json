@@ -5,10 +5,10 @@
     {
       "id": "qwen3.5-9b",
       "name": "Qwen3.5 9B",
+      "blurb": "Fast, and good for everyday questions.",
       "engine": "mlx",
-      "recommendedFor": [
-        16
-      ],
+      "retired": true,
+      "recommendedFor": [],
       "bytes": 5977071067,
       "hf": {
         "repo": "mlx-community/Qwen3.5-9B-4bit",
@@ -75,11 +75,9 @@
     {
       "id": "gemma-4-12b",
       "name": "Gemma 4 12B",
+      "blurb": "Fast, and good for everyday questions.",
       "engine": "mlx",
       "recommendedFor": [
-        16
-      ],
-      "alternativeFor": [
         16
       ],
       "bytes": 6773371194,
@@ -138,6 +136,7 @@
     {
       "id": "gemma-4-26b-a4b",
       "name": "Gemma 4 26B A4B",
+      "blurb": "Smarter answers, still quick.",
       "engine": "mlx",
       "recommendedFor": [
         24
@@ -203,9 +202,13 @@
     {
       "id": "qwen3.6-35b-a3b",
       "name": "Qwen3.6 35B-A3B",
+      "blurb": "Sharper answers on longer questions.",
       "engine": "mlx",
       "recommendedFor": [
         32
+      ],
+      "alternativeFor": [
+        96
       ],
       "bytes": 20429166911,
       "hf": {
@@ -282,6 +285,142 @@
           "path": "model-00004-of-00004.safetensors",
           "sha256": "a5d0cf03519c26f8b506df6b0ba60526e5c08c8cea22d0c21ce92950e58a5422",
           "bytes": 4377211365
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-122b-a10b",
+      "name": "Qwen3.5 122B-A10B",
+      "blurb": "The most capable. Slower, and needs a big Mac.",
+      "engine": "mlx",
+      "recommendedFor": [
+        96
+      ],
+      "bytes": 69620617473,
+      "hf": {
+        "repo": "mlx-community/Qwen3.5-122B-A10B-4bit",
+        "revision": "e9c67b08899964be5fdd069bb1b4bc8907fe68f5"
+      },
+      "files": [
+        {
+          "path": "chat_template.jinja",
+          "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+          "bytes": 7756
+        },
+        {
+          "path": "config.json",
+          "sha256": "fc1c3921b5146143cda7a5feed445cc31c8929cc3f164f967ec6340b448086eb",
+          "bytes": 4063
+        },
+        {
+          "path": "generation_config.json",
+          "sha256": "303aba891d66ab63908a7b3cc9163bcb835fdf8b9f6301c73216f3f1eb3992dd",
+          "bytes": 244
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "sha256": "e6bbd20503bb8f43b7df32983a5711e7fb54785807c296614801d7209ab40222",
+          "bytes": 253155
+        },
+        {
+          "path": "preprocessor_config.json",
+          "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+          "bytes": 390
+        },
+        {
+          "path": "processor_config.json",
+          "sha256": "14932921ca485d458a04dafd8069fbb0a4505622a48208d19ed247115801385b",
+          "bytes": 1300
+        },
+        {
+          "path": "tokenizer.json",
+          "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+          "bytes": 19989343
+        },
+        {
+          "path": "tokenizer_config.json",
+          "sha256": "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182",
+          "bytes": 1139
+        },
+        {
+          "path": "video_preprocessor_config.json",
+          "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+          "bytes": 385
+        },
+        {
+          "path": "vocab.json",
+          "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+          "bytes": 6722759
+        },
+        {
+          "path": "model-00001-of-00014.safetensors",
+          "sha256": "a2e5982d8ae4087ef151c5faab112a4a1d4b511a399dd4c83390183cf9dc2bed",
+          "bytes": 5117191884
+        },
+        {
+          "path": "model-00002-of-00014.safetensors",
+          "sha256": "617d0276db85950faff4d7e8a253940addcb05137f6374d95d0a9c83e752f883",
+          "bytes": 5199749275
+        },
+        {
+          "path": "model-00003-of-00014.safetensors",
+          "sha256": "a96a3a6e837c1f2dea15f312ed85189c1887c04b94bbf0e9bd4ce400f4514991",
+          "bytes": 5199749313
+        },
+        {
+          "path": "model-00004-of-00014.safetensors",
+          "sha256": "fb70d290b16264828109df54b627e448fefbe3477c2772a0c36bc6e8cbbdadb3",
+          "bytes": 5144114566
+        },
+        {
+          "path": "model-00005-of-00014.safetensors",
+          "sha256": "d396eef8d4fe4911bdf6dcc0e219f60fa55922baae647929c9f2fa00d26abab6",
+          "bytes": 5199749511
+        },
+        {
+          "path": "model-00006-of-00014.safetensors",
+          "sha256": "19f338fdd7ac3f9246addcb9ec387f28f129a3b36082ebb8f90de20abea10ad2",
+          "bytes": 5199749419
+        },
+        {
+          "path": "model-00007-of-00014.safetensors",
+          "sha256": "ef428dd92ed6ee5a7d4e32dd8caba3919cb2963040b11e26fbeae98191e23f7f",
+          "bytes": 5144114570
+        },
+        {
+          "path": "model-00008-of-00014.safetensors",
+          "sha256": "e7c877102c7f1e572838cce84d83890478ca45a3dd6f603d923da2bd9fc68cf5",
+          "bytes": 5199749483
+        },
+        {
+          "path": "model-00009-of-00014.safetensors",
+          "sha256": "4fb3c12704e6010312fd8c377ec15b0f582ca5772e61d67dd4e28c91decc56ce",
+          "bytes": 5199749473
+        },
+        {
+          "path": "model-00010-of-00014.safetensors",
+          "sha256": "a1de2cfcb5c251578bde9cec23c4d02ed2c37be3de4b5a8a30f5168078aa5a07",
+          "bytes": 5144114588
+        },
+        {
+          "path": "model-00011-of-00014.safetensors",
+          "sha256": "b8f6fc3bdf62bad1d0db747bafff02a8c179172508bf5ed08d625690f8bac2d1",
+          "bytes": 5199749481
+        },
+        {
+          "path": "model-00012-of-00014.safetensors",
+          "sha256": "bd42762181ba345e1b092b95384d575b37fe402ad191796b6eab2d38d8b7d357",
+          "bytes": 5199749423
+        },
+        {
+          "path": "model-00013-of-00014.safetensors",
+          "sha256": "e240d793b2b925df9564ff934ce2da30ba81f72c78fa1671cffe6958fc7fcbe8",
+          "bytes": 5149742812
+        },
+        {
+          "path": "model-00014-of-00014.safetensors",
+          "sha256": "aeee4503d75b5d55bd65e001cb4d781bacac886529351cfa7593e9d9fb25ecb0",
+          "bytes": 2296363141
         }
       ]
     }
