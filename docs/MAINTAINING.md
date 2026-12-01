@@ -72,9 +72,15 @@ To add a new kind of collection, add an item with a new `id`, check its license 
 
 ## Maps
 
-Map packs are built from Protomaps' daily OpenStreetMap builds and published on GitHub Releases. `Scripts/update-maps.sh` rebuilds the packs from a newer Protomaps build, uploads them and updates the map entries in the catalog. How to run it, and what it needs, is in the script's header.
+Map packs are regional extracts of Protomaps' daily OpenStreetMap builds, hosted as assets on a `maps-YYYY-MM` prerelease of this repository (never the latest release; GitHub limits assets to 2 GiB, so every pack stays under 1.95 GB). Each catalog entry keeps how it was cut in `map.recipe` (bbox, maxzoom) and the build in `map.sourceBuild`; the app downloads the whole file and checks its SHA-256. Rebuild a few times a year, or after changing or adding a recipe:
 
-After updating maps, run `make catalog-check` (it checks each pack's source and asset hashes), install a pack on a fresh data root, and look at the map in light and dark.
+1. Install go-pmtiles and gh: `brew install pmtiles gh`, then `gh auth login` (on Linux, the go-pmtiles binary; `PMTILES=/path/to/pmtiles` points at another one).
+2. `Scripts/update-maps.sh --build latest --dry-run` lists every pack's size; lower `maxzoom` or split the region for any it flags.
+3. `Scripts/update-maps.sh --build YYYYMMDD --jobs 2` builds, uploads and writes `url`, `bytes`, `sha256` and `sourceBuild` into the catalog after each pack. It takes several hours (about 150 GB), retries stalled extracts and uploads, and skips finished packs when run again.
+4. `make catalog-check` checks every asset is on the release at its catalog size, using `GH_TOKEN` or your gh login (without a token it can't see a private repository's releases, and says so).
+5. Install a pack on a fresh data root and look at it in light and dark, then commit `catalog/catalog.json`. The script never commits or pushes.
+
+Keep older `maps-*` releases while shipped versions of Almanac still point at them.
 
 ## Releases
 
