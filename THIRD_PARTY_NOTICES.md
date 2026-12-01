@@ -70,8 +70,8 @@ Library collections are ZIM files packaged by [Kiwix](https://kiwix.org) and [op
 Models are downloaded from Hugging Face, converted for Apple silicon by the [MLX Community](https://huggingface.co/mlx-community).
 
 - **Qwen3.5 9B** ([mlx-community/Qwen3.5-9B-4bit](https://huggingface.co/mlx-community/Qwen3.5-9B-4bit)), from Qwen/Qwen3.5-9B, Apache-2.0, © 2026 Alibaba Cloud
-- **Gemma 4 12B** ([mlx-community/gemma-4-12B-it-4bit](https://huggingface.co/mlx-community/gemma-4-12B-it-4bit)), from Google's Gemma 4 12B, Apache-2.0 under the [Gemma 4 license](https://ai.google.dev/gemma/docs/gemma_4_license)
-- **Gemma 4 26B A4B** ([mlx-community/gemma-4-26b-a4b-it-4bit](https://huggingface.co/mlx-community/gemma-4-26b-a4b-it-4bit)), from google/gemma-4-26B-A4B-it, Apache-2.0 under the [Gemma 4 license](https://ai.google.dev/gemma/docs/gemma_4_license)
+- **Gemma 4 12B** ([mlx-community/gemma-4-12B-it-4bit](https://huggingface.co/mlx-community/gemma-4-12B-it-4bit)), from google/gemma-4-12B-it, Apache-2.0, by Google DeepMind ([license](https://ai.google.dev/gemma/docs/gemma_4_license))
+- **Gemma 4 26B A4B** ([mlx-community/gemma-4-26b-a4b-it-4bit](https://huggingface.co/mlx-community/gemma-4-26b-a4b-it-4bit)), from google/gemma-4-26B-A4B-it, Apache-2.0, by Google DeepMind ([license](https://ai.google.dev/gemma/docs/gemma_4_license))
 - **Qwen3.6 35B-A3B** ([mlx-community/Qwen3.6-35B-A3B-4bit](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-4bit)), from Qwen/Qwen3.6-35B-A3B, Apache-2.0, © 2026 Alibaba Cloud
 
 ## License texts
@@ -1606,7 +1606,7 @@ necessary.  Here is a sample; alter the names:
 That's all there is to it!
 ```
 
-### Apache License 2.0
+### Apache License 2.0 (Qwen and Gemma models, and every Apache-2.0 component above)
 
 ```text
                                  Apache License
