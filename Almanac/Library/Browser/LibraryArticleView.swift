@@ -159,6 +159,7 @@ struct FindInArticleBar: View {
                 .foregroundStyle(DS.Color.textTertiary)
             TextField("Find in article", text: $text)
                 .textFieldStyle(.plain)
+                .focusEffectDisabled()
                 .font(DS.Font.ui)
                 .frame(width: 170)
                 .focused($focused)

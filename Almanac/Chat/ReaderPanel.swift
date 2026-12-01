@@ -110,6 +110,7 @@ struct LibraryBrowseView: View {
                     .foregroundStyle(DS.Color.textTertiary)
                 TextField("Search your Library", text: $query)
                     .textFieldStyle(.plain)
+                    .focusEffectDisabled()
                     .font(DS.Font.callout)
                     .focused($focused)
                 if !query.isEmpty {

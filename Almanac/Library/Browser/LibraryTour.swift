@@ -11,6 +11,10 @@ enum LibraryTour {
                 app.chat.libraryOpen = true
                 app.browser.loadFeatured()
             },
+            // The empty toolbar field with the caret in it: one capsule, nothing nested inside.
+            .init(name: "30b-library-search-focused", settle: 0.6) { app in
+                app.browser.focusSearch()
+            },
             .init(name: "31-library-search", settle: 1.4) { app in
                 app.browser.search("water")
             },

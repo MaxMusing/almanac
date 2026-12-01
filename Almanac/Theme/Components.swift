@@ -233,6 +233,7 @@ struct FilterField: View {
                 .foregroundStyle(DS.Color.textTertiary)
             TextField(prompt, text: $text)
                 .textFieldStyle(.plain)
+                .focusEffectDisabled()
                 .font(DS.Font.callout)
             if !text.isEmpty {
                 IconButton(icon: .xCircle, help: "Clear", size: 22, iconSize: DS.IconSize.s) { text = "" }

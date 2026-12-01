@@ -74,8 +74,17 @@ struct LibraryDestinationView: View {
                 LibraryNavControls()
             }
         }
-        ToolbarItem(placement: .principal) {
-            LibrarySearchField()
+        // The field draws its own single capsule; the system's toolbar glass around it would make
+        // a box within a box.
+        if #available(macOS 26.0, *) {
+            ToolbarItem(placement: .principal) {
+                LibrarySearchField()
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .principal) {
+                LibrarySearchField()
+            }
         }
         ToolbarItemGroup(placement: .primaryAction) {
             if case .article = browser.route {
@@ -193,11 +202,12 @@ private struct LibrarySearchField: View {
     private var onMap: Bool { browser.route == .map && maps.hasPacks }
 
     var body: some View {
-        HStack(spacing: 6) {
-            Icon(.magnifyingGlass, size: DS.IconSize.xs, weight: .bold)
+        HStack(spacing: 7) {
+            Icon(.magnifyingGlass, size: DS.IconSize.s, weight: .medium)
                 .foregroundStyle(DS.Color.textTertiary)
             TextField(onMap ? "Search places" : "Search the Library", text: $text)
                 .textFieldStyle(.plain)
+                .focusEffectDisabled()
                 .font(DS.Font.ui)
                 .focused($focused)
                 .onSubmit {
@@ -221,9 +231,10 @@ private struct LibrarySearchField: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 10)
-        .frame(width: 340, height: 28)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous).fill(DS.Color.hover))
+        .padding(.leading, 13)
+        .padding(.trailing, text.isEmpty ? 13 : 9)
+        .frame(width: 340, height: LibraryNavControls.height)
+        .modifier(ToolbarFieldChrome(focused: focused))
         .onChange(of: text) {
             if onMap {
                 maps.controller.search(text)
@@ -253,5 +264,31 @@ private struct LibrarySearchField: View {
         guard case .search = browser.route else { return .ignored }
         browser.results.move(delta)
         return .handled
+    }
+}
+
+/// The toolbar search field's one container: a glass capsule like the navigation controls beside
+/// it (material before macOS 26), with a slightly stronger edge while typing.
+private struct ToolbarFieldChrome: ViewModifier {
+    let focused: Bool
+    @Environment(\.displayScale) private var displayScale
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+                .glassEffect(.regular, in: .capsule)
+                .overlay(edge(resting: .clear))
+        } else {
+            content
+                .background(Capsule(style: .continuous).fill(.regularMaterial))
+                .overlay(edge(resting: DS.Color.border))
+        }
+    }
+
+    private func edge(resting: Color) -> some View {
+        Capsule(style: .continuous)
+            .strokeBorder(focused ? DS.Color.borderHeavy : resting, lineWidth: 1 / displayScale)
+            .animation(DS.Motion.hover, value: focused)
+            .allowsHitTesting(false)
     }
 }

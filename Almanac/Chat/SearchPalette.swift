@@ -190,6 +190,7 @@ private struct PaletteSearchField: NSViewRepresentable {
     func makeNSView(context: Context) -> FocusOnAppearTextField {
         let field = FocusOnAppearTextField()
         field.isBordered = false
+        field.isBezeled = false
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 17)
