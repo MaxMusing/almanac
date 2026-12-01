@@ -61,6 +61,9 @@ final class ChatController: ObservableObject {
     @Published private(set) var copiedMessageID: String?
     /// The question being edited inline; one at a time.
     @Published var editingMessageID: String?
+    /// The suggestions under an empty chat: picked again for each new chat or thread switch, and
+    /// held while it shows, so typing, resizing or a model status change never reshuffles them.
+    @Published var starters = StarterPrompts.classic
 
     let live = LiveAnswer()
     let composer = ComposerModel()
@@ -189,6 +192,7 @@ final class ChatController: ObservableObject {
         if isGenerating { stop(restoringDraft: false) }
         generationError = nil
         editingMessageID = nil
+        pickStarters()
         selectedThreadID = id
         loadMessages(threadID: id)
         composerFocusToken += 1
@@ -199,6 +203,7 @@ final class ChatController: ObservableObject {
         if isGenerating { stop(restoringDraft: false) }
         generationError = nil
         editingMessageID = nil
+        pickStarters()
         // Reuse an untouched "New chat" instead of piling up empty threads.
         if let empty = threads.first(where: { !$0.isPinned && !startedThreadIDs.contains($0.id) }) {
             selectedThreadID = empty.id
@@ -215,6 +220,11 @@ final class ChatController: ObservableObject {
         } catch {
             print(error)
         }
+    }
+
+    /// The UI tour keeps the same three, so its screenshots don't change between runs.
+    private func pickStarters() {
+        starters = UITour.isActive ? StarterPrompts.classic : StarterPrompts.pick(count: 3)
     }
 
     func renameThread(_ id: String, to title: String) {

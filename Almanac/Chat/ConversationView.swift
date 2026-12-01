@@ -256,18 +256,13 @@ struct ModelStatusPill: View {
     }
 }
 
+/// Three starter prompts from `StarterPrompts`, picked by `ChatController` for each new chat.
 struct SuggestionList: View {
     @EnvironmentObject private var chat: ChatController
 
-    private let suggestions: [(icon: Icon.Name, text: String)] = [
-        (.drop, "How do I make water safe to drink?"),
-        (.bandage, "What's the first aid for a burn?"),
-        (.moonStars, "Why does the Moon have phases?"),
-    ]
-
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(suggestions, id: \.text) { s in
+            ForEach(chat.starters, id: \.text) { s in
                 Button {
                     chat.send(s.text)
                 } label: {
@@ -278,6 +273,7 @@ struct SuggestionList: View {
                         Text(s.text)
                             .font(DS.Font.callout)
                             .foregroundStyle(DS.Color.textSecondary)
+                            .lineLimit(1)
                         Spacer()
                     }
                     .padding(.horizontal, 12)
