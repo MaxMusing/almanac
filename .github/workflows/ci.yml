@@ -49,6 +49,8 @@ jobs:
         run: make lint
 
       - name: Catalog check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: make catalog-check
 
       - name: Build

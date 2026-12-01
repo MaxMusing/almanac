@@ -350,6 +350,19 @@ def github_api(path: str, token: str | None):
         return json.load(resp)
 
 
+class GitHubRateLimited(Exception):
+    """GitHub refused the request for rate limiting (CI shares unauthenticated limits per IP)."""
+
+
+def is_rate_limited(e: Exception) -> bool:
+    if not isinstance(e, urllib.error.HTTPError):
+        return False
+    if e.code == 429:
+        return True
+    remaining = e.headers.get("X-RateLimit-Remaining") if e.headers else None
+    return e.code == 403 and (remaining == "0" or "rate limit" in str(e.reason).lower())
+
+
 def check_github_assets(repo: str, items: list[tuple[dict, str, str]], token: str | None) -> list[str] | None:
     """Release assets by API, one request per tag: works for a private repo with a token, and
     is much faster than a HEAD per pack. `items` are (catalog item, tag, asset name)."""
@@ -357,6 +370,8 @@ def check_github_assets(repo: str, items: list[tuple[dict, str, str]], token: st
         try:
             github_api(f"/repos/{repo}", None)
         except urllib.error.HTTPError as e:
+            if is_rate_limited(e):
+                raise GitHubRateLimited(str(e)) from e
             if e.code == 404:
                 print(f"  note: hosted map packs not verified: {repo} is private and there's no GitHub token; set GH_TOKEN")
                 return None
@@ -366,6 +381,8 @@ def check_github_assets(repo: str, items: list[tuple[dict, str, str]], token: st
         try:
             release = github_api(f"/repos/{repo}/releases/tags/{urllib.parse.quote(tag)}", token)
         except urllib.error.HTTPError as e:
+            if is_rate_limited(e):
+                raise GitHubRateLimited(str(e)) from e
             errors.append(f"release {tag} of {repo}: {e}")
             continue
         assets = {a["name"]: a for a in release.get("assets", [])}
@@ -401,6 +418,9 @@ def check_map_urls(maps: list[dict]) -> list[str]:
     for repo, items in by_repo.items():
         try:
             found = check_github_assets(repo, items, token)
+        except GitHubRateLimited as e:
+            print(f"  warn: hosted map packs not verified: GitHub rate-limited the check ({e}); set GH_TOKEN")
+            found = None
         except Exception as e:
             found = [f"GitHub {repo}: {e}"]
         if found is None:
