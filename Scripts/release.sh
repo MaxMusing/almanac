@@ -1,23 +1,18 @@
 #!/bin/bash
-# Builds dist/Almanac.dmg: Release build → inside-out code signing → DMG → notarize + staple
-# → checksum → Sparkle appcast. Used by `make release` and .github/workflows/release.yml.
+# Builds dist/Almanac.dmg: Release build → inside-out ad-hoc code signing → DMG → checksum
+# → Sparkle appcast. Used by `make release` and .github/workflows/release.yml.
 #
-# Everything past the build is controlled by environment variables; with none set you get an
-# ad-hoc signed, NOT notarized DMG (fine for local testing).
+# Releases are ad-hoc signed (`codesign --sign -`) and not notarized: there's no Apple Developer
+# account. Updates are still safe: Sparkle checks every update's EdDSA signature against the
+# public key in the installed app.
 #
 #   VERSION                 0.1.0 or 0.1.0-rc1 (default: exact v* tag at HEAD, else project.yml)
 #   BUILD                   CFBundleVersion (default: git rev-list --count HEAD)
-#   SIGN_IDENTITY           "Developer ID Application: Name (TEAMID)" (default: "-", ad-hoc)
-#   SIGN_KEYCHAIN           keychain holding the identity (optional)
-#   APPLE_TEAM_ID           if set, the signed app's Team ID must match
-#   NOTARY_KEY_ID           App Store Connect API key ID     ┐
-#   NOTARY_ISSUER_ID        App Store Connect issuer ID      ├ all three → notarize + staple
-#   NOTARY_KEY_PATH         path to the AuthKey_*.p8 file    ┘
 #   SPARKLE_PUBLIC_ED_KEY   overrides the public key committed in project.yml (optional)
 #   SPARKLE_PRIVATE_KEY     signs the DMG for Sparkle and writes dist/appcast.xml
 #   RELEASE_TAG             tag the appcast points at (default: v$VERSION)
 #
-# Writes signed/notarized/appcast/version/build to $GITHUB_OUTPUT when that is set.
+# Writes version/build/appcast to $GITHUB_OUTPUT when that is set.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -49,24 +44,13 @@ MARKETING_VERSION="${VERSION%%-*}"
 BUILD="${BUILD:-$(git rev-list --count HEAD)}"
 [[ "$BUILD" =~ ^[0-9]+$ ]] || die "BUILD '$BUILD' should be a whole number"
 RELEASE_TAG="${RELEASE_TAG:-v$VERSION}"
-SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 # An override key may carry a trailing newline; Sparkle needs bare base64. Unset or empty means
 # the key committed in project.yml.
 SPARKLE_PUBLIC_ED_KEY="$(printf '%s' "${SPARKLE_PUBLIC_ED_KEY:-}" | tr -d '[:space:]')"
 build_settings=(MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD")
 [[ -n "$SPARKLE_PUBLIC_ED_KEY" ]] && build_settings+=(SPARKLE_PUBLIC_ED_KEY="$SPARKLE_PUBLIC_ED_KEY")
 
-if [[ "$SIGN_IDENTITY" == "-" ]]; then
-  developer_id=false
-  sign_args=(--force --sign -)
-else
-  developer_id=true
-  sign_args=(--force --sign "$SIGN_IDENTITY" --timestamp)
-fi
-[[ -n "${SIGN_KEYCHAIN:-}" ]] && sign_args+=(--keychain "$SIGN_KEYCHAIN")
-
 echo "Almanac $VERSION (CFBundleShortVersionString $MARKETING_VERSION, build $BUILD)"
-echo "Signing identity: $SIGN_IDENTITY"
 
 # --- Build -----------------------------------------------------------------------------------
 
@@ -92,12 +76,12 @@ ditto "$DERIVED/Build/Products/Release/$APP_NAME.app" "$APP"
 
 # --- Sign inside-out -------------------------------------------------------------------------
 
-# Hardened runtime only with a real identity (notarization needs it). An ad-hoc app with the
-# hardened runtime can't load ad-hoc signed frameworks like Sparkle: library validation treats
-# each ad-hoc signature as a different team and dyld refuses to launch the app.
-runtime_args=()
-[[ "$developer_id" == true ]] && runtime_args=(--options runtime)
-sign() { codesign "${sign_args[@]}" ${runtime_args[@]+"${runtime_args[@]}"} "$@"; }
+# Ad-hoc, with the hardened runtime OFF: an ad-hoc app with the hardened runtime can't load
+# ad-hoc signed frameworks like Sparkle (library validation treats each ad-hoc signature as a
+# different team, and dyld refuses to launch the app).
+# Sparkle is fine with ad-hoc: an update installs when its EdDSA signature matches the old app's
+# public key and the new app has a valid code signature, whatever the signing identity.
+sign() { codesign --force --sign - "$@"; }
 
 step "Signing nested code"
 sparkle="$APP/Contents/Frameworks/Sparkle.framework"
@@ -137,11 +121,7 @@ fi
 step "Signing $APP"
 sign --entitlements "$ENTITLEMENTS" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
-codesign --display --verbose=2 "$APP" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Timestamp|Runtime Version)=' || true
-if [[ -n "${APPLE_TEAM_ID:-}" && "$developer_id" == true ]]; then
-  team=$(codesign --display --verbose=2 "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')
-  [[ "$team" == "$APPLE_TEAM_ID" ]] || die "signed with Team ID '$team', expected '$APPLE_TEAM_ID'"
-fi
+codesign --display --verbose=2 "$APP" 2>&1 | grep -E '^(Identifier|Signature|CodeDirectory)' || true
 
 # --- DMG -------------------------------------------------------------------------------------
 
@@ -160,40 +140,6 @@ for attempt in 1 2 3 4 5; do
   sleep $((attempt * 5))
 done
 rm -rf "$stage"
-
-if [[ "$developer_id" == true ]]; then
-  codesign "${sign_args[@]}" "$DMG"
-  codesign --verify --strict --verbose=2 "$DMG"
-fi
-
-# --- Notarize --------------------------------------------------------------------------------
-
-notarized=false
-if [[ -n "${NOTARY_KEY_ID:-}" && -n "${NOTARY_ISSUER_ID:-}" && -n "${NOTARY_KEY_PATH:-}" ]]; then
-  if [[ "$developer_id" != true ]]; then
-    echo "warning: notary credentials are set but SIGN_IDENTITY isn't; ad-hoc builds can't be notarized" >&2
-  else
-    [[ -f "$NOTARY_KEY_PATH" ]] || die "NOTARY_KEY_PATH doesn't point at a file"
-    notary_auth=(--key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
-    step "Notarizing (this usually takes a few minutes)"
-    result=$(xcrun notarytool submit "$DMG" "${notary_auth[@]}" --wait --output-format json) || true
-    echo "$result"
-    submission_id=$(printf '%s' "$result" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))' 2>/dev/null || true)
-    status=$(printf '%s' "$result" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))' 2>/dev/null || true)
-    if [[ "$status" != "Accepted" ]]; then
-      if [[ -n "$submission_id" ]]; then
-        echo "Notarization log:"
-        xcrun notarytool log "$submission_id" "${notary_auth[@]}" || true
-      fi
-      die "notarization failed (status: ${status:-unknown})"
-    fi
-    step "Stapling"
-    xcrun stapler staple "$DMG"
-    xcrun stapler validate "$DMG"
-    spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
-    notarized=true
-  fi
-fi
 
 # --- Checksum and appcast --------------------------------------------------------------------
 
@@ -215,8 +161,6 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   {
     echo "version=$VERSION"
     echo "build=$BUILD"
-    echo "signed=$developer_id"
-    echo "notarized=$notarized"
     echo "appcast=$appcast"
   } >>"$GITHUB_OUTPUT"
 fi
@@ -224,16 +168,7 @@ fi
 echo
 echo "================================================================"
 echo " $DMG  —  Almanac $VERSION (build $BUILD)"
-if [[ "$developer_id" == true ]]; then
-  echo " Signed:     Developer ID ($SIGN_IDENTITY)"
-else
-  echo " Signed:     UNSIGNED/AD-HOC — not notarized"
-fi
-if [[ "$notarized" == true ]]; then
-  echo " Notarized:  yes, ticket stapled"
-else
-  echo " Notarized:  NO — Gatekeeper will block the first open"
-fi
+echo " Signed:     Ad-hoc signed (not notarized by Apple)"
 echo " Appcast:    $([[ "$appcast" == true ]] && echo "$DIST/appcast.xml" || echo "none")"
 echo " SHA-256:    $(cut -d' ' -f1 "$DMG.sha256")"
 echo "================================================================"

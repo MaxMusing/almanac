@@ -20,8 +20,8 @@ help:
 	@echo "  lint           swift-format lint (strict) + design and accessibility rules"
 	@echo "  format         swift-format in place"
 	@echo "  catalog-check  validate catalog.json"
-	@echo "  release        dist/Almanac.dmg (VERSION=0.1.0 optional; ad-hoc unless"
-	@echo "                 SIGN_IDENTITY is set — see docs/RELEASING.md)"
+	@echo "  release        dist/Almanac.dmg, ad-hoc signed (VERSION=0.1.0 optional;"
+	@echo "                 see docs/RELEASING.md)"
 
 bootstrap:
 	@echo "==> Checking Xcode / Metal"
