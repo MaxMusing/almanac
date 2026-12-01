@@ -78,7 +78,7 @@ After updating maps, run `make catalog-check` (it checks each pack's source and 
 
 ## Releases
 
-See [RELEASING.md](RELEASING.md) for cutting a release, signing, notarization and Sparkle updates.
+See [RELEASING.md](RELEASING.md) for cutting a release, ad-hoc signing and Sparkle updates.
 
 ## Licenses
 
