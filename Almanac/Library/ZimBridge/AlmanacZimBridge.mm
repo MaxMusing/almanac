@@ -88,6 +88,14 @@ static BOOL AlmanacIsNonArticle(const std::string &title) {
     return NO;
 }
 
+// Some archives title a category page without its prefix ("World War II") while its path keeps
+// it ("Category:World_War_II"), so the path's last component is checked too.
+static BOOL AlmanacIsNonArticleItem(const std::string &title, const std::string &path) {
+    if (AlmanacIsNonArticle(title)) return YES;
+    size_t slash = path.rfind('/');
+    return AlmanacIsNonArticle(slash == std::string::npos ? path : path.substr(slash + 1));
+}
+
 - (NSArray<AlmanacZimHit *> *)search:(NSString *)query limit:(NSInteger)limit {
     NSMutableArray<AlmanacZimHit *> *hits = [NSMutableArray array];
     if (query.length == 0 || limit <= 0) return hits;
@@ -102,7 +110,7 @@ static BOOL AlmanacIsNonArticle(const std::string &title) {
                 AlmanacZimHit *hit = [AlmanacZimHit new];
                 try {
                     zim::Item item = it->getItem(it->isRedirect());
-                    if (AlmanacIsNonArticle(item.getTitle())) continue;
+                    if (AlmanacIsNonArticleItem(item.getTitle(), item.getPath())) continue;
                     hit.path = [NSString stringWithUTF8String:item.getPath().c_str()] ?: @"";
                     hit.title = [NSString stringWithUTF8String:item.getTitle().c_str()] ?: hit.path;
                     hit.score = it.getScore() / 100.f;
@@ -120,7 +128,7 @@ static BOOL AlmanacIsNonArticle(const std::string &title) {
             zim::SuggestionSearcher sugg(*_archive);
             auto sres = sugg.suggest(q).getResults(0, (int)MIN(400, limit * 40));
             for (auto it = sres.begin(); it != sres.end() && hits.count < (NSUInteger)limit; ++it) {
-                if (AlmanacIsNonArticle(it->getTitle())) continue;
+                if (AlmanacIsNonArticleItem(it->getTitle(), it->getPath())) continue;
                 NSString *path = [NSString stringWithUTF8String:it->getPath().c_str()] ?: @"";
                 BOOL dup = NO;
                 for (AlmanacZimHit *h in hits) {
@@ -195,7 +203,7 @@ static BOOL AlmanacIsNonArticle(const std::string &title) {
         zim::SuggestionSearcher sugg(*_archive);
         auto sres = sugg.suggest(std::string(query.UTF8String ?: "")).getResults(0, (int)MIN(400, limit * 4));
         for (auto it = sres.begin(); it != sres.end() && hits.count < (NSUInteger)limit; ++it) {
-            if (AlmanacIsNonArticle(it->getTitle())) continue;
+            if (AlmanacIsNonArticleItem(it->getTitle(), it->getPath())) continue;
             AlmanacZimHit *hit = [AlmanacZimHit new];
             hit.path = [NSString stringWithUTF8String:it->getPath().c_str()] ?: @"";
             hit.title = [NSString stringWithUTF8String:it->getTitle().c_str()] ?: hit.path;
