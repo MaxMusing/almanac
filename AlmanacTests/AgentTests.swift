@@ -139,6 +139,17 @@ final class AgentTests: XCTestCase {
         XCTAssertEqual(CitationResolver.listItems(after: 0, in: lines), [1, 3, 4])
     }
 
+    func testThousandsSeparatorsKeepNumbersWhole() {
+        let terms = TextMatch.terms("Above 6,500 feet (2,000 meters), 1,114,000 people; 1,2345 and 3\u{202F}000")
+        XCTAssertTrue(["6500", "2000", "1114000", "3000"].allSatisfy(terms.contains), "\(terms)")
+        var l = SourceLedger()
+        _ = l.add(archiveID: "m", path: "Water", title: "Water", passage: "Boil water for one minute to kill organisms in it.")
+        let r = CitationResolver.resolve(
+            "Above 6,500 feet (2,000 meters), boil the water for three minutes [1].", ledger: l,
+            check: SupportCheck(sources: l.sources, useEmbedding: false))
+        XCTAssertEqual(r.checks.first?.verdict.missingNumbers, ["2000", "6500"])
+    }
+
     func testClaimStartsAfterAnEarlierMarkerAndComma() {
         let line = "It was ratified in December 1865 [1], and the act was signed in 1965 [2]."
         let m = CitationResolver.markers(in: line)[1]

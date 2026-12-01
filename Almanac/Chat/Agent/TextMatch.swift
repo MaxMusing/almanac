@@ -8,7 +8,7 @@ import Foundation
 enum TextMatch {
     static func terms(_ text: String) -> [String] {
         let joined = text.lowercased().replacingOccurrences(
-            of: #"(?<=\d)[,\u{202F}](?=\d{3})"#, with: "", options: .regularExpression)
+            of: #"(?<=\d)[,\x{202F}](?=\d{3}(?!\d))"#, with: "", options: .regularExpression)
         var out: [String] = []
         for word in joined.components(separatedBy: CharacterSet.alphanumerics.inverted) where !word.isEmpty {
             if word.unicodeScalars.contains(where: isUnspaced) {
