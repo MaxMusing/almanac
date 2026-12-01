@@ -5,86 +5,78 @@
 <h1 align="center">Almanac</h1>
 
 <p align="center">
-  <strong>Ask anything. No internet needed.</strong><br>
-  A private AI assistant for your Mac that answers from a library you keep on your own disk, and shows you where every answer came from.
+  <strong>Ready when the internet isn't.</strong><br>
+  Local AI for your Mac, with Wikipedia, medical guides, and maps built in. Works with no internet.
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.jpg">
-    <img src="docs/images/hero-light.jpg" alt="Almanac answering a question about dehydration, with numbered sources and the original article open beside the answer" width="100%">
-  </picture>
+  <img src="docs/images/hero.jpg" alt="Almanac answering a question about dehydration from its offline Library, with the source article open beside the answer" width="100%">
 </p>
 
 <p align="center">
-  <a href="#get-almanac">Get Almanac</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#features">Features</a> ·
+  <a href="#get-almanac"><strong>Download for Mac</strong></a> ·
+  <a href="#when-youll-want-it">When you'll want it</a> ·
+  <a href="#whats-in-the-library">What's in the Library</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#faq">FAQ</a>
 </p>
 
 ---
 
-## Knowledge that stays with you
+## The knowledge you need, on your Mac
 
-Almanac puts a capable AI and a shelf of reference books on your Mac, and neither one needs the internet. Download Wikipedia, a medical encyclopedia, repair guides, a travel guide and maps once. After that you can ask questions on a plane, at the cottage, or when the power and the network are both out.
+Almanac is a reference shelf and someone to ask, in one app. An AI that runs on your Mac answers from a Library you've saved to it: Wikipedia, medical guides, repair manuals, travel guides and maps. Set it up once while you're online. After that it needs no signal, no cloud and no account.
 
-Everything happens on your Mac. Nothing you ask leaves it, there's no account to create, and there's nothing to pay.
+## When you'll want it
+
+- **The power is out.** Your laptop still has a charge, and Almanac doesn't need the network. Ask how long food keeps in a fridge that's off, or how to run a generator safely.
+- **A storm cuts you off.** When ice, floods or wildfire take the cell network down, you can still look things up and find your way on the map.
+- **You're travelling.** On a long flight, or abroad with no data plan, you still have travel guides, maps of where you're going and answers in your own language.
+- **You're off the grid.** At the cabin, on the boat or in the RV, you bring an encyclopedia, a repair manual and a map of the area with you.
+- **Something goes wrong.** A burn, a sprain or a fever at 2 a.m. with no signal. Almanac answers in plain words from its medical guides. In an emergency, always call for help first if you can.
+- **Something breaks.** Work through a repair step by step with iFixit guides, from a leaking tap to a cracked phone screen.
 
 ## How it works
 
-1. **Pick a model.** Almanac downloads an AI model that runs entirely on your Mac.
-2. **Fill your Library.** Choose the collections you want: Wikipedia, WikiMed, iFixit, Wikivoyage, maps.
-3. **Ask anything.** Almanac looks things up in your Library, writes an answer in plain language, and numbers its sources so you can check them.
+1. **Fill your Library while you're online.** Choose an AI model, a Wikipedia in your language, the guides you want and maps of the places you care about.
+2. **Then unplug.** Everything lives on your Mac. Turn off Wi-Fi and it all keeps working.
+3. **Ask anything.** Almanac looks things up in your Library and answers in plain language, with links to the articles it used.
 
-## Features
+## What's in the Library
 
-### Answers you can check
+| | What's inside | Size |
+|---|---|---|
+| **Wikipedia** | The whole encyclopedia in any of 34 languages, text only or with images. Or start with a 100-article sample. | English: 52.7 GB text only, 127 GB with images, 365 MB sample |
+| **WikiMed** | Medicine, health and first aid | 174 MB |
+| **iFixit** | Repair guides for devices, appliances and more | 3.6 GB |
+| **Wikivoyage** | Travel guides for places around the world | 1.1 GB |
+| **Maps** | 247 map regions, from a world overview to street-level countries, US states, Canadian provinces and more | World: 564 MB. Regions: 0.1–1.7 GB each |
 
-Almanac searches your Library before it answers. The facts it uses are marked with small numbers, and the sources are listed under each answer. Click one to open the article beside your chat, scrolled to the passage and highlighted.
+Almanac suggests the Wikipedia language and map region your Mac is set to. Add or remove anything later in **Settings → Library**.
 
-<p align="center"><img src="docs/images/answer.jpg" alt="An answer with numbered citations and source chips underneath" width="100%"></p>
+## Ask it like you'd ask a person
 
-### A library that lives on your Mac
+Type a question the way you'd say it. Almanac searches your Library, reads the relevant articles and writes a clear answer. Click a numbered source to open the article beside your chat, with the passage highlighted.
 
-Browse everything you've downloaded like a reading app. Search across every collection at once, jump to a random article, or find text on a page. Every article has an **Ask about this article** button that starts a chat about it.
+<p align="center"><img src="docs/images/answer.jpg" alt="An answer about dehydration with numbered sources underneath" width="100%"></p>
+
+## Maps that work with no signal
+
+Pan, zoom and search places across every region you've downloaded. Pick a place to read about it or ask Almanac about it.
+
+<p align="center"><img src="docs/images/maps.jpg" alt="An offline street map of downtown Toronto in Almanac" width="100%"></p>
+
+## A library you can browse
+
+When you'd rather read than ask, Almanac is a calm reading app for everything you've saved. Search every collection at once, follow links between articles, or jump to a random one. Any article can start a chat with **Ask about this article**.
 
 <p align="center"><img src="docs/images/library-home.jpg" alt="Library home with a featured article and the collections on this Mac" width="100%"></p>
 
 <p align="center"><img src="docs/images/library-article.jpg" alt="Reading a Wikipedia article in Almanac, with its contents alongside" width="100%"></p>
 
-Wikipedia comes in 34 languages, each as text only or with images, and Almanac suggests the one your Mac is set to. Sizes below are for English.
+## Made for the Mac
 
-| Collection | What's inside | Size |
-|---|---|---|
-| **Wikipedia** · Top 100 articles | A small sample for trying Almanac | 365 MB |
-| **Wikipedia** · Text only | All of English Wikipedia, without pictures | 52.7 GB |
-| **Wikipedia** · With images | All of English Wikipedia, with pictures | 127 GB |
-| **WikiMed** | Medicine and health | 174 MB |
-| **Wikivoyage** | The collaborative travel guide | 1.1 GB |
-| **iFixit** | Repair guides | 3.6 GB |
-
-### Maps that work offline
-
-Download a map once, then pan, zoom and search places with no connection. Pick any place to read its article or ask Almanac about it.
-
-<p align="center"><img src="docs/images/maps.jpg" alt="An offline map of Toronto with a place card offering Read article and Ask about it" width="100%"></p>
-
-Start with the world overview, then add the places you need. Almanac suggests the region your Mac is set to; the rest are under **More regions**.
-
-| Map | Detail | Size |
-|---|---|---|
-| World | Countries, cities and main roads | 564 MB |
-| 240+ regions worldwide | Countries, US states, Canadian provinces, Australian states and regions of large countries, most at street level (for example Southern Ontario, 622 MB, or Greater Toronto, 109 MB) | 0.1–1.7 GB each |
-
-### It remembers what matters to you
-
-Tell Almanac where you live, what you eat or which units you prefer, and it keeps that in mind in every chat. You can see everything it remembers in Settings, add to it, or forget it all with one click. Memories never leave your Mac.
-
-### Your choice of model
-
-Start with a fast model that runs well on any supported Mac, or step up to a larger one if your Mac has the memory for it. Almanac suggests the best fit for your Mac, and you can switch any time.
+A native app with keyboard shortcuts throughout. Almanac remembers what you tell it about yourself, like where you live or which units you prefer, and your chats are saved and searchable. Choose the AI model that suits your Mac, and switch any time.
 
 <table>
   <tr>
@@ -100,11 +92,7 @@ Start with a fast model that runs well on any supported Mac, or step up to a lar
 | Gemma 4 26B A4B | 15.4 GB | Macs with 24 GB or more |
 | Qwen3.6 35B-A3B | 20.4 GB | Macs with 32 GB or more |
 
-### Built for the Mac
-
-Almanac is a native Mac app with light and dark appearances, keyboard shortcuts throughout, and quiet, considered motion. Your chats are saved, titled for you and searchable, and downloads keep going in the background while you chat.
-
-<p align="center"><img src="docs/images/maps-dark.jpg" alt="Almanac in dark mode showing an offline map" width="100%"></p>
+Everything stays on your Mac: no account, no tracking, and nothing you ask is sent anywhere.
 
 ## Getting started
 
@@ -164,13 +152,6 @@ Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. H
 | Maps | ⇧⌘M |
 | Find in article | ⌘F, then ⌘G / ⇧⌘G |
 
-## Privacy
-
-- **Everything runs on your Mac.** The AI model, the search and your Library all live on your disk.
-- **Nothing you ask leaves it.** Your chats and memories are stored locally and are never uploaded.
-- **No account, no tracking, no analytics.**
-- **Online only when you choose.** Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps (from GitHub: map packs from release-assets.githubusercontent.com, map fonts from raw.githubusercontent.com), and to check for updates. Almanac looks for a new version once a day at github.com, and updates download from GitHub's file server (release-assets.githubusercontent.com). If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online. You can turn either off in **Settings → Library**.
-
 ## Requirements
 
 - A Mac with Apple silicon (M1 or later)
@@ -181,13 +162,16 @@ Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. H
 ## FAQ
 
 **Does it really work with no internet?**
-Yes. Once your model and Library are downloaded, you can turn off Wi-Fi and everything keeps working, including maps.
+Yes. Once your model and Library are downloaded, you can turn off Wi-Fi and everything keeps working, including maps. It's worth trying once before you need it.
 
 **How accurate are the answers?**
-Almanac answers from your Library and cites it, so you can always check the source. Like any AI, it can make mistakes, so check anything important, especially medical information.
+Almanac answers from your Library and links the articles it used, so you can check. Like any AI, it can make mistakes, so check anything important, especially medical information.
 
 **Which Wikipedia should I get?**
 **Top 100 articles** to try Almanac. **Text only** if you want all of Wikipedia and care about disk space. **With images** if you have plenty of room.
+
+**When does Almanac go online?**
+Only when you choose. Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps (from GitHub: map packs from release-assets.githubusercontent.com, map fonts from raw.githubusercontent.com), and to check for updates. Almanac looks for a new version once a day at github.com, and updates download from GitHub's file server (release-assets.githubusercontent.com). If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online. You can turn either off in **Settings → Library**.
 
 **Can I use an Intel Mac?**
 No. Almanac needs Apple silicon to run the AI model at a usable speed.
