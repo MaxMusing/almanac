@@ -64,7 +64,8 @@ Applications". The pieces:
   with `tiffutil -cathidpicheck` so Finder uses the 2x image on Retina screens.
 - `Scripts/dmg-settings.py` is the [dmgbuild](https://github.com/dmgbuild/dmgbuild) layout: window
   size, icon positions and size, no toolbar, sidebar or status bar, the app icon as the volume icon.
-  Its window size and icon positions must match the background script.
+  Its window size and icon positions must match the background script. `window_rect` is the whole
+  window frame, so its height adds Finder's ~28 pt title bar to the 400 pt art.
 - dmgbuild writes the window's `.DS_Store` itself, with no Finder or AppleScript, so it behaves the
   same locally and on CI runners. It's pinned with hashes in `Scripts/dmg-requirements.txt` and
   installed into `build/dmgbuild-venv` on first use; it needs Python 3.11+ (`brew install
@@ -90,6 +91,10 @@ make dmg APP=dist/Almanac.app              # or any Almanac.app
 That's `Scripts/release.sh --dmg-only <app>`: it writes `dist/preview/Almanac.dmg` and opens it.
 Check it in both light and dark mode. Finder caches a volume's window, so if a change doesn't
 show, eject, rebuild and open again.
+
+Where Finder can't be screen-captured, `Scripts/dmg-preview.py --app-icon <png> [--folder-icon
+<png>]` composites a static picture of the window (title bar, background, icons and labels at the
+`dmg-settings.py` positions) in light and dark label colours into `dist/preview/`.
 
 ## Sparkle updates
 
