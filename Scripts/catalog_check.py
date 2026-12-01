@@ -350,7 +350,7 @@ def github_api(path: str, token: str | None):
         return json.load(resp)
 
 
-def check_github_assets(repo: str, items: list[tuple[dict, str, str]], token: str | None) -> list[str]:
+def check_github_assets(repo: str, items: list[tuple[dict, str, str]], token: str | None) -> list[str] | None:
     """Release assets by API, one request per tag: works for a private repo with a token, and
     is much faster than a HEAD per pack. `items` are (catalog item, tag, asset name)."""
     if not token:
@@ -359,7 +359,7 @@ def check_github_assets(repo: str, items: list[tuple[dict, str, str]], token: st
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 print(f"  note: hosted map packs not verified: {repo} is private and there's no GitHub token; set GH_TOKEN")
-                return []
+                return None
             raise
     errors: list[str] = []
     for tag in sorted({t for _, t, _ in items}):
@@ -397,11 +397,16 @@ def check_map_urls(maps: list[dict]) -> list[str]:
 
     errors: list[str] = []
     token = github_token() if by_repo else None
+    unverified = 0
     for repo, items in by_repo.items():
         try:
-            errors += check_github_assets(repo, items, token)
+            found = check_github_assets(repo, items, token)
         except Exception as e:
-            errors.append(f"GitHub {repo}: {e}")
+            found = [f"GitHub {repo}: {e}"]
+        if found is None:
+            unverified += len(items)
+        else:
+            errors += found
 
     def check(item: dict) -> str | None:
         url = item["map"]["url"]
@@ -415,8 +420,8 @@ def check_map_urls(maps: list[dict]) -> list[str]:
 
     with ThreadPoolExecutor(max_workers=16) as pool:
         errors += [e for e in pool.map(check, others) if e]
-    if pinned and not errors:
-        print(f"  ok: {len(pinned)} map packs hosted at their catalog sizes")
+    if pinned and not errors and len(pinned) > unverified:
+        print(f"  ok: {len(pinned) - unverified} map packs hosted at their catalog sizes")
     return errors
 
 
