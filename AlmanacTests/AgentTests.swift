@@ -82,6 +82,63 @@ final class AgentTests: XCTestCase {
         XCTAssertFalse(r.citations.isEmpty)
     }
 
+    private func burnLedger() -> SourceLedger {
+        var l = SourceLedger()
+        _ = l.add(
+            archiveID: "m", path: "Burn", title: "Burn",
+            passage:
+                "A burn is an injury to skin caused by heat. Cooling with tap water may help pain and decrease damage; however, prolonged cooling may result in low body temperature. Partial-thickness burns may require cleaning with soap and water, followed by dressings."
+        )
+        return l
+    }
+
+    func testMarkerOnAListLeadInMovesToTheItemsItsSourceSupports() {
+        let l = burnLedger()
+        let answer = """
+            Do these things right away [1]:
+
+            1. **Cool the burn:** Cool it with tap water to help the pain.
+            2. **Pop the blisters:** Use a sterile needle on Tuesday mornings.
+            3. Cover it with dressings after cleaning with soap and water.
+
+            See a doctor if it is large.
+            """
+        let r = CitationResolver.resolve(answer, ledger: l, check: SupportCheck(sources: l.sources, useEmbedding: false))
+        XCTAssertEqual(r.citations.map(\.title), ["Burn"])
+        XCTAssertEqual(
+            r.text,
+            """
+            Do these things right away:
+
+            1. **Cool the burn:** Cool it with tap water to help the pain [1].
+            2. **Pop the blisters:** Use a sterile needle on Tuesday mornings.
+            3. Cover it with dressings after cleaning with soap and water [1].
+
+            See a doctor if it is large.
+            """)
+        XCTAssertTrue(r.dropped.isEmpty, "\(r.dropped)")
+    }
+
+    func testListLeadInWithNoSupportedItemIsStillDropped() {
+        let l = burnLedger()
+        let answer = "**Do these things right away [1]:**\n- Sing loudly to the frogs at night\n- Headache"
+        let r = CitationResolver.resolve(answer, ledger: l, check: SupportCheck(sources: l.sources, useEmbedding: false))
+        XCTAssertTrue(r.citations.isEmpty)
+        XCTAssertEqual(r.text, "**Do these things right away:**\n- Sing loudly to the frogs at night\n- Headache")
+        XCTAssertEqual(r.dropped.count, 1)
+    }
+
+    func testListLeadInsAndTheirItems() {
+        func leadIn(_ line: String) -> Bool { CitationResolver.isLeadIn(CitationResolver.markers(in: line)[0], in: line) }
+        XCTAssertTrue(leadIn("Here are the standard first aid steps for treating a minor burn [1]:"))
+        XCTAssertTrue(leadIn("**Major symptoms include [1]:**"))
+        XCTAssertTrue(leadIn("Symptoms include: [1]"))
+        XCTAssertFalse(leadIn("It was signed in 1965 [2]."))
+        XCTAssertFalse(leadIn("Steps [1]: first, cool it."))
+        let lines = ["Intro [1]:", "- One", "", "- Two", "  more about two", "Prose again.", "- Not this one"]
+        XCTAssertEqual(CitationResolver.listItems(after: 0, in: lines), [1, 3, 4])
+    }
+
     func testClaimStartsAfterAnEarlierMarkerAndComma() {
         let line = "It was ratified in December 1865 [1], and the act was signed in 1965 [2]."
         let m = CitationResolver.markers(in: line)[1]

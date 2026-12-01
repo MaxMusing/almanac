@@ -2,7 +2,9 @@ import Foundation
 
 /// Turns the model's inline markers into chips. Only sources the answer actually cites get a
 /// chip, in order of first citation and renumbered 1…n. Markers for ids no tool returned are
-/// removed, and so are markers whose sentence the cited passage clearly doesn't support.
+/// removed, and so are markers whose sentence the cited passage clearly doesn't support. A
+/// marker on a line that introduces a list ("The first aid steps are [1]:") cites the list:
+/// when the line alone isn't supported, the marker moves to the items the source supports.
 enum CitationResolver {
     struct Resolution {
         var text: String
@@ -27,11 +29,13 @@ enum CitationResolver {
         var checks: [Check] = []
         var order: [Int] = []
         var evidence: [Int: String] = [:]
+        // Markers moved from a list's lead-in to its items, by line.
+        var moved: [Int: [Int]] = [:]
         var inCode = false
 
         // First pass: decide which markers stay.
         var keep: [[Bool]] = []
-        for line in lines {
+        for (index, line) in lines.enumerated() {
             if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") { inCode.toggle() }
             let found = inCode ? [] : markers(in: line)
             // Markers written together, like "[3][4]", share one sentence.
@@ -52,6 +56,24 @@ enum CitationResolver {
                         .compactMap { ledger.source(id: found[$0].id) }
                     let verdict = check.verdict(claim: claim, source: source, alongside: alongside)
                     checks.append(Check(id: m.id, title: source.title, claim: claim, verdict: verdict))
+                    if !verdict.supported, verdict.missingNumbers.isEmpty, isLeadIn(m, in: line) {
+                        let items = listItems(after: index, in: lines).filter { !markers(in: lines[$0]).contains { $0.id == m.id } }
+                        let backed = items.compactMap { item -> (line: Int, verdict: SupportCheck.Verdict)? in
+                            let text = clean(lines[item])
+                            let verdict = check.verdict(claim: text, source: source)
+                            return supports(verdict, claim: text, source: source) ? (item, verdict) : nil
+                        }
+                        if let first = backed.first {
+                            for (item, verdict) in backed {
+                                moved[item, default: []].append(m.id)
+                                checks.append(Check(id: m.id, title: source.title, claim: clean(lines[item]), verdict: verdict))
+                            }
+                            if evidence[m.id] == nil { evidence[m.id] = first.verdict.evidence }
+                            if !order.contains(m.id) { order.append(m.id) }
+                            flags.append(false)
+                            continue
+                        }
+                    }
                     guard verdict.supported else {
                         dropped.append(
                             "[\(m.id)] \(source.title): unsupported (overlap \(String(format: "%.2f", verdict.overlap))"
@@ -84,7 +106,8 @@ enum CitationResolver {
             if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") { inCode.toggle() }
             guard !inCode else { continue }
             let found = markers(in: line)
-            guard !found.isEmpty else { continue }
+            let additions = (moved[i] ?? []).compactMap { renumber[$0] }
+            guard !found.isEmpty || !additions.isEmpty else { continue }
             let out = NSMutableString(string: line)
             // Back to front so earlier ranges stay valid.
             for (m, kept) in zip(found, keep[i]).reversed() {
@@ -101,7 +124,7 @@ enum CitationResolver {
                 }
                 out.replaceCharacters(in: range, with: "")
             }
-            lines[i] = (out as String)
+            lines[i] = appending(additions, to: out as String)
                 .replacingOccurrences(of: #"\[(\d{1,2})\](?:\[\1\])+"#, with: "[$1]", options: .regularExpression)
                 .replacingOccurrences(of: #"(?<=\S) +(?=[.,;:!?](?:\s|$))"#, with: "", options: .regularExpression)
                 .replacingOccurrences(of: #"(?<=\S)  +"#, with: " ", options: .regularExpression)
@@ -116,6 +139,54 @@ enum CitationResolver {
         return Resolution(
             text: lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines),
             citations: citations, dropped: dropped, checks: checks)
+    }
+
+    /// Whether a marker ends a line that introduces a list: "Here are the steps [1]:" or
+    /// "**Major symptoms include [1]:**".
+    static func isLeadIn(_ marker: Marker, in line: String) -> Bool {
+        let after = line[marker.range.upperBound...].replacingOccurrences(of: #"\[\d{1,2}\]|[*_\s]"#, with: "", options: .regularExpression)
+        let before = line[..<marker.range.lowerBound].replacingOccurrences(of: #"[*_\s]+$"#, with: "", options: .regularExpression)
+        return after == ":" || (after.isEmpty && before.hasSuffix(":"))
+    }
+
+    /// The lines of the list that follows line `index`: its items and their nested lines, up
+    /// to the first line of prose.
+    static func listItems(after index: Int, in lines: [String]) -> [Int] {
+        var items: [Int] = []
+        var i = index + 1
+        while i < lines.count {
+            let line = lines[i]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty {
+                i += 1
+                continue
+            }
+            let isItem = trimmed.range(of: #"^(?:[-*+•]|\d+[.)])\s+"#, options: .regularExpression) != nil
+            guard isItem || (line.first?.isWhitespace == true && !items.isEmpty) else { break }
+            items.append(i)
+            i += 1
+        }
+        return items
+    }
+
+    /// A list item backs a moved citation like a sentence would, except that a one- or
+    /// two-word item ("Headache") can't pass as too short to judge: its words must be in the source.
+    private static func supports(_ verdict: SupportCheck.Verdict, claim: String, source: Source) -> Bool {
+        guard verdict.supported, verdict.missingNumbers.isEmpty else { return false }
+        let terms = Set(TextMatch.terms(claim))
+        guard terms.count < 3 else { return true }
+        return !terms.isEmpty && terms.isSubset(of: Set(TextMatch.terms(source.text)))
+    }
+
+    /// `line` with markers for `ids` at its end, before a closing full stop: "… swelling [1]."
+    private static func appending(_ ids: [Int], to line: String) -> String {
+        let new = ids.filter { !line.contains("[\($0)]") }.map { "[\($0)]" }.joined()
+        guard !new.isEmpty else { return line }
+        let trimmed = line.replacingOccurrences(of: #"\s+$"#, with: "", options: .regularExpression)
+        if let stop = trimmed.range(of: #"[.!?](?:\*\*|__)?$"#, options: .regularExpression) {
+            return String(trimmed[..<stop.lowerBound]) + " " + new + String(trimmed[stop.lowerBound...])
+        }
+        return trimmed + " " + new
     }
 
     struct Marker {
