@@ -166,7 +166,7 @@ Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. H
 - **Everything runs on your Mac.** The AI model, the search and your Library all live on your disk.
 - **Nothing you ask leaves it.** Your chats and memories are stored locally and are never uploaded.
 - **No account, no tracking, no analytics.**
-- **Online only when you choose.** Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps, and to check for updates. Maps and updates come from GitHub: updates are checked at github.com, and both are downloaded from GitHub's file server (release-assets.githubusercontent.com). If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online, and downloaded builds look for a new version of Almanac once a day. You can turn either off in **Settings → Library**.
+- **Online only when you choose.** Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps (from GitHub), and to check for updates. Almanac looks for a new version once a day at github.com, and updates download from GitHub's file server (release-assets.githubusercontent.com). If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online. You can turn either off in **Settings → Library**.
 
 ## Requirements
 
