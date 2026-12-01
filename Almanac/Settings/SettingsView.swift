@@ -103,7 +103,7 @@ struct ModelsPane: View {
         let recommended = CatalogStore.recommendedModel(forMemoryGB: SystemMemory.totalGB, catalog: app.catalog)
         VStack(alignment: .leading, spacing: 0) {
             SettingsGroup {
-                ForEach(app.catalog.models) { model in
+                ForEach(CatalogStore.offeredModels(catalog: app.catalog) { app.installedDirectory(for: $0) != nil }) { model in
                     row(model, recommended: model.id == recommended.id)
                 }
             }

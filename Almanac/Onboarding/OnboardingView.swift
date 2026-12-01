@@ -71,7 +71,8 @@ struct OnboardingView: View {
         let recommended = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: app.catalog)
         let installed = installedModel
         let primary = installed ?? recommended
-        let others = app.catalog.models.filter { $0.id != primary.id }
+        let choices = CatalogStore.modelChoices(forMemoryGB: memory, catalog: app.catalog) { app.installedDirectory(for: $0) != nil }
+        let others = choices.filter { $0.id != primary.id }
         return VStack(spacing: 0) {
             title(
                 "Choose your model",
@@ -122,6 +123,7 @@ struct OnboardingView: View {
         let installed = app.installedDirectory(for: m) != nil
         // Models too big for this Mac's memory are shown but can't be picked.
         let fit = ModelFit(m)
+        let alternate = CatalogStore.isAlternate(m, forMemoryGB: memory, catalog: app.catalog)
         return OptionCard(selected: selectedModelID == m.id, style: .radio) {
             if fit.fits { selectedModelID = m.id }
         } content: {
@@ -134,7 +136,7 @@ struct OnboardingView: View {
                         if recommended { Badge(text: "Recommended") }
                     }
                     if fit.fits {
-                        Text(modelBlurb(m))
+                        Text(alternate ? "Faster answers, a little less capable." : m.blurb ?? "")
                             .font(DS.Font.caption)
                             .foregroundStyle(DS.Color.textSecondary)
                     } else {
@@ -153,14 +155,6 @@ struct OnboardingView: View {
             }
         }
         .disabled(!fit.fits)
-    }
-
-    private func modelBlurb(_ m: CatalogModel) -> String {
-        switch m.recommendedFor.min() ?? 16 {
-        case ..<20: "Fast, and good for everyday questions."
-        case ..<30: "Smarter answers. Best with 24 GB or more."
-        default: "The most capable. Best with 32 GB or more."
-        }
     }
 
     // MARK: Step 2
