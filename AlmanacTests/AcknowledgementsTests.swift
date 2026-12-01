@@ -48,6 +48,11 @@ final class AcknowledgementsTests: XCTestCase {
                 XCTAssertTrue(notices.contains(project.lowercased()), "\(name) is missing from THIRD_PARTY_NOTICES.md")
             }
         }
+        if catalog.library.contains(where: { $0.source == "pmtiles" }) {
+            for needed in ["openstreetmap", "open database license", "protomaps", "maps-yyyy-mm"] {
+                XCTAssertTrue(notices.contains(needed), "map packs need \(needed) in THIRD_PARTY_NOTICES.md")
+            }
+        }
     }
 
     func testParse() {

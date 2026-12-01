@@ -52,16 +52,18 @@ Almanac links CoreKiwix 14.2.1-2, the Kiwix library for reading ZIM files, as pu
 
 ## Maps you download
 
+Map packs are regional extracts of a [Protomaps](https://protomaps.com) basemap build, hosted as assets on this project's GitHub releases (`maps-YYYY-MM`). Cutting them out doesn't change their terms: they remain under the Open Database License, with OpenStreetMap attribution.
+
 - **Map data** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/), in Protomaps basemap builds. Water and coastline polygons from [osmdata.openstreetmap.de](https://osmdata.openstreetmap.de), also ODbL.
 - **Land cover** from the Daylight Map Distribution, derived from [ESA WorldCover](https://esa-worldcover.org): © ESA WorldCover project 2020, contains modified Copernicus Sentinel data (2020) processed by the ESA WorldCover consortium, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Natural Earth** data, public domain.
-- **Map fonts:** Noto Sans, SIL Open Font License 1.1, © 2022 The Noto Project Authors. **Map icons:** from Tangram/Mapzen icons, MIT. Both from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).
+- **Map fonts:** Noto Sans, with glyphs for Arabic, Hebrew, Armenian, Georgian, Devanagari, Thai and Ethiopic labels from the Noto Sans script families (including Noto Sans Devanagari), fetched only with the map packs that need them. SIL Open Font License 1.1, © 2022 The Noto Project Authors. **Map icons:** from Tangram/Mapzen icons, MIT. Both from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).
 
 ## Library collections you download
 
 Library collections are ZIM files packaged by [Kiwix](https://kiwix.org) and [openZIM](https://openzim.org). Almanac shows each article's source and license at the end of the page.
 
-- **Wikipedia** (all editions, including Top 100 articles) and **WikiMed**: text by Wikipedia contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and, unless noted otherwise, the [GNU Free Documentation License](https://www.gnu.org/licenses/fdl-1.3.html). Pictures have their own licenses, listed on each picture's page at wikipedia.org.
+- **Wikipedia** (offered in 34 language editions, and Top 100 articles) and **WikiMed**: text by Wikipedia contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and, unless noted otherwise, the [GNU Free Documentation License](https://www.gnu.org/licenses/fdl-1.3.html). Pictures have their own licenses, listed on each picture's page at wikipedia.org.
 - **Wikivoyage**: text by Wikivoyage contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - **iFixit**: repair guides by iFixit and its community under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
 
