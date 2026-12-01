@@ -1,14 +1,12 @@
-import AppKit
 import SwiftUI
 
 /// What Almanac says about itself: how it treats your privacy, where its source is, and whose
-/// work it's built on. The notices come from THIRD_PARTY_NOTICES.md, bundled with the app, so the
-/// window and the repository never disagree.
+/// work it's built on. Settings › About shows it; the notices come from THIRD_PARTY_NOTICES.md,
+/// bundled with the app, so About › Acknowledgements and the repository never disagree.
 enum AboutAlmanac {
-    static let windowID = "acknowledgements"
     static let sourceURL = URL(string: "https://github.com/MaxMusing/almanac")!
 
-    /// The privacy promise, in one place for onboarding, About and Acknowledgements.
+    /// The privacy promise, in one place for onboarding and About.
     static let privacy =
         "Nothing you ask leaves your Mac. Almanac goes online only to download models from Hugging Face, "
         + "Library collections from Kiwix and maps from GitHub, and to check for updates, which you can turn off in Settings. "
@@ -28,34 +26,22 @@ enum AboutAlmanac {
         return info?["CFBundleShortVersionString"] as? String ?? ""
     }
 
-    /// The standard About panel, with the privacy promise and the source link as its credits.
-    @MainActor
-    static func showAboutPanel() {
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
-        NSApp.activate()
+    static var build: String {
+        let info = Bundle.main.infoDictionary
+        return info?["CFBundleVersion"] as? String ?? ""
     }
 
-    static var credits: NSAttributedString {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        paragraph.paragraphSpacing = 6
-        let base: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
-            .foregroundColor: NSColor.secondaryLabelColor,
-            .paragraphStyle: paragraph,
-        ]
-        let text = NSMutableAttributedString(string: privacy + "\n", attributes: base)
-        text.append(NSAttributedString(string: "Free software under the GPL-3.0. ", attributes: base))
-        var link = base
-        link[.link] = sourceURL
-        text.append(NSAttributedString(string: "Source code", attributes: link))
-        text.append(NSAttributedString(string: "\nAcknowledgements are in the Help menu.", attributes: base))
-        return text
+    /// "Almanac 0.1.0 (12)".
+    static var versionLine: String { versionLine(version: version, build: build) }
+
+    static func versionLine(version: String, build: String) -> String {
+        guard !version.isEmpty else { return "Almanac" }
+        return build.isEmpty || build == version ? "Almanac \(version)" : "Almanac \(version) (\(build))"
     }
 }
 
 /// THIRD_PARTY_NOTICES.md split into the readable part and the full license texts, which the
-/// window shows folded away.
+/// page shows folded away.
 struct Notices: Equatable {
     struct License: Equatable, Identifiable {
         var title: String
@@ -68,7 +54,7 @@ struct Notices: Equatable {
 
     static let licenseHeading = "## License texts"
 
-    /// `# Title` is dropped (the window draws its own). Under "## License texts", each
+    /// `# Title` is dropped (the page draws its own). Under "## License texts", each
     /// `### Name` is followed by one fenced block holding that license's text.
     static func parse(_ markdown: String) -> Notices {
         let lines = markdown.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
@@ -107,78 +93,26 @@ struct Notices: Equatable {
     }
 }
 
-/// Help › Acknowledgements: the privacy promise, the source, and every third-party notice.
-struct AcknowledgementsView: View {
+/// Settings › About › Acknowledgements (also Help › Acknowledgements): every third-party
+/// notice, with the license texts folded away.
+struct AcknowledgementsPage: View {
     private let notices = Notices.parse(AboutAlmanac.noticesMarkdown)
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                    .padding(.bottom, 20)
-                privacy
-                    .padding(.bottom, 26)
-                MarkdownView(text: notices.body)
-                    .tourAnchor("acknowledgements-notices")
-                if !notices.licenses.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(notices.licenses) { license in
-                            if license.id != notices.licenses.first?.id { Hairline().padding(.leading, 16) }
-                            LicenseTextRow(license: license)
-                        }
+        VStack(alignment: .leading, spacing: 0) {
+            MarkdownView(text: notices.body)
+                .tourAnchor("acknowledgements-notices")
+            if !notices.licenses.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(notices.licenses) { license in
+                        if license.id != notices.licenses.first?.id { Hairline().padding(.leading, 16) }
+                        LicenseTextRow(license: license)
                     }
-                    .cardSurface()
-                    .padding(.top, 16)
                 }
-            }
-            .frame(maxWidth: 620, alignment: .leading)
-            .padding(.horizontal, DS.Space.xxxl)
-            .padding(.top, 28)
-            .padding(.bottom, 36)
-            .frame(maxWidth: .infinity)
-        }
-        .background(DS.Color.surface)
-        .frame(minWidth: 520, idealWidth: 680, minHeight: 420, idealHeight: 720)
-    }
-
-    private var header: some View {
-        HStack(spacing: 14) {
-            AlmanacMark(size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Acknowledgements")
-                    .font(DS.Font.title)
-                    .foregroundStyle(DS.Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(AboutAlmanac.version.isEmpty ? "Almanac" : "Almanac \(AboutAlmanac.version)")
-                    .font(DS.Font.caption)
-                    .foregroundStyle(DS.Color.textTertiary)
+                .cardSurface()
+                .padding(.top, 16)
             }
         }
-    }
-
-    private var privacy: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Icon(.wifiSlash, size: DS.IconSize.s, weight: .bold)
-                    .foregroundStyle(DS.Color.textSecondary)
-                Text(AboutAlmanac.privacy)
-                    .font(DS.Font.callout)
-                    .lineSpacing(2)
-                    .foregroundStyle(DS.Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Link(destination: AboutAlmanac.sourceURL) {
-                Text("Almanac's source code on GitHub")
-                    .font(DS.Font.uiMedium)
-                    .foregroundStyle(DS.Color.textPrimary)
-                    .underline()
-            }
-            .padding(.leading, DS.IconSize.s + 10)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface()
-        .tourAnchor("acknowledgements-privacy")
     }
 }
 
@@ -218,21 +152,6 @@ private struct LicenseTextRow: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 14)
             }
-        }
-    }
-}
-
-/// About Almanac with the privacy promise, and Help › Acknowledgements.
-struct AboutCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some Commands {
-        CommandGroup(replacing: .appInfo) {
-            Button("About Almanac") { AboutAlmanac.showAboutPanel() }
-        }
-        CommandGroup(replacing: .help) {
-            Button("Acknowledgements") { openWindow(id: AboutAlmanac.windowID) }
-            Button("Almanac on GitHub") { NSWorkspace.shared.open(AboutAlmanac.sourceURL) }
         }
     }
 }

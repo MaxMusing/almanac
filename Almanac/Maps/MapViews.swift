@@ -284,19 +284,6 @@ struct MapPackRow: View {
     }
 }
 
-/// The Maps group in Settings → Library.
-struct MapsSettingsGroup: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Maps")
-                .padding(.leading, 4)
-                .id(ShowMoreList.settingsMaps)
-            MapPackList(list: ShowMoreList.settingsMaps)
-        }
-        .padding(.top, 18)
-    }
-}
-
 /// Map packs on this Mac or on their way, the world map and the suggested region; every
 /// other region behind "More regions", searchable and grouped by continent.
 struct MapPackList: View {

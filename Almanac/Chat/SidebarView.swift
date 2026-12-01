@@ -186,7 +186,9 @@ struct SidebarFooter: View {
                 DownloadCard(summary: summary)
                     .transition(.nudge(y: 8, reduced: reduced))
             }
-            SettingsLink {
+            Button {
+                app.openSettings()
+            } label: {
                 HStack(spacing: 10) {
                     Icon(.gear, size: DS.IconSize.m)
                         .frame(width: 18)

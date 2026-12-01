@@ -2,25 +2,6 @@ import Foundation
 import SwiftUI
 import os
 
-enum SettingsPane: String, CaseIterable, Identifiable {
-    case models, library, memory
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .models: "Models"
-        case .library: "Library"
-        case .memory: "Memory"
-        }
-    }
-    var icon: Icon.Name {
-        switch self {
-        case .models: .cpu
-        case .library: .library
-        case .memory: .brain
-        }
-    }
-}
-
 /// Names of the "Show more" lists, for `AppState.expandedLists`.
 enum ShowMoreList {
     static let onboardingLanguages = "onboarding-languages"
@@ -41,11 +22,13 @@ final class AppState: ObservableObject {
     let library = LibraryService.shared
     let maps = MapLibrary.shared
     let browser = LibraryBrowser()
+    let updater = AppUpdater()
     let catalog: Catalog
 
     @Published var unsupportedDevice = false
     @Published var onboardingStep = 1
-    @Published var settingsPane: SettingsPane = .models
+    /// The Settings dialog over the main window (⌘,).
+    @Published var settings = SettingsDialog()
     /// The "Show more" lists that are open, by name; the UI tour opens them too.
     @Published private(set) var expandedLists: Set<String> = []
 
@@ -322,6 +305,27 @@ final class AppState: ObservableObject {
         let failed = downloads.groups.filter { $0.state == .failed }.map(\.id)
         downloads.dismissFailed()
         for id in failed { retryActions[id]?() }
+    }
+
+    // MARK: Settings dialog
+
+    /// Opens Settings over the main window, at `section` or where it was last left.
+    func openSettings(_ section: SettingsSection? = nil) {
+        chat.showThreadSearch = false
+        withAnimation(DS.Motion.enter) { settings.open(section) }
+    }
+
+    /// Help › Acknowledgements: About › Acknowledgements in the Settings dialog.
+    func openAcknowledgements() {
+        chat.showThreadSearch = false
+        withAnimation(DS.Motion.enter) { settings.open(.acknowledgements) }
+    }
+
+    /// Esc, ⌘W, the close button or a click outside. Keys snap; the composer gets focus back.
+    func closeSettings() {
+        guard settings.isOpen else { return }
+        DS.Motion.perform(DS.Motion.reveal) { settings.close() }
+        chat.composerFocusToken += 1
     }
 
     func isExpanded(_ list: String) -> Bool { expandedLists.contains(list) }

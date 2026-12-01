@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The Library's front page: a featured article, recently read, and every collection on this Mac.
 struct LibraryHomeView: View {
+    @EnvironmentObject private var app: AppState
     @EnvironmentObject private var browser: LibraryBrowser
     @EnvironmentObject private var library: LibraryService
     @State private var archives: [LibraryArchiveInfo] = []
@@ -81,9 +82,7 @@ struct LibraryHomeView: View {
                 .font(DS.Font.callout)
                 .foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            SettingsLink {
-                Text("Open Settings")
-            }
+            Button("Open Settings") { app.openSettings(.library) }
             .buttonStyle(PrimaryButtonStyle())
         }
         .padding(20)

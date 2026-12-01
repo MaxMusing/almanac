@@ -2,88 +2,8 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct SettingsView: View {
-    @EnvironmentObject private var app: AppState
-    @Environment(\.motionReduced) private var reduced
-
-    var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(SettingsPane.allCases) { pane in
-                    PaneRow(pane: pane, selected: app.settingsPane == pane) {
-                        app.settingsPane = pane
-                    }
-                }
-                Spacer()
-            }
-            .padding(.horizontal, 10)
-            .padding(.top, 48)
-            .frame(width: 190)
-            .frame(maxHeight: .infinity)
-            .background(DS.Color.surfaceSecondary)
-            .overlay(alignment: .trailing) {
-                Rectangle().fill(DS.Color.borderLight).frame(width: 1)
-            }
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(app.settingsPane.title)
-                            .font(DS.Font.title)
-                            .foregroundStyle(DS.Color.textPrimary)
-                            .padding(.bottom, 18)
-                        switch app.settingsPane {
-                        case .models: ModelsPane()
-                        case .library: LibraryPane()
-                        case .memory: MemoryPane()
-                        }
-                    }
-                    .padding(.horizontal, 28)
-                    .padding(.top, 40)
-                    .padding(.bottom, 28)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .background(DS.Color.surface)
-                // Opening the regions brings them into view; they start below the fold.
-                .onChange(of: app.isExpanded(ShowMoreList.settingsMaps)) { _, open in
-                    guard open else { return }
-                    withAnimation(reduced ? nil : DS.Motion.page) {
-                        proxy.scrollTo(ShowMoreList.settingsMaps, anchor: .top)
-                    }
-                }
-            }
-        }
-        .ignoresSafeArea()
-        .frame(width: 720, height: 520)
-        .background(TitlebarHider())
-        .modifier(HiddenWindowTitle())
-        .toolbarBackground(.hidden, for: .windowToolbar)
-    }
-}
-
-private struct PaneRow: View {
-    let pane: SettingsPane
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Icon(pane.icon, size: DS.IconSize.m)
-                    .frame(width: 18)
-                Text(pane.title)
-                    .font(DS.Font.ui)
-                Spacer()
-            }
-            .foregroundStyle(DS.Color.textPrimary)
-            .padding(.horizontal, 10)
-            .frame(height: DS.Layout.rowHeight)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(RowButtonStyle(selected: selected))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
+// The sections of the Settings dialog (SettingsDialog.swift): Models, Library, Maps and Memory
+// here, Updates and About in AboutSettings.swift.
 
 // MARK: - Shared rows
 
@@ -148,7 +68,7 @@ struct SettingsRow<Trailing: View>: View {
     }
 }
 
-private struct PaneFooter: View {
+struct PaneFooter: View {
     let text: String
     var body: some View {
         Text(text)
@@ -174,7 +94,7 @@ private struct InUseLabel: View {
 
 // MARK: - Models
 
-private struct ModelsPane: View {
+struct ModelsPane: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var prefs: PreferencesStore
     @EnvironmentObject private var downloads: DownloadManager
@@ -276,12 +196,11 @@ private struct ModelsPane: View {
 
 // MARK: - Library
 
-private struct LibraryPane: View {
+struct LibraryPane: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var prefs: PreferencesStore
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var library: LibraryService
-    @EnvironmentObject private var updater: AppUpdater
     @Environment(\.motionReduced) private var reduced
 
     var body: some View {
@@ -311,8 +230,6 @@ private struct LibraryPane: View {
             .buttonStyle(GhostButtonStyle())
             .padding(.top, 8)
 
-            MapsSettingsGroup()
-
             SettingsGroup {
                 SettingsRow(
                     title: "Update Library automatically",
@@ -322,17 +239,6 @@ private struct LibraryPane: View {
                         .toggleStyle(.switch)
                         .controlSize(.small)
                         .labelsHidden()
-                }
-                if updater.isAvailable {
-                    SettingsRow(
-                        title: "Check for updates automatically",
-                        subtitle: "Look for a new version of Almanac once a day."
-                    ) {
-                        Toggle("Check for updates automatically", isOn: $updater.automaticallyChecksForUpdates)
-                            .toggleStyle(.switch)
-                            .controlSize(.small)
-                            .labelsHidden()
-                    }
                 }
             }
             .padding(.top, 18)
@@ -468,9 +374,22 @@ private struct LibraryPane: View {
     }
 }
 
+// MARK: - Maps
+
+/// Map packs: on this Mac or on their way, the world map and the suggested region, and every
+/// other region behind "More regions".
+struct MapsPane: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MapPackList(list: ShowMoreList.settingsMaps)
+            PaneFooter(text: "Maps work without the internet. \(Format.bytes(SystemMemory.freeDiskBytes)) free on this Mac.")
+        }
+    }
+}
+
 // MARK: - Memory
 
-private struct MemoryPane: View {
+struct MemoryPane: View {
     @EnvironmentObject private var chat: ChatController
     @State private var facts: [MemoryFact] = []
     @State private var newFact = ""
@@ -552,34 +471,5 @@ private struct FactRow: View {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .pointerHover($hovering)
-    }
-}
-
-private struct HiddenWindowTitle: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(macOS 15.0, *) {
-            content.toolbar(removing: .title)
-        } else {
-            content
-        }
-    }
-}
-
-/// Hides the Settings window's title text and separator; the pane title is drawn in the content.
-private struct TitlebarHider: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { Probe() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
-
-    private final class Probe: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard let window else { return }
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
-            window.titlebarSeparatorStyle = .none
-            window.styleMask.insert(.fullSizeContentView)
-            // ⌘, should open Settings at once, without the window zoom.
-            window.animationBehavior = .none
-        }
     }
 }

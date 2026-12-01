@@ -29,6 +29,7 @@ struct Icon: View {
         case gear = "gearshape"
         case hardDrive = "internaldrive"
         case home = "house"
+        case info = "info.circle"
         case library = "books.vertical"
         case magnifyingGlass = "magnifyingglass"
         case map = "map"

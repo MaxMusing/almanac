@@ -2,8 +2,8 @@ import XCTest
 
 @testable import Almanac
 
-/// Help › Acknowledgements shows THIRD_PARTY_NOTICES.md. These keep the two in step, and keep the
-/// notices in step with what the catalog downloads.
+/// Settings › About › Acknowledgements (also Help › Acknowledgements) shows THIRD_PARTY_NOTICES.md.
+/// These keep the two in step, and keep the notices in step with what the catalog downloads.
 final class AcknowledgementsTests: XCTestCase {
     private var repoNotices: String {
         get throws {
@@ -20,7 +20,7 @@ final class AcknowledgementsTests: XCTestCase {
 
     func testNoticesSplitIntoReadingAndLicenseTexts() {
         let notices = Notices.parse(AboutAlmanac.noticesMarkdown)
-        XCTAssertFalse(notices.body.hasPrefix("# "), "the window draws its own title")
+        XCTAssertFalse(notices.body.hasPrefix("# "), "the page draws its own title")
         for needed in ["CoreKiwix", "libkiwix", "libzim", "MLX", "GRDB", "Sparkle", "MapLibre", "OpenStreetMap", "CC BY-SA 4.0"] {
             XCTAssertTrue(notices.body.contains(needed), needed)
         }
@@ -92,6 +92,13 @@ final class AcknowledgementsTests: XCTestCase {
         for place in ["Hugging Face", "Kiwix", "GitHub", "updates", "No analytics"] {
             XCTAssertTrue(AboutAlmanac.privacy.contains(place), place)
         }
-        XCTAssertTrue(AboutAlmanac.credits.string.contains(AboutAlmanac.privacy))
+    }
+
+    func testVersionLine() {
+        XCTAssertEqual(AboutAlmanac.versionLine(version: "0.1.0", build: "12"), "Almanac 0.1.0 (12)")
+        XCTAssertEqual(AboutAlmanac.versionLine(version: "0.1.0", build: ""), "Almanac 0.1.0")
+        XCTAssertEqual(AboutAlmanac.versionLine(version: "0.1.0", build: "0.1.0"), "Almanac 0.1.0")
+        XCTAssertEqual(AboutAlmanac.versionLine(version: "", build: "12"), "Almanac")
+        XCTAssertTrue(AboutAlmanac.versionLine.hasPrefix("Almanac \(AboutAlmanac.version)"))
     }
 }

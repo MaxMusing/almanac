@@ -9,11 +9,11 @@ enum UITour {
     struct Step {
         var name: String
         var settle: Double = 0.7
-        var window: WindowKind = .main
         var prepare: (AppState) async -> Void
     }
 
-    enum WindowKind { case main, settings, acknowledgements }
+    /// The tour's window size; `TourScript` shrinks it for the small-window steps.
+    static let windowSize = NSSize(width: 1280, height: 820)
 
     static var outputDirectory: URL? { path(after: "--ui-tour") }
 
@@ -49,10 +49,6 @@ enum UITour {
         guard let i = args.firstIndex(of: "--e2e"), args.indices.contains(i + 1) else { return nil }
         return args[i + 1]
     }
-
-    static var openSettings: (() -> Void)?
-    /// Opens a window scene by id (Acknowledgements).
-    static var openWindow: ((String) -> Void)?
 
     private static var started = false
 
@@ -95,7 +91,7 @@ enum UITour {
     private static func run(app: AppState, dir: URL) async {
         NSApp.activate(ignoringOtherApps: true)
         if let window = mainWindow() {
-            window.setContentSize(NSSize(width: 1280, height: 820))
+            window.setContentSize(windowSize)
             window.center()
         }
         let selected = only
@@ -104,13 +100,8 @@ enum UITour {
             for step in TourScript.steps where selected.isEmpty || selected.contains(step.name) {
                 await step.prepare(app)
                 try? await Task.sleep(for: .seconds(step.settle))
-                let target =
-                    switch step.window {
-                    case .main: mainWindow()
-                    case .settings: settingsWindow()
-                    case .acknowledgements: acknowledgementsWindow()
-                    }
-                guard let target else {
+                // Settings, About and Acknowledgements are a dialog in the main window.
+                guard let target = mainWindow() else {
                     log("\(step.name)-\(appearance): window not found")
                     continue
                 }
@@ -126,26 +117,7 @@ enum UITour {
     }
 
     static func mainWindow() -> NSWindow? {
-        NSApp.windows.first {
-            $0.isVisible && $0.sheetParent == nil && !isSettings($0) && !isAcknowledgements($0) && $0.frame.width > 500
-        }
-    }
-
-    static func acknowledgementsWindow() -> NSWindow? {
-        NSApp.windows.first { $0.isVisible && isAcknowledgements($0) }
-    }
-
-    private static func isAcknowledgements(_ w: NSWindow) -> Bool {
-        (w.identifier?.rawValue ?? "").hasPrefix(AboutAlmanac.windowID)
-    }
-
-    static func settingsWindow() -> NSWindow? {
-        if let sheet = mainWindow()?.attachedSheet { return sheet }
-        return NSApp.windows.first { $0.isVisible && isSettings($0) }
-    }
-
-    private static func isSettings(_ w: NSWindow) -> Bool {
-        (w.identifier?.rawValue ?? "").localizedCaseInsensitiveContains("settings")
+        NSApp.windows.first { $0.isVisible && $0.sheetParent == nil && $0.frame.width > 500 }
     }
 
     static func log(_ line: String) {

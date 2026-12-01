@@ -3,10 +3,9 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var prefs: PreferencesStore
-    @Environment(\.openSettings) private var openSettings
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        let dialogOpen = app.settings.isOpen
         Group {
             if app.unsupportedDevice {
                 UnsupportedView()
@@ -18,9 +17,13 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .onAppear {
-            UITour.openSettings = { openSettings() }
-            UITour.openWindow = { openWindow(id: $0) }
+        // Behind the Settings dialog: out of the Tab loop, the toolbar and VoiceOver.
+        .disabled(dialogOpen)
+        .accessibilityHidden(dialogOpen)
+        .overlay {
+            if !app.unsupportedDevice {
+                SettingsDialogHost()
+            }
         }
     }
 }

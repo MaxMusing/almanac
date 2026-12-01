@@ -168,17 +168,3 @@ struct UpdateStatus: Equatable {
         return formatter.localizedString(for: date, relativeTo: now)
     }
 }
-
-/// "Check for Updates…" in the app menu, after About. Absent when updates are off.
-struct UpdateCommands: Commands {
-    @ObservedObject var updater: AppUpdater
-
-    var body: some Commands {
-        CommandGroup(after: .appInfo) {
-            if updater.isAvailable {
-                Button("Check for Updates…") { updater.checkForUpdates() }
-                    .disabled(!updater.canCheckForUpdates)
-            }
-        }
-    }
-}

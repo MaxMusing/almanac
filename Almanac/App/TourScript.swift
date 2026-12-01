@@ -103,32 +103,57 @@ enum TourScript {
             .init(name: "12c-model-load-failed") { app in
                 app.chat.modelStatus = .failed(name: "Qwen3.6 35B-A3B", message: AppState.damagedModelMessage)
             },
-            .init(name: "13-settings-models", window: .settings) { app in
+            // Settings is a dialog over the main window; each section in turn.
+            .init(name: "13-settings-models") { app in
                 app.downloads.groups = []
                 app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
-                app.settingsPane = .models
-                openSettings()
+                app.openSettings(.models)
             },
-            .init(name: "14-settings-library", window: .settings) { app in
-                app.settingsPane = .library
+            .init(name: "14-settings-library") { app in
+                app.settings.select(.library)
             },
-            .init(name: "14b-settings-languages", window: .settings) { app in
+            .init(name: "14b-settings-languages") { app in
                 app.setExpanded([ShowMoreList.settingsLanguages])
             },
-            .init(name: "14c-settings-maps", settle: 1.0, window: .settings) { app in
+            .init(name: "14c-settings-maps", settle: 1.0) { app in
+                app.settings.select(.maps)
                 app.setExpanded([ShowMoreList.settingsMaps])
             },
-            .init(name: "15-settings-memory", window: .settings) { app in
+            .init(name: "15-settings-memory") { app in
                 app.setExpanded([])
-                app.settingsPane = .memory
+                app.settings.select(.memory)
             },
-            .init(name: "16-settings-downloading", window: .settings) { app in
-                app.settingsPane = .models
+            // A Debug build: version and build, the button disabled.
+            .init(name: "15b-settings-updates") { app in
+                app.settings.select(.updates)
+            },
+            // What a release build shows after a check.
+            .init(name: "15c-settings-updates-checked") { app in
+                app.updater.simulate(UpdateStatus(isAvailable: true, result: .upToDate, lastChecked: Date().addingTimeInterval(-5 * 60)))
+            },
+            .init(name: "15d-settings-updates-checking") { app in
+                app.updater.simulate(UpdateStatus(isAvailable: true, isChecking: true, lastChecked: Date().addingTimeInterval(-5 * 60)))
+            },
+            .init(name: "15e-settings-about") { app in
+                app.updater.simulate(nil)
+                app.settings.select(.about)
+            },
+            .init(name: "15f-settings-acknowledgements", settle: 1.0) { app in
+                app.settings.open(.acknowledgements)
+            },
+            // The smallest window: the panel shrinks to fit and its content scrolls.
+            .init(name: "15g-settings-small-window", settle: 1.0) { app in
+                app.settings.select(.library)
+                resizeMainWindow(NSSize(width: 760, height: 560))
+            },
+            .init(name: "16-settings-downloading") { app in
+                resizeMainWindow(UITour.windowSize)
+                app.settings.select(.models)
                 fakeDownloads(app, failed: false)
             },
             // The map itself, to check that hosted packs render: whatever packs the tour data root has.
-            // Settings stays open behind it for the steps after these.
             .init(name: "17-map-toronto", settle: 6.0) { app in
+                closeSettings(app)
                 app.downloads.groups = []
                 chatReady(app)
                 await showMap(app, lon: -79.3832, lat: 43.6532, zoom: 13)
@@ -137,12 +162,13 @@ enum TourScript {
                 chatReady(app)
                 await showMap(app, lon: 0, lat: 25, zoom: 3)
             },
-            .init(name: "30-settings-download-paused", window: .settings) { app in
-                app.settingsPane = .library
+            .init(name: "30-settings-download-paused") { app in
+                app.chat.libraryOpen = false
                 app.downloads.groups = [pausedWikipedia(app)]
+                app.openSettings(.library)
             },
             .init(name: "31-sidebar-download-paused") { app in
-                closeSettings()
+                closeSettings(app)
                 app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
                 app.downloads.groups = [pausedWikipedia(app)]
             },
@@ -165,18 +191,17 @@ enum TourScript {
                 app.prefs.prefs.onboardingComplete = false
                 app.onboardingStep = 1
             },
-            .init(name: "35-settings-model-too-big", window: .settings) { app in
+            .init(name: "35-settings-model-too-big") { app in
                 expandOtherModels = false
                 app.prefs.prefs.onboardingComplete = true
-                app.settingsPane = .models
-                openSettings()
+                app.openSettings(.models)
             },
         ]
         steps += prelaunchSteps
         if let question = UITour.e2eQuestion {
             steps.append(
                 .init(name: "20-e2e-answer", settle: 0.8) { app in
-                    closeSettings()
+                    closeSettings(app)
                     SystemMemory.simulatedGB = nil
                     app.downloads.groups = []
                     await runE2E(app, question: question)
@@ -189,16 +214,17 @@ enum TourScript {
         return steps
     }
 
-    /// Acknowledgements, the credit line at the end of an article, and the privacy note.
+    /// Acknowledgements (Help › Acknowledgements), the credit line at the end of an article, and
+    /// the privacy note.
     static var prelaunchSteps: [UITour.Step] {
         [
-            .init(name: "50-acknowledgements", settle: 1.0, window: .acknowledgements) { app in
-                closeSettings()
+            .init(name: "50-acknowledgements", settle: 1.0) { app in
+                closeSettings(app)
                 app.downloads.groups = []
-                UITour.openWindow?(AboutAlmanac.windowID)
+                app.openAcknowledgements()
             },
             .init(name: "51-library-attribution", settle: 1.0) { app in
-                UITour.acknowledgementsWindow()?.close()
+                closeSettings(app)
                 app.chat.readerVisible = false
                 app.chat.libraryOpen = true
                 let ref =
@@ -247,8 +273,10 @@ enum TourScript {
     }
 
     static func reset(_ app: AppState) async {
-        closeSettings()
-        UITour.acknowledgementsWindow()?.close()
+        closeSettings(app)
+        app.settings.select(.models)
+        app.updater.simulate(nil)
+        resizeMainWindow(UITour.windowSize)
         SystemMemory.simulatedGB = nil
         expandOtherModels = false
         app.setExpanded([])
@@ -292,12 +320,15 @@ enum TourScript {
 
     // MARK: Windows
 
-    static func openSettings() {
-        UITour.openSettings?()
+    static func closeSettings(_ app: AppState) {
+        DS.Motion.snap { app.settings.close() }
     }
 
-    static func closeSettings() {
-        UITour.settingsWindow()?.close()
+    /// Keeps the window centred, so the small-window step looks like a real small window.
+    static func resizeMainWindow(_ size: NSSize) {
+        guard let window = UITour.mainWindow() else { return }
+        window.setContentSize(size)
+        window.center()
     }
 
     // MARK: Demo data

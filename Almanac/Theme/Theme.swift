@@ -29,6 +29,8 @@ enum DS {
         static let card: CGFloat = 12
         static let palette: CGFloat = 16
         static let bubble: CGFloat = 18
+        /// The Settings dialog's panel.
+        static let dialog: CGFloat = 20
         /// The composer and the message editor; holds a 32 pt circle or capsule 10 pt in.
         static let composer: CGFloat = 26
         /// Rows inside the ⌘K palette's 8 pt inset.
