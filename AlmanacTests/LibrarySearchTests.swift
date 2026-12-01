@@ -44,7 +44,7 @@ final class LibrarySearchTests: XCTestCase {
         XCTAssertTrue(LibraryQuery.nameVariants("sprained ankles").contains("Sprained_ankle"))
         XCTAssertEqual(LibraryQuery.singular("injuries"), "injury")
         XCTAssertEqual(LibraryQuery.singular("illness"), "illness")
-        XCTAssertEqual(LibraryQuery.singular("virus"), "virus")
+        XCTAssertEqual(LibraryQuery.singular("emus"), "emu")
         XCTAssertEqual(LibraryQuery.singular("CPR"), "CPR")
     }
 
@@ -54,19 +54,28 @@ final class LibrarySearchTests: XCTestCase {
         XCTAssertNil(LibraryQuery.rarest(["typo"], counts: counts))
     }
 
+    func testKeyWordsAreCountedAndTriedSingular() {
+        let index = ["emu": 20, "eat": 82, "cpr": 72]
+        let (words, counts) = LibraryQuery.counted(["emus", "eat", "2025"]) { index[$0.lowercased(), default: 0] }
+        XCTAssertEqual(words, ["emu", "eat", "2025"])
+        XCTAssertEqual(counts, ["emu": 20, "eat": 82, "2025": 0])
+        XCTAssertEqual(LibraryQuery.rarest(words, counts: counts), "emu")
+    }
+
     func testFallbacksLoosenTheQuery() {
-        let words = LibraryQuery.words("water purification methods emergency")
-        XCTAssertEqual(
+        func fallbacks(_ query: String, _ counts: [String: Int]) -> [String] {
             LibraryQuery.fallbacks(
-                words: words, keyWords: LibraryQuery.keyWords(words), counts: ["water": 3297, "purification": 43]),
-            ["water purification", "purification"])
-        // Years the archive doesn't have would make every looser query fail too.
-        let cpr = LibraryQuery.words("CPR guidelines for adults 2020 2025")
+                tokens: LibraryQuery.tokens(query), keyWords: LibraryQuery.keyWords(LibraryQuery.words(query)), counts: counts)
+        }
         XCTAssertEqual(
-            LibraryQuery.fallbacks(words: cpr, keyWords: LibraryQuery.keyWords(cpr), counts: ["cpr": 72, "2020": 40]),
-            ["CPR"])
-        // A query of one key word has nothing to loosen.
-        XCTAssertEqual(LibraryQuery.fallbacks(words: ["emu"], keyWords: ["emu"], counts: ["emu": 12]), [])
+            fallbacks("water purification methods emergency", ["water": 3297, "purification": 43]),
+            ["water purification", "purification"])
+        // libzim keeps stop words, so a query of only key words still differs from the whole one.
+        XCTAssertEqual(fallbacks("what do emus eat", ["emus": 12, "eat": 900]), ["emus eat", "emus"])
+        // Years the archive doesn't have would make every looser query fail too.
+        XCTAssertEqual(fallbacks("CPR guidelines for adults 2020 2025", ["cpr": 72, "2020": 40]), ["CPR"])
+        // A query that is already its one key word has nothing to loosen.
+        XCTAssertEqual(fallbacks("emu", ["emu": 12]), [])
     }
 
     func testMergeGivesEveryArchiveAFairShare() {

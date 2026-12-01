@@ -236,11 +236,7 @@ struct LibraryReader: Sendable {
     private func find(
         _ query: String, words: [String], in archive: AlmanacZimArchive, archiveID: String, limit: Int
     ) -> [LibrarySearchHit] {
-        let key = LibraryQuery.keyWords(words)
-        var counts: [String: Int] = [:]
-        if key.count > 1 {
-            for word in key { counts[word.lowercased()] = archive.estimatedMatches(word) }
-        }
+        let (key, counts) = LibraryQuery.counted(LibraryQuery.keyWords(words)) { archive.estimatedMatches($0) }
         var hits: [LibrarySearchHit] = []
         var seen = Set<String>()
         func add(_ hit: AlmanacZimHit, nameWords: Int = 0) {
@@ -250,7 +246,7 @@ struct LibraryReader: Sendable {
                     archiveID: archiveID, title: hit.title, path: hit.path, snippet: hit.snippet, score: hit.score,
                     nameWords: nameWords))
         }
-        let topic = key.count == 1 ? key.first : LibraryQuery.rarest(key, counts: counts)
+        let topic = LibraryQuery.rarest(key, counts: counts) ?? (key.count == 1 ? key.first : nil)
         for name in LibraryQuery.phrases(LibraryQuery.tokens(query)) + (topic.map { [$0] } ?? []) {
             if let hit = LibraryQuery.nameVariants(name).lazy.compactMap({ archive.article(named: $0) }).first {
                 add(hit, nameWords: LibraryQuery.weight(ofName: name))
@@ -258,7 +254,7 @@ struct LibraryReader: Sendable {
         }
         let named = hits.count
         for hit in archive.search(query, limit: limit) { add(hit) }
-        for fallback in LibraryQuery.fallbacks(words: words, keyWords: key, counts: counts) where hits.count - named < limit {
+        for fallback in LibraryQuery.fallbacks(tokens: LibraryQuery.tokens(query), keyWords: key, counts: counts) where hits.count - named < limit {
             for hit in archive.search(fallback, limit: limit) { add(hit) }
         }
         return hits

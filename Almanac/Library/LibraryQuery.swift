@@ -87,15 +87,33 @@ enum LibraryQuery {
         return out
     }
 
-    /// An English plural made singular ("burns" → "burn", "injuries" → "injury"); other words as they are.
+    /// An English plural made singular ("burns" → "burn", "injuries" → "injury", "emus" → "emu").
+    /// Loose on purpose ("virus" → "viru"): it's only tried after the word as written.
     static func singular(_ word: String) -> String {
         let lower = word.lowercased()
         if lower.count > 4, lower.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
         if lower.count > 4, ["ches", "shes", "xes", "sses"].contains(where: lower.hasSuffix) { return String(word.dropLast(2)) }
-        if lower.count > 3, lower.hasSuffix("s"), !["ss", "us", "is"].contains(where: lower.hasSuffix) {
-            return String(word.dropLast())
-        }
+        if lower.count > 3, lower.hasSuffix("s"), !lower.hasSuffix("ss") { return String(word.dropLast()) }
         return word
+    }
+
+    /// The key words with how many articles full-text search finds for each, by lowercased
+    /// word. A word no article has is tried singular, since search doesn't stem every plural
+    /// ("emus").
+    static func counted(_ keyWords: [String], count: (String) -> Int) -> (words: [String], counts: [String: Int]) {
+        var words: [String] = []
+        var counts: [String: Int] = [:]
+        for word in keyWords {
+            var (form, n) = (word, count(word))
+            let one = singular(word)
+            if n == 0, one != word, !isNumber(word) {
+                let m = count(one)
+                if m > 0 { (form, n) = (one, m) }
+            }
+            words.append(form)
+            counts[form.lowercased()] = n
+        }
+        return (words, counts)
     }
 
     /// The key word the fewest articles contain, which is most likely the topic: "CPR", not
@@ -106,11 +124,13 @@ enum LibraryQuery {
     }
 
     /// Looser full-text queries for when the whole query finds too little: the key words the
-    /// archive has, then its two rarest, then the rarest alone.
-    static func fallbacks(words: [String], keyWords: [String], counts: [String: Int]) -> [String] {
+    /// archive has (libzim keeps stop words, so "how to do CPR" finds nothing where "CPR"
+    /// finds the article), then the two rarest, then the rarest alone. `tokens` are the whole
+    /// query's, so a query that is already just its key words isn't run twice.
+    static func fallbacks(tokens: [String], keyWords: [String], counts: [String: Int]) -> [String] {
         let relaxed = keyWords.filter { !isNumber($0) && counts[$0.lowercased(), default: 0] > 0 }
         var out: [String] = []
-        if !relaxed.isEmpty, relaxed != words { out.append(relaxed.joined(separator: " ")) }
+        if !relaxed.isEmpty, relaxed != tokens { out.append(relaxed.joined(separator: " ")) }
         if relaxed.count > 2 {
             let rare = Set(relaxed.sorted { counts[$0.lowercased(), default: 0] < counts[$1.lowercased(), default: 0] }.prefix(2))
             out.append(relaxed.filter(rare.contains).joined(separator: " "))
