@@ -11,7 +11,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -323,9 +326,82 @@ def head_size(url: str) -> int:
     return -1
 
 
+GITHUB_ASSET = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/([^/]+)$")
+
+
+def github_token() -> str | None:
+    """GH_TOKEN or GITHUB_TOKEN, else the gh CLI's login, if any."""
+    for name in ("GH_TOKEN", "GITHUB_TOKEN"):
+        if os.environ.get(name):
+            return os.environ[name]
+    if shutil.which("gh"):
+        proc = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True)
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout.strip()
+    return None
+
+
+def github_api(path: str, token: str | None):
+    headers = {"User-Agent": "AlmanacCatalogCheck/0.1", "Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request("https://api.github.com" + path, headers=headers)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return json.load(resp)
+
+
+def check_github_assets(repo: str, items: list[tuple[dict, str, str]], token: str | None) -> list[str]:
+    """Release assets by API, one request per tag: works for a private repo with a token, and
+    is much faster than a HEAD per pack. `items` are (catalog item, tag, asset name)."""
+    if not token:
+        try:
+            github_api(f"/repos/{repo}", None)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                print(f"  note: hosted map packs not verified: {repo} is private and there's no GitHub token; set GH_TOKEN")
+                return []
+            raise
+    errors: list[str] = []
+    for tag in sorted({t for _, t, _ in items}):
+        try:
+            release = github_api(f"/repos/{repo}/releases/tags/{urllib.parse.quote(tag)}", token)
+        except urllib.error.HTTPError as e:
+            errors.append(f"release {tag} of {repo}: {e}")
+            continue
+        assets = {a["name"]: a for a in release.get("assets", [])}
+        for item, t, name in items:
+            if t != tag:
+                continue
+            asset = assets.get(name)
+            if asset is None:
+                errors.append(f"{item['id']}: {name} is not on release {tag}")
+            elif asset.get("state") != "uploaded":
+                errors.append(f"{item['id']}: {name} on release {tag} is {asset.get('state')}, not uploaded")
+            elif asset.get("size") != item["bytes"]:
+                errors.append(f"{item['id']}: {name} is {asset.get('size')} bytes, catalog says {item['bytes']}")
+    return errors
+
+
 def check_map_urls(maps: list[dict]) -> list[str]:
-    """Online: every hosted pack is there, at the catalog's size (HEAD, following redirects)."""
+    """Online: every hosted pack is there, at the catalog's size. GitHub release assets are
+    checked through the API (one request per release); other URLs with a HEAD."""
     pinned = [m for m in maps if isinstance(m.get("bytes"), int) and (m.get("map") or {}).get("url")]
+    by_repo: dict[str, list[tuple[dict, str, str]]] = {}
+    others: list[dict] = []
+    for item in pinned:
+        m = GITHUB_ASSET.match(item["map"]["url"])
+        if m:
+            by_repo.setdefault(f"{m.group(1)}/{m.group(2)}", []).append((item, m.group(3), m.group(4)))
+        else:
+            others.append(item)
+
+    errors: list[str] = []
+    token = github_token() if by_repo else None
+    for repo, items in by_repo.items():
+        try:
+            errors += check_github_assets(repo, items, token)
+        except Exception as e:
+            errors.append(f"GitHub {repo}: {e}")
 
     def check(item: dict) -> str | None:
         url = item["map"]["url"]
@@ -338,7 +414,7 @@ def check_map_urls(maps: list[dict]) -> list[str]:
         return None
 
     with ThreadPoolExecutor(max_workers=16) as pool:
-        errors = [e for e in pool.map(check, pinned) if e]
+        errors += [e for e in pool.map(check, others) if e]
     if pinned and not errors:
         print(f"  ok: {len(pinned)} map packs hosted at their catalog sizes")
     return errors
