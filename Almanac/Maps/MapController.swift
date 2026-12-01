@@ -103,6 +103,12 @@ final class MapController: NSObject, ObservableObject {
 
     func zoom(by delta: Double) { call("almanacMap.zoomBy(\(delta))") }
 
+    /// Moves the map to a place, or starts it there if the page isn't up yet (UI tour stops).
+    func show(lon: Double, lat: Double, zoom: Double) {
+        view = (lon, lat, zoom)
+        fly(lon: lon, lat: lat, zoom: zoom)
+    }
+
     // MARK: Search
 
     func search(_ text: String) {

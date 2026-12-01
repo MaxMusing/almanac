@@ -122,6 +122,15 @@ enum TourScript {
                 app.settingsPane = .models
                 fakeDownloads(app, failed: false)
             },
+            // The map itself, to check that hosted packs render: whatever packs the tour data root has.
+            // Settings stays open behind it for the steps after these.
+            .init(name: "17-map-toronto", settle: 6.0) { app in
+                app.downloads.groups = []
+                await showMap(app, lon: -79.3832, lat: 43.6532, zoom: 13)
+            },
+            .init(name: "17b-map-world", settle: 6.0) { app in
+                await showMap(app, lon: 0, lat: 25, zoom: 3)
+            },
             .init(name: "30-settings-download-paused", window: .settings) { app in
                 app.settingsPane = .library
                 app.downloads.groups = [pausedWikipedia(app)]
@@ -244,6 +253,25 @@ enum TourScript {
         app.chat.isGenerating = false
         app.chat.statusLine = nil
         try? await Task.sleep(for: .seconds(0.4))
+    }
+
+    // MARK: Map
+
+    /// Centres the map once its page is up, with no search or place card in the way.
+    static func showMap(_ app: AppState, lon: Double, lat: Double, zoom: Double) async {
+        app.chat.readerVisible = false
+        app.chat.libraryOpen = true
+        app.browser.open(.map)
+        let map = app.maps.controller
+        map.clearSearch()
+        map.clearSelection()
+        map.show(lon: lon, lat: lat, zoom: zoom)
+        let started = Date()
+        while !map.ready, Date().timeIntervalSince(started) < 10 {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        map.show(lon: lon, lat: lat, zoom: zoom)
+        UITour.log("map packs: \(app.maps.drawOrder.map { "\($0.id) z\($0.minZoom)-\($0.maxZoom)" }.joined(separator: ", "))")
     }
 
     // MARK: Windows
