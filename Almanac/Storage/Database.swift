@@ -262,7 +262,7 @@ final class Database: Sendable {
     }
 
     func addMemoryFact(_ text: String) throws -> MemoryFact {
-        let fact = MemoryFact(id: UUID().uuidString, text: text, createdAt: Date())
+        let fact = MemoryFact(id: UUID().uuidString, text: MemoryTools.clean(text), createdAt: Date())
         try dbQueue.write { db in
             try db.execute(
                 sql: "INSERT INTO memory_fact (id, text, created_at) VALUES (?, ?, ?)",
@@ -275,7 +275,7 @@ final class Database: Sendable {
     @discardableResult
     func updateMemoryFact(id: String, text: String) throws -> Bool {
         try dbQueue.write { db in
-            try db.execute(sql: "UPDATE memory_fact SET text = ? WHERE id = ?", arguments: [text, id])
+            try db.execute(sql: "UPDATE memory_fact SET text = ? WHERE id = ?", arguments: [MemoryTools.clean(text), id])
             return db.changesCount > 0
         }
     }

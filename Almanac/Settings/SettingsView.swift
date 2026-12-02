@@ -436,8 +436,9 @@ struct MemoryPane: View {
     }
 
     private func add() {
-        let text = newFact.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        let text = MemoryTools.clean(newFact)
+        // A full memory doesn't take more, like an empty field doesn't.
+        guard !text.isEmpty, facts.count < MemoryTools.maxFacts else { return }
         facts.append(MemoryFact(id: UUID().uuidString, text: text, createdAt: Date()))
         try? chat.db.setMemoryFacts(facts)
         newFact = ""

@@ -17,6 +17,45 @@ enum MemoryTools {
 
     static func handles(_ name: String) -> Bool { [list, add, update, delete].contains(name) }
 
+    /// Longest fact kept, in characters.
+    static let maxFactLength = 300
+    /// Most facts remembered; the system prompt lists them all.
+    static let maxFacts = 100
+
+    /// A fact as one plain line: whitespace and line breaks become single spaces, control and
+    /// invisible formatting characters (bidi overrides, zero-width marks) go, and it's cut to
+    /// `maxFactLength` characters. Keeps a fact from adding lines of its own to the system prompt.
+    static func clean(_ text: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        var pendingSpace = false
+        for scalar in text.unicodeScalars {
+            if scalar.properties.isWhitespace {
+                pendingSpace = !scalars.isEmpty
+                continue
+            }
+            switch scalar.properties.generalCategory {
+            case .control, .format: continue
+            default: break
+            }
+            if pendingSpace {
+                scalars.append(" ")
+                pendingSpace = false
+            }
+            scalars.append(scalar)
+        }
+        return String(String(scalars).prefix(maxFactLength)).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Why `text` (already cleaned) can't be added to `facts`, or nil when it can.
+    static func refusal(adding text: String, to facts: [MemoryFact]) -> String? {
+        if text.isEmpty { return "Nothing saved: the fact was empty." }
+        if let same = facts.first(where: { $0.text.caseInsensitiveCompare(text) == .orderedSame }) {
+            return "Already remembered (id: \(shortID(same)))."
+        }
+        if facts.count >= maxFacts { return "Memory is full, so nothing was saved. Change a fact with replaces, or delete one." }
+        return nil
+    }
+
     /// The system prompt lists every fact, so there's no tool to list them, and `memory_add` with
     /// `replaces` stands in for `memory_update` to keep the prompt short.
     static let specs: [EngineToolSpec] = [
@@ -53,7 +92,7 @@ enum MemoryTools {
             text += "\n\nYou don't remember anything about the user yet."
         } else {
             text += "\n\nWhat you remember about the user:\n"
-            text += facts.map { "- \($0.text) (id: \(shortID($0)))" }.joined(separator: "\n")
+            text += facts.map { "- \(clean($0.text)) (id: \(shortID($0)))" }.joined(separator: "\n")
         }
         return text
     }
@@ -76,7 +115,7 @@ enum MemoryTools {
             call.argumentsJSON.data(using: .utf8).flatMap {
                 try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
             } ?? [:]
-        let text = (args["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let text = clean(args["text"] as? String ?? "")
         let id = (args["id"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let replaces = (args["replaces"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let facts = (try? db.memoryFacts()) ?? []
@@ -87,10 +126,8 @@ enum MemoryTools {
         case list:
             outcome = (facts.isEmpty ? "Nothing is remembered yet." : listing(facts), nil)
         case add:
-            if text.isEmpty {
-                outcome = ("Nothing saved: the fact was empty.", nil)
-            } else if let same = facts.first(where: { $0.text.caseInsensitiveCompare(text) == .orderedSame }) {
-                outcome = ("Already remembered (id: \(shortID(same))).", nil)
+            if let refusal = refusal(adding: text, to: facts) {
+                outcome = (refusal, nil)
             } else if let fact = try? db.addMemoryFact(text) {
                 outcome = ("Saved (id: \(shortID(fact))): \(fact.text)", .added)
             } else {
@@ -119,7 +156,7 @@ enum MemoryTools {
     }
 
     private static func listing(_ facts: [MemoryFact]) -> String {
-        facts.isEmpty ? "(none)" : facts.map { "- \($0.text) (id: \(shortID($0)))" }.joined(separator: "\n")
+        facts.isEmpty ? "(none)" : facts.map { "- \(clean($0.text)) (id: \(shortID($0)))" }.joined(separator: "\n")
     }
 
     /// Matches the short id, the full id, or (from models that pass it instead) the fact's text.
