@@ -124,12 +124,46 @@ When Kiwix publishes new editions:
 To add a collection:
 
 1. Find it in the [Kiwix library](https://library.kiwix.org) and note its name and flavour (the OPDS entry: `https://opds.library.kiwix.org/catalog/v2/entries?name=<kiwixName>`). Prefer `nopic` for text-heavy collections; pictures rarely help an answer and can double the size.
-2. Add an item with a new `id`, a short `name` and `description`, `group` and `onboarding` as above, and `bytes` from OPDS (for several files, `members` with each one's `bytes`, and their sum).
+2. Add an item with a new `id`, a short `name` and `description`, `group` and `onboarding` as above, and `bytes` from OPDS (for several files, `members` with each one's `bytes`, and their sum). Decide whether and where it ranks in the [recommended Library](#recommended-library).
 3. Check its license on the source site's own license page, and add it to `THIRD_PARTY_NOTICES.md` (a unit test checks every Kiwix name, members included, is credited) and to the README's Library table.
 4. Look at the file's metadata (`Title`, `Creator`, `License`): the reader's credit line is built from it. A collection whose file has no license, or a terse one, needs an entry in `ArticleAttribution.known`, keyed by its `Creator`.
 5. Run `make catalog-check` and `make test`.
 
 Project Gutenberg's subject collections (`gutenberg_en_lcc-*`) keep each book on one HTML page of up to 6 MB. The read tool picks passages from the whole page (`LibraryService.bookText`), so long books work, but very large collections are slow to download: Technology and farming books is 13 GB.
+
+## Recommended Library
+
+Onboarding opens on one recommended Library picked for the free space on the Mac ("Almanac will download 38.2 GB · Customize"), so nobody has to think about what to install. `RecommendedLibrary` does the picking; the ranking is in the catalog.
+
+### Ranking
+
+A Library item ranks with `recommended`: a tier, then `order` within it (lower first, in steps of 10 so new items fit between). The tiers, roughly by value per GB:
+
+| Tier | What | Catalog |
+|---|---|---|
+| `always` | The floor: the step-1 model (always first, not in the catalog), WikiMed, the world map, the suggested map region | `wikimed` 20, `map-world` 30, `recommendedMaps.region` 40 |
+| `small` | Wikipedia text only, in the Mac's language | every Wikipedia: 10 |
+| `medium` | Bigger guides | `ifixit` 30, `wikivoyage` 40 |
+| `large` | Wikipedia with images (`recommended.upgrade`, replacing text only rather than a second copy), then map packs near the region | every Wikipedia's upgrade: 10, `recommendedMaps.nearby` 20 |
+
+```json
+"recommended": {"tier": "medium", "order": 30}
+"recommended": {"tier": "small", "order": 10, "upgrade": {"tier": "large", "order": 10}}
+```
+
+`recommendedMaps` at the top of the catalog places the suggested region (`ContentSuggestion.mapRegion`) and up to `nearbyLimit` packs around it: same continent, nearest first by the distance between the centres of their `map.recipe.bbox`, leaving out whole continents, packs inside the region and packs with `onboarding: false`.
+
+**When you add an item, decide whether and where it ranks.** Most items don't need to; a ranked one should be worth its size to almost everyone. Every Wikipedia ranks the same, since only the Mac's language is used (English when the catalog has none of its languages). English-only items (WikiMed, iFixit, Wikivoyage and the like) are recommended in every language, in the same order: survival and how-to guides have no equivalent in most languages, and the model reads English and answers in the user's language. Only Wikipedia follows the language. `make catalog-check` checks the tiers, that no two ranks share a place, that every Wikipedia ranks the same, and that ranked items are offered in onboarding.
+
+### Budget
+
+- Downloads may take a quarter of the free space and must leave 50 GB free: `min(free / 4, free − 50 GB)`, in decimal GB like the sizes the app shows. Free space is the data volume's "important usage" figure, which counts purgeable space.
+- The `always` tier is recommended whole whenever it fits in `free − 50 GB`, even past the quarter. When it doesn't, nothing is picked and onboarding says how much space Almanac needs; **Customize** still lets people pick less.
+- Everything else is added in rank order if it fits the running total; an item that doesn't fit is skipped and later, smaller ones still get in. When Wikipedia doesn't fit, onboarding says so ("Wikipedia needs about 53 GB. Add it in Customize.").
+- Anything already on the Mac costs nothing and stays picked (text already there isn't upgraded to images).
+- **Continue** downloads the picks in this order, one at a time (see [DEVELOPMENT.md](DEVELOPMENT.md#how-downloads-work)); **Customize** opens the full pickers with exactly these checked.
+
+`RecommendedLibraryTests.testPrintsTheTable` prints the picks for the real catalog at 60 GB, 120 GB, 300 GB and 1 TB (`grep RECOMMENDED-TABLE` in the test log); check it after changing ranks or sizes.
 
 ## Maps
 

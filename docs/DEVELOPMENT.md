@@ -44,6 +44,7 @@ Every download (models, Library files, map packs) goes through `DownloadManager`
 - Files with a SHA-256 (every model file in the catalog, and Library files, whose hash comes from Kiwix's `.meta4` or `.sha256`) are hashed in chunks after downloading. A mismatch deletes the file and shows "The download was damaged. Try again."
 - `downloads/active.json` lists unfinished downloads. On launch they show as paused; the ones the user didn't pause carry on by themselves.
 - A lost connection shows "Waiting for connection" and carries on when it's back. The Mac stays awake while anything downloads.
+- Onboarding's downloads run one at a time in priority order, the model first (`LibraryQueue`, driven by `AppState`): the next starts when one finishes or fails. The ones not yet finished are kept in `preferences.json` (`pendingLibrary`) and carry on after a relaunch. A paused one holds the rest until it's resumed; cancelling one drops it.
 
 ### Model memory
 

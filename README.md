@@ -118,9 +118,9 @@ You only do this once; updates install without asking again. (Comfortable in Ter
 Almanac walks you through two quick steps:
 
 1. **Choose your model.** Almanac recommends one for your Mac. The others are under **Other models**.
-2. **Choose your Library.** Pick a language (Almanac suggests yours) and a Wikipedia edition, then add any extras and maps you like. Not sure? Start with **Top 100 articles** (English). It's small, and you can add the full Wikipedia later.
+2. **Your Library.** Almanac picks a recommended Library for the space you have. Click **Customize** to change the language, the Wikipedia edition, extras and maps.
 
-Click **Start chatting**. Downloads run in the background, and Almanac shows how much free space you have before you commit to anything big.
+Click **Continue**. Downloads run in the background, most useful first, and Almanac shows how much free space you have before you commit to anything big.
 
 <p align="center"><img src="docs/images/onboarding.jpg" alt="Choosing a model on first launch" width="80%"></p>
 
