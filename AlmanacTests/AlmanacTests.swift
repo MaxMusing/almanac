@@ -41,6 +41,30 @@ final class AlmanacTests: XCTestCase {
         XCTAssertFalse(hits.isEmpty, "expected search hits for Ray Charles")
     }
 
+    private func permissions(_ url: URL) -> Int? {
+        ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.posixPermissions] as? NSNumber).map { $0.intValue & 0o777 }
+    }
+
+    func testDataFoldersAreOwnerOnly() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: dir) }
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+        let file = dir.appendingPathComponent("threads.sqlite")
+        try Data("x".utf8).write(to: file)
+        try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+
+        XCTAssertTrue(AppPaths.restrictToOwner(dir))
+        XCTAssertEqual(permissions(dir), 0o700)
+        // Files inside are left as they are.
+        XCTAssertEqual(permissions(file), 0o644)
+        // A folder that isn't there is no error.
+        XCTAssertFalse(AppPaths.restrictToOwner(dir.appendingPathComponent("missing")))
+
+        XCTAssertEqual(permissions(AppPaths.root), 0o700)
+        XCTAssertEqual(permissions(AppPaths.data), 0o700)
+    }
+
     func testDatabaseDefaultThread() throws {
         // Uses app support DB — just ensure type works via shared if available
         let db = Database.shared
