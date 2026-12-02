@@ -1,0 +1,16 @@
+# Keeps the commit-SHA pins in .github/workflows current. Only GitHub Actions: Dependabot can't read
+# the XcodeGen project, so Swift packages are updated by hand with `make update-packages`
+# (docs/MAINTAINING.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: []
+    commit-message:
+      prefix: CI
+    groups:
+      github-actions:
+        patterns:
+          - "*"
