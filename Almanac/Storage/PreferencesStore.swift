@@ -9,6 +9,9 @@ struct AppPreferences: Codable, Sendable {
     var useTestWikipedia: Bool = false
     /// The Wikipedia language picked in onboarding (ISO 639-1); nil before then.
     var libraryLanguage: String? = nil
+    /// Onboarding's downloads not yet finished, in the order they run (`LibraryQueue`); nil when
+    /// there are none.
+    var pendingLibrary: [LibraryQueue.Entry]? = nil
 }
 
 @MainActor
