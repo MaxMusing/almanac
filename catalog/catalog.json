@@ -1483,7 +1483,7 @@
       "description": "Repair guides",
       "recommended": {
         "tier": "medium",
-        "order": 30
+        "order": 20
       }
     },
     {
@@ -1497,7 +1497,7 @@
       "description": "Travel guide",
       "recommended": {
         "tier": "medium",
-        "order": 40
+        "order": 30
       }
     },
     {
@@ -1525,7 +1525,11 @@
       ],
       "bytes": 1308865536,
       "description": "Low-tech building, water and power",
-      "onboarding": false
+      "onboarding": false,
+      "recommended": {
+        "tier": "always",
+        "order": 25
+      }
     },
     {
       "id": "practical-qa",
@@ -1597,7 +1601,11 @@
       ],
       "bytes": 4800970752,
       "description": "Repair, building, gardening, cooking and radio answers",
-      "onboarding": false
+      "onboarding": false,
+      "recommended": {
+        "tier": "small",
+        "order": 20
+      }
     },
     {
       "id": "wikibooks",
@@ -1609,7 +1617,11 @@
       "flavour": "nopic",
       "bytes": 3544612864,
       "description": "Open textbooks and manuals",
-      "onboarding": false
+      "onboarding": false,
+      "recommended": {
+        "tier": "medium",
+        "order": 10
+      }
     },
     {
       "id": "wikisource",
@@ -1621,7 +1633,11 @@
       "flavour": "nopic",
       "bytes": 3905589248,
       "description": "Public-domain books and documents, including the 1911 Britannica",
-      "onboarding": false
+      "onboarding": false,
+      "recommended": {
+        "tier": "medium",
+        "order": 40
+      }
     },
     {
       "id": "classic-books",
@@ -1643,7 +1659,11 @@
       ],
       "bytes": 12988111872,
       "description": "Classic engineering, trade and farming books from Project Gutenberg",
-      "onboarding": false
+      "onboarding": false,
+      "recommended": {
+        "tier": "medium",
+        "order": 50
+      }
     },
     {
       "id": "map-world",

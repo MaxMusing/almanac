@@ -354,6 +354,11 @@ def check_recommended(data: dict) -> list[str]:
         else:
             if upgrade is not None:
                 errors.append(f"{ident}: only a Wikipedia (chooseOne) has recommended.upgrade")
+            size = item.get("bytes")
+            if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
+                errors.append(f"{ident}: a recommended item needs bytes, which the recommendation adds up")
+            if item.get("source") == "pmtiles" and not (item.get("map") or {}).get("overview"):
+                errors.append(f"{ident}: region map packs rank through recommendedMaps, not recommended")
             if isinstance(rec, dict):
                 claim(rec, ident)
 
