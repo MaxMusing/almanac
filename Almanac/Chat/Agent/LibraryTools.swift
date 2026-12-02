@@ -145,8 +145,7 @@ struct LibrarySearchTool: AgentTool {
         DispatchQueue.concurrentPerform(iterations: pages.count) { i in
             let (hit, html) = pages[i]
             slots[i] =
-                html.map { String(LibraryService.plainText(fromHTML: String(decoding: $0, as: UTF8.self)).prefix(80_000)) }
-                ?? hit.snippet ?? ""
+                html.map { LibraryService.passageText(fromHTML: String(decoding: $0, as: UTF8.self)) } ?? hit.snippet ?? ""
         }
         var texts = slots.items[...]
         let found = hits.map { list in
@@ -281,17 +280,24 @@ struct LibraryReadTool: AgentTool {
         let reader = reader
         return await Task.detached(priority: .userInitiated) {
             var ledger = ledger
-            let full = reader.readPlain(archiveID: source.archiveID, path: source.path, maxChars: 80_000) ?? ""
-            // Reading is for more of the article, so long paragraphs keep more of their text: the
-            // first aid in a short article's opening ("Cooling with tap water may help pain…").
-            let passage = PassagePicker.pick(
-                full, queries: Array(ledger.queries.suffix(3)) + [source.title], budget: 2000, leadBudget: 400, window: 700)
+            let html = reader.readHTML(archiveID: source.archiveID, path: source.path).map { String(decoding: $0.html, as: UTF8.self) }
+            let passage = Self.passage(fromHTML: html ?? "", queries: ledger.queries, title: source.title)
             guard !passage.isEmpty else { return ToolOutcome(text: "That article is empty.", ledger: ledger) }
             ledger.add(archiveID: source.archiveID, path: source.path, title: source.title, passage: passage)
             return ToolOutcome(
                 text: "[\(source.id)] \(source.title)\n\(passage)\n\nCite these by number, like [\(source.id)], right after the sentence they support.",
                 ledger: ledger)
         }.value
+    }
+
+    /// What `read` shows of a page: its opening and the paragraphs that best match the latest
+    /// queries and the title, from all of the page, so a passage deep in a book can be found.
+    /// Reading is for more of the article, so long paragraphs keep more of their text: the first
+    /// aid in a short article's opening ("Cooling with tap water may help pain…").
+    static func passage(fromHTML html: String, queries: [String], title: String) -> String {
+        PassagePicker.pick(
+            LibraryService.passageText(fromHTML: html), queries: Array(queries.suffix(3)) + [title], budget: 2000,
+            leadBudget: 400, window: 700)
     }
 }
 
@@ -301,12 +307,92 @@ enum PassagePicker {
     /// `window` caps what one long paragraph contributes. For a question about when something
     /// happened ("when did World War II end"), paragraphs and sentences with a year come first.
     static func pick(_ text: String, queries: [String], budget: Int, leadBudget: Int, window: Int = 320) -> String {
+        if text.utf8.count > longText, text.count > longText {
+            return pickLong(text, queries: queries, budget: budget, leadBudget: leadBudget, window: window)
+        }
         var seen = Set<String>()
         let paragraphs = text.components(separatedBy: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.count >= 40 && !isBoilerplate($0) && seen.insert($0).inserted }
         guard !paragraphs.isEmpty else { return String(text.prefix(budget)) }
+        return pick(
+            paragraphs: paragraphs, considered: Array(paragraphs.indices), queries: queries, budget: budget,
+            leadBudget: leadBudget, window: window)
+    }
 
+    /// Text longer than this (a whole book) is picked from in two steps: a quick look for the
+    /// paragraphs with the queries' words, then the usual scoring of those.
+    static let longText = 80_000
+    /// How many paragraphs of a long text get scored.
+    static let longTextCandidates = 400
+
+    /// `pick` for a whole book: every paragraph is a candidate for the lead and for the cheap
+    /// look, so a passage 3 MB in is found as readily as one at the start, but only the
+    /// `longTextCandidates` paragraphs with most of the queries' words are scored.
+    private static func pickLong(_ text: String, queries: [String], budget: Int, leadBudget: Int, window: Int) -> String {
+        var seen = Set<String>()
+        var paragraphs: [String] = []
+        for line in text.split(separator: "\n", omittingEmptySubsequences: true) {
+            for piece in chunks(line.trimmingCharacters(in: .whitespaces))
+            where piece.count >= 40 && !isBoilerplate(piece) && seen.insert(piece).inserted {
+                paragraphs.append(piece)
+            }
+        }
+        guard !paragraphs.isEmpty else { return String(text.prefix(budget)) }
+        return pick(
+            paragraphs: paragraphs, considered: candidates(paragraphs, queries: queries, limit: longTextCandidates),
+            queries: queries, budget: budget, leadBudget: leadBudget, window: window)
+    }
+
+    /// A paragraph of more than `size` × 2 characters cut after sentence ends into pieces of
+    /// about `size`, so a book with few paragraph breaks still has passages to rank.
+    static func chunks(_ paragraph: String, size: Int = 1500) -> [String] {
+        guard paragraph.utf8.count > size * 2 else { return [paragraph] }
+        var pieces: [String] = []
+        var start = paragraph.startIndex
+        var count = 0
+        var i = paragraph.startIndex
+        while i < paragraph.endIndex {
+            let c = paragraph[i]
+            let next = paragraph.index(after: i)
+            count += 1
+            let sentenceEnd =
+                sentenceMarks.contains(c) || (fullStops.contains(c) && next < paragraph.endIndex && paragraph[next] == " ")
+            if count >= size * 3 || (count >= size * 2 && c == " ") || (count >= size && sentenceEnd) {
+                pieces.append(paragraph[start..<next].trimmingCharacters(in: .whitespaces))
+                start = next
+                count = 0
+            }
+            i = next
+        }
+        if start < paragraph.endIndex { pieces.append(paragraph[start...].trimmingCharacters(in: .whitespaces)) }
+        return pieces
+    }
+
+    /// Sentence ends: these when a space follows, the Chinese and Japanese ones wherever they are.
+    private static let fullStops: Set<Character> = [".", "!", "?"]
+    private static let sentenceMarks: Set<Character> = ["。", "！", "？"]
+
+    /// The paragraphs of a long text worth scoring, in text order: those with the most of the
+    /// queries' terms by a quick test (the term anywhere in the lowercased paragraph), at most `limit`.
+    static func candidates(_ paragraphs: [String], queries: [String], limit: Int) -> [Int] {
+        let terms = Array(Set(queries.flatMap(TextMatch.terms)))
+        guard !terms.isEmpty else { return [] }
+        var found: [(index: Int, terms: Int)] = []
+        for (i, paragraph) in paragraphs.enumerated() {
+            let lower = paragraph.lowercased()
+            let count = terms.reduce(0) { $0 + (lower.contains($1) ? 1 : 0) }
+            if count > 0 { found.append((i, count)) }
+        }
+        let best = found.sorted { $0.terms != $1.terms ? $0.terms > $1.terms : $0.index < $1.index }.prefix(limit)
+        return best.map(\.index).sorted()
+    }
+
+    /// The opening of `paragraphs` within `leadBudget`, then the best of the `considered` ones
+    /// (indices in text order) by BM25 within `budget`.
+    private static func pick(
+        paragraphs: [String], considered: [Int], queries: [String], budget: Int, leadBudget: Int, window: Int
+    ) -> String {
         var chosen: [Int: String] = [:]
         var used = 0
         var leadEnd = 0
@@ -319,11 +405,12 @@ enum PassagePicker {
         }
 
         let query = Set(queries.flatMap(TextMatch.terms))
-        let docs = paragraphs.map(TextMatch.terms)
-        let idf = TextMatch.idf(documents: docs.map(Set.init))
-        let avg = Double(docs.reduce(0) { $0 + $1.count }) / Double(docs.count)
+        var docs = [[String]](repeating: [], count: paragraphs.count)
+        for i in considered { docs[i] = TextMatch.terms(paragraphs[i]) }
+        let idf = TextMatch.idf(documents: considered.map { Set(docs[$0]) })
+        let avg = Double(considered.reduce(0) { $0 + docs[$1].count }) / Double(max(considered.count, 1))
         let dated = asksWhen(queries)
-        let ranked = (leadEnd..<paragraphs.count)
+        let ranked = considered.filter { $0 >= leadEnd }
             .map { i in
                 let score = TextMatch.bm25(query: query, doc: docs[i], avgLength: avg, idf: idf)
                 return (i, dated && hasYear(paragraphs[i]) ? score * 1.5 : score)
