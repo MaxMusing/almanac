@@ -165,70 +165,222 @@ struct OnboardingView: View {
         wikipedias.first { $0.wikipediaLanguage == languageCode } ?? app.suggestedWikipedia
     }
 
+    /// The recommended Library (`RecommendedLibrary`) as one line, with Customize opening the
+    /// full pickers on exactly those picks.
     private var libraryStep: some View {
-        let extras = app.catalog.library.filter {
-            $0.source == "kiwix" && !$0.isWikipedia && !$0.required && ($0.bytes ?? 0) > 0 && $0.onboarding != false
-        }
+        let recommendation = self.recommendation
+        let customizing = app.customizingLibrary || recommendation == nil
         return VStack(spacing: 0) {
             title(
                 "Build your Library",
                 subtitle: "Almanac answers from what you download here and shows its sources. You can add more later.")
 
-            VStack(alignment: .leading, spacing: 8) {
-                languageSection
-
-                SectionHeader(title: "Wikipedia · choose one")
-                    .padding(.leading, 4)
-                    .padding(.top, 14)
-                if let wiki = selectedWikipedia {
-                    let key = selectedOption(wiki)?.key
-                    ForEach(wikipediaOptions(wiki), id: \.key) { option in
-                        OptionCard(selected: key == option.key, style: .radio) {
-                            wikipediaKey = option.key
-                        } content: {
-                            optionText(
-                                title: option.title, detail: option.detail,
-                                meta: sizeLabel(
-                                    option.variant.bytes, kiwixName: option.variant.kiwixName,
-                                    flavour: option.variant.flavour))
-                        }
+            Group {
+                if customizing {
+                    libraryPickers
+                    customizedTotal
+                } else if let recommendation {
+                    recommendedSummary(recommendation)
+                    HStack(spacing: 6) {
+                        Icon(.hardDrive, size: DS.IconSize.s)
+                        Text("\(Format.bytes(freeBytes)) free on this Mac · Downloads continue while you chat")
                     }
-                }
-
-                mapSection
-                    .padding(.top, 14)
-
-                if !extras.isEmpty {
-                    SectionHeader(title: "Add if you like")
-                        .padding(.leading, 4)
-                        .padding(.top, 14)
-                    rowGroup(extras) { item in
-                        CheckRow(selected: selectedExtras.contains(item.id)) {
-                            toggle(item.id, in: &selectedExtras)
-                        } content: {
-                            optionText(title: item.name, detail: item.description, meta: sizeLabel(item))
-                        }
-                    }
+                    .font(DS.Font.caption)
+                    .foregroundStyle(DS.Color.textTertiary)
+                    .padding(.top, 16)
                 }
             }
-
-            HStack(spacing: 6) {
-                Icon(.hardDrive, size: DS.IconSize.s)
-                Text("\(Format.bytes(freeBytes)) free on this Mac · Downloads continue while you chat")
-            }
-            .font(DS.Font.caption)
-            .foregroundStyle(DS.Color.textTertiary)
-            .padding(.top, 16)
+            .transition(.morph)
 
             HStack(spacing: 10) {
                 Button("Back") { go(to: 1) }
                     .buttonStyle(GhostButtonStyle(height: 44))
                     .tourAnchor("onboarding-back")
-                Button("Start chatting", action: finish)
-                    .buttonStyle(PrimaryButtonStyle(height: 44, fullWidth: true))
-                    .keyboardShortcut(.defaultAction)
+                if !customizing, recommendation?.insufficientSpace == true {
+                    Button("Customize", action: customize)
+                        .buttonStyle(PrimaryButtonStyle(height: 44, fullWidth: true))
+                        .keyboardShortcut(.defaultAction)
+                } else {
+                    Button(customizing ? "Start chatting" : "Continue", action: finish)
+                        .buttonStyle(PrimaryButtonStyle(height: 44, fullWidth: true))
+                        .keyboardShortcut(.defaultAction)
+                        .tourAnchor("onboarding-finish")
+                }
             }
             .padding(.top, 22)
+        }
+        .onChange(of: app.customizingLibrary) { _, open in
+            if open, let recommendation = self.recommendation { apply(recommendation.selection) }
+        }
+    }
+
+    // MARK: Recommended Library
+
+    private var selectedModel: CatalogModel? { app.catalog.models.first { $0.id == selectedModelID } }
+
+    /// The step-1 model's share of the download: nothing when it's on this Mac.
+    private var modelBytes: Int64 {
+        guard let model = selectedModel, app.installedDirectory(for: model) == nil else { return 0 }
+        return model.bytes
+    }
+
+    /// A Wikipedia on this Mac, or the language chosen before, wins over the Mac's languages.
+    private var preferredLanguages: [String] {
+        let installed = wikipedias.first { item in
+            item.variants.contains { DownloadManager.existingZim(named: $0.kiwixName, flavour: $0.flavour) != nil }
+        }
+        return [installed?.wikipediaLanguage, app.prefs.prefs.libraryLanguage].compactMap { $0 } + Locale.preferredLanguages
+    }
+
+    private var recommendation: RecommendedLibrary? {
+        guard let model = selectedModel else { return nil }
+        return RecommendedLibrary.choose(
+            catalog: app.catalog, model: model, modelInstalled: app.installedDirectory(for: model) != nil,
+            freeBytes: freeBytes, preferredLanguages: preferredLanguages, timeZone: TimeZone.current.identifier,
+            region: Locale.current.region?.identifier
+        ) { item, variant in
+            app.isOnDisk(item, variant: variant)
+        }
+    }
+
+    /// "Almanac will download 38.2 GB · Customize", what's in it, and whether Wikipedia fits.
+    private func recommendedSummary(_ recommendation: RecommendedLibrary) -> some View {
+        VStack(spacing: 6) {
+            if recommendation.insufficientSpace {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Icon(.warning, size: DS.IconSize.xs, weight: .fill)
+                    Text(recommendation.insufficientNote)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(DS.Font.caption)
+                .foregroundStyle(DS.Color.warning)
+                Text("Customize to choose a smaller Library.")
+                    .font(DS.Font.caption)
+                    .foregroundStyle(DS.Color.textSecondary)
+            } else {
+                HStack(spacing: 2) {
+                    Text(
+                        recommendation.totalDownloadBytes > 0
+                            ? "Almanac will download \(Format.bytes(recommendation.totalDownloadBytes))"
+                            : "Everything is already on this Mac"
+                    )
+                    .font(DS.Font.calloutMedium)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    Text("·")
+                        .font(DS.Font.callout)
+                        .foregroundStyle(DS.Color.textTertiary)
+                        .padding(.leading, 4)
+                    Button("Customize", action: customize)
+                        .buttonStyle(GhostButtonStyle(foreground: DS.Color.textPrimary))
+                        .tourAnchor("onboarding-customize")
+                }
+                if let caption = recommendation.caption {
+                    Text(caption)
+                        .font(DS.Font.caption)
+                        .foregroundStyle(DS.Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let note = recommendation.wikipediaNote {
+                    Text(note)
+                        .font(DS.Font.caption)
+                        .foregroundStyle(DS.Color.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                .strokeBorder(DS.Color.border, lineWidth: 1))
+    }
+
+    /// What the pickers hold, in the recommendation's terms.
+    private var pickerSelection: RecommendedLibrary.Selection {
+        let wiki = selectedWikipedia
+        let installedMaps = Set(MapRegions.packs(in: app.catalog).filter { app.maps.pack(for: $0) != nil }.map(\.id))
+        return RecommendedLibrary.Selection(
+            language: wiki?.wikipediaLanguage ?? languageCode, wikipediaKey: wiki.flatMap(selectedOption)?.key ?? "none",
+            extras: selectedExtras, maps: selectedMaps.subtracting(installedMaps))
+    }
+
+    /// The pickers' total, worked out as the recommendation's is, so the two always agree.
+    private var customizedTotal: some View {
+        let total = RecommendedLibrary.downloadBytes(of: pickerSelection, catalog: app.catalog, modelBytes: modelBytes) { item, variant in
+            app.isOnDisk(item, variant: variant)
+        }
+        let tooBig = total > freeBytes
+        return HStack(spacing: 6) {
+            Icon(tooBig ? .warning : .hardDrive, size: DS.IconSize.s)
+            Text(
+                total > 0
+                    ? "Almanac will download \(Format.bytes(total)) · \(Format.bytes(freeBytes)) free on this Mac"
+                    : "Nothing new to download · \(Format.bytes(freeBytes)) free on this Mac")
+        }
+        .font(DS.Font.caption)
+        .foregroundStyle(tooBig ? DS.Color.warning : DS.Color.textTertiary)
+        .padding(.top, 16)
+    }
+
+    private func customize() {
+        if let recommendation { apply(recommendation.selection) }
+        DS.Motion.perform(DS.Motion.page) { app.customizingLibrary = true }
+    }
+
+    /// Checks exactly these picks in the pickers.
+    private func apply(_ selection: RecommendedLibrary.Selection) {
+        languageCode = selection.language
+        wikipediaKey = selection.wikipediaKey
+        selectedExtras = selection.extras
+        selectedMaps = selection.maps
+    }
+
+    // MARK: Pickers
+
+    private var libraryPickers: some View {
+        let extras = app.catalog.library.filter {
+            $0.source == "kiwix" && !$0.isWikipedia && !$0.required && ($0.bytes ?? 0) > 0 && $0.onboarding != false
+        }
+        return VStack(alignment: .leading, spacing: 8) {
+            languageSection
+
+            SectionHeader(title: "Wikipedia · choose one")
+                .padding(.leading, 4)
+                .padding(.top, 14)
+            if let wiki = selectedWikipedia {
+                let key = selectedOption(wiki)?.key
+                ForEach(wikipediaOptions(wiki), id: \.key) { option in
+                    OptionCard(selected: key == option.key, style: .radio) {
+                        wikipediaKey = option.key
+                    } content: {
+                        optionText(
+                            title: option.title, detail: option.detail,
+                            meta: option.variant.map { sizeLabel($0.bytes, kiwixName: $0.kiwixName, flavour: $0.flavour) }
+                                ?? (text: "", warn: false))
+                    }
+                }
+            }
+
+            mapSection
+                .padding(.top, 14)
+
+            if !extras.isEmpty {
+                SectionHeader(title: "Add if you like")
+                    .padding(.leading, 4)
+                    .padding(.top, 14)
+                rowGroup(extras) { item in
+                    CheckRow(selected: selectedExtras.contains(item.id)) {
+                        toggle(item.id, in: &selectedExtras)
+                    } content: {
+                        optionText(
+                            title: item.name, detail: item.description,
+                            meta: sizeLabel(
+                                item.bytes ?? 0, kiwixName: item.kiwixName ?? "", flavour: item.flavour ?? ""))
+                    }
+                }
+            }
         }
     }
 
@@ -365,7 +517,8 @@ struct OnboardingView: View {
         var key: String
         var title: String
         var detail: String
-        var variant: CatalogZimVariant
+        /// Nil for "Not now".
+        var variant: CatalogZimVariant?
     }
 
     private func wikipediaOptions(_ wiki: CatalogLibraryItem) -> [WikipediaOption] {
@@ -384,6 +537,7 @@ struct OnboardingView: View {
             out.append(
                 .init(key: "images", title: "With images", detail: "Everything, including photos and diagrams.", variant: images))
         }
+        out.append(.init(key: "none", title: "Not now", detail: "You can add Wikipedia later in Settings.", variant: nil))
         return out
     }
 
@@ -472,19 +626,18 @@ struct OnboardingView: View {
         selectedModelID = installedModel?.id ?? recommended.id
     }
 
+    /// Downloads the model, then the Library in priority order: the recommendation, or what
+    /// the pickers hold after Customize.
     private func finish() {
-        guard let model = app.catalog.models.first(where: { $0.id == selectedModelID }), ModelFit(model).fits else { return }
-        let wiki = selectedWikipedia
-        let option = wiki.flatMap(selectedOption)
-        // An extra already here, even as an earlier, smaller edition, isn't downloaded again.
-        let extras = app.catalog.library.filter { item in
-            (selectedExtras.contains(item.id) && item.installState(existing: { AppState.onDisk($0) }).needsDownload)
-                || (selectedMaps.contains(item.id) && app.maps.pack(for: item) == nil)
-        }
-        if let option { app.prefs.prefs.wikipediaChoice = option.key }
+        guard let model = selectedModel, ModelFit(model).fits else { return }
+        let recommended = app.customizingLibrary ? nil : self.recommendation
+        let selection = recommended?.selection ?? pickerSelection
+        let library = RecommendedLibrary.downloads(
+            for: selection, catalog: app.catalog, region: recommended?.region ?? ContentSuggestion.mapRegion(in: app.catalog))
         app.setExpanded([])
         DS.Motion.perform(DS.Motion.enter) {
-            app.completeOnboarding(model: model, wikipedia: wiki, variant: option?.variant, extras: extras)
+            app.customizingLibrary = false
+            app.completeOnboarding(model: model, language: selection.language, library: library)
         }
     }
 }

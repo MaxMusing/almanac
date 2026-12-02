@@ -27,6 +27,8 @@ final class AppState: ObservableObject {
 
     @Published var unsupportedDevice = false
     @Published var onboardingStep = 1
+    /// Onboarding's step 2 shows the full Library pickers instead of the recommended Library.
+    @Published var customizingLibrary = false
     /// The Settings dialog over the main window (⌘,).
     @Published var settings = SettingsDialog()
     /// The "Show more" lists that are open, by name; the UI tour opens them too.
@@ -36,6 +38,8 @@ final class AppState: ObservableObject {
     private let mock = MockEngine()
     let chat: ChatController
     private var retryActions: [String: () -> Void] = [:]
+    /// Onboarding's downloads, run one at a time (see `LibraryQueue`).
+    private var libraryQueue = LibraryQueue()
 
     init() {
         catalog = CatalogStore.bundled()
@@ -57,6 +61,9 @@ final class AppState: ObservableObject {
         restoreDownloads(resume: !UITour.isActive && !isTestHost)
         if !UITour.isActive && !isTestHost {
             Task { await warmEngine() }
+            // After the restore, so the download that was going is waited for, not started twice.
+            libraryQueue = LibraryQueue(entries: prefs.prefs.pendingLibrary ?? [])
+            advanceLibraryQueue()
         }
     }
 
@@ -163,6 +170,7 @@ final class AppState: ObservableObject {
                 let url = try await downloads.downloadHuggingFaceModel(model)
                 downloads.forget(model.id)
                 objectWillChange.send()
+                downloadEnded(model.id)
                 if prefs.prefs.activeModelID == model.id {
                     prefs.prefs.activeModelPath = url.path
                     await warmEngine()
@@ -170,6 +178,7 @@ final class AppState: ObservableObject {
             } catch {
                 guard !DownloadManager.isCancellation(error) else { return }
                 Self.log.error("Downloading \(model.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                downloadEnded(model.id)
             }
         }
     }
@@ -209,6 +218,7 @@ final class AppState: ObservableObject {
                     guard !DownloadManager.isCancellation(error) else { return }
                     Self.log.error("Map \(item.id, privacy: .public) failed: \(String(describing: error), privacy: .public)")
                 }
+                downloadEnded(item.id)
             }
             return
         }
@@ -252,6 +262,7 @@ final class AppState: ObservableObject {
                 guard !DownloadManager.isCancellation(error) else { return }
                 Self.log.error("Library \(groupID, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             }
+            downloadEnded(item.id)
         }
     }
 
@@ -320,6 +331,7 @@ final class AppState: ObservableObject {
         Task {
             await downloads.cancel(id)
             retryActions[id] = nil
+            downloadEnded(catalogID(ofDownload: id))
             if let model = catalog.models.first(where: { $0.id == id }), installedDirectory(for: model) == nil {
                 let dir = AppPaths.models.appendingPathComponent(
                     "\(model.id)@\(model.hf.revision.prefix(12))", isDirectory: true)
@@ -418,22 +430,91 @@ final class AppState: ObservableObject {
         return ContentSuggestion.wikipedia(in: catalog)
     }
 
-    func completeOnboarding(
-        model: CatalogModel, wikipedia: CatalogLibraryItem?, variant: CatalogZimVariant?, extras: [CatalogLibraryItem]
-    ) {
+    /// Starts the model, then `library` (in priority order, see `RecommendedLibrary.downloads`)
+    /// one at a time through the queue.
+    func completeOnboarding(model: CatalogModel, language: String?, library: [LibraryQueue.Entry]) {
         guard ModelFit(model).fits else { return }
         prefs.prefs.activeModelID = model.id
         prefs.prefs.onboardingComplete = true
+        if let language { prefs.prefs.libraryLanguage = language }
+        if let wiki = library.first(where: { entry in catalog.library.contains { $0.id == entry.id && $0.isWikipedia } }),
+            let key = wiki.variant
+        {
+            prefs.prefs.useTestWikipedia = key == "test"
+            if key != "test" { prefs.prefs.wikipediaChoice = key }
+        }
         if installedDirectory(for: model) == nil {
-            getModel(model)
+            chat.modelStatus = .downloading(name: model.name, fraction: downloads.group(model.id)?.fraction ?? 0)
         } else {
             Task { await warmEngine() }
         }
-        if let wikipedia, let variant {
-            prefs.prefs.libraryLanguage = wikipedia.wikipediaLanguage
-            prefs.prefs.useTestWikipedia = variant.kiwixName == wikipedia.testVariant?.kiwixName
-            getLibraryItem(wikipedia, variant: variant)
+        libraryQueue = LibraryQueue(entries: [LibraryQueue.Entry(id: model.id)] + library)
+        advanceLibraryQueue()
+    }
+
+    // MARK: Onboarding's download queue
+
+    /// Starts the next of onboarding's downloads when nothing ahead of it is still going.
+    private func advanceLibraryQueue() {
+        while true {
+            let step = libraryQueue.next(isDone: { [self] in !canDownload($0) }, isUnfinished: { [self] in hasUnfinishedDownload($0.id) })
+            let pending = libraryQueue.isEmpty ? nil : libraryQueue.entries
+            if prefs.prefs.pendingLibrary != pending { prefs.prefs.pendingLibrary = pending }
+            guard case .start(let entry) = step else { return }
+            if let model = catalog.models.first(where: { $0.id == entry.id }) {
+                getModel(model, activate: false)
+                return
+            }
+            if let item = catalog.library.first(where: { $0.id == entry.id }) {
+                getLibraryItem(item, variant: libraryVariant(item, key: entry.variant))
+                return
+            }
+            libraryQueue.remove(entry.id)
         }
-        for extra in extras { getLibraryItem(extra) }
+    }
+
+    /// A download finished, failed or was cancelled: it leaves the queue, and if it was the one
+    /// going, the next starts. A failure doesn't hold up the rest.
+    private func downloadEnded(_ catalogID: String) {
+        guard libraryQueue.contains(catalogID) else { return }
+        libraryQueue.remove(catalogID)
+        advanceLibraryQueue()
+    }
+
+    /// Something left to download: not on this Mac yet, still in the catalog, and this Mac can run it.
+    private func canDownload(_ entry: LibraryQueue.Entry) -> Bool {
+        if let model = catalog.models.first(where: { $0.id == entry.id }) {
+            return ModelFit(model).fits && installedDirectory(for: model) == nil
+        }
+        guard let item = catalog.library.first(where: { $0.id == entry.id }) else { return false }
+        if item.source == "pmtiles" { return maps.pack(for: item) == nil }
+        guard item.kiwixName != nil || libraryVariant(item, key: entry.variant) != nil else { return false }
+        return !isOnDisk(item, variant: entry.variant)
+    }
+
+    /// Whether a Library item (a Wikipedia's edition by `chooseOne` key, or "test") is on this Mac.
+    func isOnDisk(_ item: CatalogLibraryItem, variant key: String?) -> Bool {
+        if item.source == "pmtiles" { return maps.pack(for: item) != nil }
+        if item.chooseOne != nil {
+            guard let variant = libraryVariant(item, key: key) else { return false }
+            return DownloadManager.existingZim(named: variant.kiwixName, flavour: variant.flavour) != nil
+        }
+        guard let name = item.kiwixName else { return false }
+        return DownloadManager.existingZim(named: name, flavour: item.flavour ?? "") != nil
+    }
+
+    private func libraryVariant(_ item: CatalogLibraryItem, key: String?) -> CatalogZimVariant? {
+        guard let key else { return nil }
+        return key == "test" ? item.testVariant : item.chooseOne?[key]
+    }
+
+    /// Downloading or paused: a model's download is its id, a Library item's is its id or
+    /// "<id>:<edition>".
+    private func hasUnfinishedDownload(_ catalogID: String) -> Bool {
+        downloads.groups.contains { ($0.id == catalogID || $0.id.hasPrefix(catalogID + ":")) && $0.isUnfinished }
+    }
+
+    private func catalogID(ofDownload id: String) -> String {
+        String(id.split(separator: ":", maxSplits: 1).first ?? Substring(id))
     }
 }

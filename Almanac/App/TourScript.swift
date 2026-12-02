@@ -13,12 +13,15 @@ enum TourScript {
             },
             .init(name: "02-onboarding-library") { app in
                 app.setExpanded([])
+                app.customizingLibrary = false
                 app.onboardingStep = 2
             },
             .init(name: "02b-onboarding-languages") { app in
+                app.customizingLibrary = true
                 app.setExpanded([ShowMoreList.onboardingLanguages])
             },
             .init(name: "02c-onboarding-maps", settle: 1.0) { app in
+                app.customizingLibrary = true
                 app.setExpanded([ShowMoreList.onboardingMaps])
             },
             .init(name: "03-chat-empty") { app in
@@ -211,6 +214,22 @@ enum TourScript {
                 app.prefs.prefs.onboardingComplete = true
                 app.openSettings(.models)
             },
+            // The recommended Library at three amounts of free space (nothing downloads), then
+            // Customize with the recommendation checked.
+            .init(name: "36-onboarding-recommended") { app in
+                onboardingLibrary(app, freeGB: 1_000)
+            },
+            .init(name: "37-onboarding-recommended-tight") { app in
+                onboardingLibrary(app, freeGB: 120)
+            },
+            .init(name: "38-onboarding-not-enough-space") { app in
+                onboardingLibrary(app, freeGB: 54)
+            },
+            .init(name: "39-onboarding-customize", settle: 1.0) { app in
+                onboardingLibrary(app, freeGB: 300)
+                try? await Task.sleep(for: .seconds(0.3))
+                app.customizingLibrary = true
+            },
         ]
         steps += prelaunchSteps
         if let question = UITour.e2eQuestion {
@@ -289,6 +308,8 @@ enum TourScript {
 
     static func reset(_ app: AppState) async {
         closeSettings(app)
+        SystemMemory.simulatedFreeDiskBytes = nil
+        app.customizingLibrary = false
         app.settings.select(.models)
         app.updater.simulate(nil)
         resizeMainWindow(UITour.windowSize)
@@ -312,6 +333,18 @@ enum TourScript {
             app.prefs.prefs.activeModelID = app.catalog.models.first { app.installedDirectory(for: $0) != nil }?.id
         }
         app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
+    }
+
+    /// Onboarding's Library step as a Mac with this much free space sees it.
+    static func onboardingLibrary(_ app: AppState, freeGB: Int64) {
+        closeSettings(app)
+        app.downloads.groups = []
+        SystemMemory.simulatedGB = nil
+        SystemMemory.simulatedFreeDiskBytes = freeGB * RecommendedLibrary.gigabyte
+        app.customizingLibrary = false
+        app.setExpanded([])
+        app.prefs.prefs.onboardingComplete = false
+        app.onboardingStep = 2
     }
 
     // MARK: Map
