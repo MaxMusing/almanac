@@ -49,6 +49,37 @@ final class UILogicTests: XCTestCase {
         XCTAssertEqual(kinds, ["p", "h", "ol", "ol", "ul", "t", "q", "c"])
     }
 
+    func testMarkdownLinksOnlyForWebAndMail() {
+        func links(_ text: String) -> [URL] {
+            MarkdownInline.attributed(text).runs.compactMap { $0.link }
+        }
+        for blocked in [
+            "[x](file:///Applications/Calculator.app)", "[x](ssh://host.example/)", "[x](javascript:alert(1))",
+            "[x](smb://server/share)", "[x](x-apple.systempreferences:com.apple.preference)", "[x](relative/page)",
+        ] {
+            XCTAssertEqual(links(blocked), [], blocked)
+            // The text stays, just not as a link.
+            XCTAssertEqual(String(MarkdownInline.attributed(blocked).characters), "x", blocked)
+        }
+        XCTAssertEqual(links("[site](https://example.org/a)"), [URL(string: "https://example.org/a")!])
+        XCTAssertEqual(links("[site](HTTP://example.org/)"), [URL(string: "HTTP://example.org/")!])
+        XCTAssertEqual(links("[mail](mailto:someone@example.org)"), [URL(string: "mailto:someone@example.org")!])
+        XCTAssertEqual(
+            links("[a](https://a.example) and [b](file:///etc/passwd) and [c](https://c.example)"),
+            [URL(string: "https://a.example")!, URL(string: "https://c.example")!])
+
+        // Plain text and citation markers come out as before.
+        XCTAssertEqual(String(MarkdownInline.attributed("Just **plain** text.").characters), "Just plain text.")
+        let cited = MarkdownInline.attributed("Burns need cool water [1].")
+        XCTAssertEqual(String(cited.characters), "Burns need cool water\u{2060}\u{202F}1\u{202F}.")
+        XCTAssertEqual(cited.runs.compactMap { $0.link }, [])
+
+        XCTAssertTrue(MarkdownInline.isAllowedLink(URL(string: "https://example.org")!))
+        XCTAssertTrue(MarkdownInline.isAllowedLink(URL(string: "mailto:a@example.org")!))
+        XCTAssertFalse(MarkdownInline.isAllowedLink(URL(string: "file:///tmp")!))
+        XCTAssertFalse(MarkdownInline.isAllowedLink(URL(string: "zim://content/A/Page")!))
+    }
+
     func testPlainTextSkipsHeadScriptsAndReferences() {
         let html = """
             <html><head><title>T</title><script>RLCONF = {"a":1}</script></head>

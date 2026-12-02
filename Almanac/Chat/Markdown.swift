@@ -186,8 +186,19 @@ enum MarkdownInline {
             out[run.range].font = .system(size: baseSize - 1.5, design: .monospaced)
             out[run.range].backgroundColor = DS.Color.hover
         }
+        // Model output decides where links point: anything but the web and mail stays plain text.
+        for run in out.runs {
+            guard let link = run.link, !isAllowedLink(link) else { continue }
+            out[run.range].link = nil
+        }
         styleCitationMarkers(&out, baseSize: baseSize)
         return out
+    }
+
+    /// Links in answers open only for http, https and mailto, never `file:`, `ssh:` or app schemes.
+    static func isAllowedLink(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        return scheme == "http" || scheme == "https" || scheme == "mailto"
     }
 
     private static let citationPattern = try! NSRegularExpression(pattern: #" ?\[(\d{1,2})\]"#)
@@ -233,6 +244,8 @@ struct MarkdownView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Belt and braces for `MarkdownInline.attributed`, which already drops other links.
+        .environment(\.openURL, OpenURLAction { url in MarkdownInline.isAllowedLink(url) ? .systemAction : .discarded })
     }
 
     private func spacing(before block: MarkdownBlock, after previous: MarkdownBlock) -> CGFloat {
