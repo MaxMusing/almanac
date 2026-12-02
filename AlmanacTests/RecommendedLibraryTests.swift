@@ -6,9 +6,13 @@ import XCTest
 /// priority order. Most cases use a small made-up catalog so the sizes are easy to follow:
 ///
 /// - ALWAYS: model 6 GB (or 70 GB), kit 1.3, WikiMed 0.2, world map 0.6, the region's map 0.6
-/// - SMALL: Wikipedia text (en 50 GB, es 13, de 18, zh 14), Q&A 2
+/// - SMALL: Wikipedia text (en 50 GB, es 13, de 18, zh 14), else summaries (en 14, es 4, de 4.7,
+///   zh none), Q&A 2
 /// - MEDIUM: books 5, iFixit 3.6, Wikivoyage 1.1
-/// - LARGE: Wikipedia with images (en 120 GB), then up to 3 nearby map packs
+/// - LARGE: a bigger Wikipedia edition (en: text 50, with images 120), then up to 3 nearby map packs
+///
+/// With the 6 GB model the essentials are 8.7 GB; downloads may take half the free space and must
+/// leave 50 GB.
 @MainActor
 final class RecommendedLibraryTests: XCTestCase {
     private let gb = RecommendedLibrary.gigabyte
@@ -26,14 +30,17 @@ final class RecommendedLibraryTests: XCTestCase {
         ]
     }
 
-    private func wikipedia(_ language: String, text: Double, images: Double) -> [String: Any] {
-        [
+    private func wikipedia(_ language: String, text: Double, images: Double, mini: Double? = nil) -> [String: Any] {
+        var editions: [String: Any] = [
+            "text": ["kiwixName": "wikipedia_\(language)_all", "flavour": "nopic", "bytes": bytes(text), "label": "Text only"],
+            "images": ["kiwixName": "wikipedia_\(language)_all", "flavour": "maxi", "bytes": bytes(images), "label": "With images"],
+        ]
+        if let mini {
+            editions["mini"] = ["kiwixName": "wikipedia_\(language)_all", "flavour": "mini", "bytes": bytes(mini), "label": "Summaries"]
+        }
+        return [
             "id": language == "en" ? "wikipedia" : "wikipedia-\(language)", "name": "Wikipedia", "required": language == "en",
-            "source": "kiwix", "language": language, "default": "text",
-            "chooseOne": [
-                "text": ["kiwixName": "wikipedia_\(language)_all", "flavour": "nopic", "bytes": bytes(text), "label": "Text only"],
-                "images": ["kiwixName": "wikipedia_\(language)_all", "flavour": "maxi", "bytes": bytes(images), "label": "With images"],
-            ],
+            "source": "kiwix", "language": language, "default": "text", "chooseOne": editions,
             "recommended": ["tier": "small", "order": 10, "upgrade": rank("large", 10)],
         ]
     }
@@ -61,9 +68,9 @@ final class RecommendedLibraryTests: XCTestCase {
 
     private lazy var fake: Catalog = {
         let library: [[String: Any]] = [
-            wikipedia("en", text: 50, images: 120),
-            wikipedia("es", text: 13, images: 36),
-            wikipedia("de", text: 18, images: 48),
+            wikipedia("en", text: 50, images: 120, mini: 14),
+            wikipedia("es", text: 13, images: 36, mini: 4),
+            wikipedia("de", text: 18, images: 48, mini: 4.7),
             wikipedia("zh", text: 14, images: 26),
             kiwix("wikimed", 0.2, "always", 20, name: "WikiMed"),
             kiwix("kit", 1.3, "always", 10, name: "Appropriate technology"),
@@ -119,16 +126,23 @@ final class RecommendedLibraryTests: XCTestCase {
         installed.contains(variant.map { "\(item.id):\($0)" } ?? item.id) ? 0 : RecommendedLibrary.bytes(of: item, variant: variant)
     }
 
+    /// The Wikipedia edition picked, or nil.
+    private func edition(_ r: RecommendedLibrary) -> String? {
+        r.picks.first { $0.item.isWikipedia }?.variant
+    }
+
     private func ids(_ r: RecommendedLibrary) -> [String] {
         r.picks.map { pick in pick.variant.map { "\(pick.id):\($0)" } ?? pick.id }
     }
 
     // MARK: Budget
 
-    func testAllowanceIsAQuarterAndLeaves50GBFree() {
-        XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 1_000 * gb), 250 * gb)
-        XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 120 * gb), 30 * gb)
-        XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 60 * gb), 10 * gb, "the 50 GB floor wins over a quarter")
+    func testAllowanceIsHalfAndLeaves50GBFree() {
+        XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 1_000 * gb), 500 * gb)
+        XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 300 * gb), 150 * gb)
+        XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 100 * gb), 50 * gb, "half and the floor meet at 100 GB")
+        XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 80 * gb), 30 * gb, "the 50 GB floor wins over half")
+        XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 60 * gb), 10 * gb)
         XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: 40 * gb), 0)
         XCTAssertEqual(RecommendedLibrary.allowance(freeBytes: -1), 0)
     }
@@ -147,29 +161,49 @@ final class RecommendedLibraryTests: XCTestCase {
     }
 
     func testPicksFollowTheTiers() {
-        for free in [60.0, 120, 300, 1_000] {
+        for free in [60.0, 80, 100, 120, 130, 300, 1_000] {
             let r = recommend(free)
             let tiers = r.picks.map(\.tier)
             XCTAssertEqual(tiers, tiers.sorted(), "\(free) GB")
         }
     }
 
-    func test300GBGetsWikipediaTextButNotImages() {
-        let r = recommend(300)
-        XCTAssertEqual(
-            ids(r),
-            ["kit", "wikimed", "map-world", "map-on", "wikipedia:text", "qa", "books", "ifixit", "wikivoyage", "map-ny", "map-mi", "map-qc"])
-        XCTAssertLessThanOrEqual(r.totalDownloadBytes, RecommendedLibrary.allowance(freeBytes: bytes(300)))
+    func testWikipediaEditionFollowsTheSpace() {
+        // 60 GB: 1.3 GB left after the essentials, so no Wikipedia at all.
+        XCTAssertTrue(recommend(60).wikipediaSkipped)
+        // 80 GB: 30 GB allowed. Text (50) doesn't fit, the summaries (14) do.
+        XCTAssertEqual(ids(recommend(80)), ["kit", "wikimed", "map-world", "map-on", "wikipedia:mini", "qa", "books"])
+        XCTAssertEqual(edition(recommend(100)), "mini")
+        // 120 GB: 60 GB allowed, and 8.7 + 50 fits: text, which leaves room only for Wikivoyage.
+        XCTAssertEqual(ids(recommend(120)), ["kit", "wikimed", "map-world", "map-on", "wikipedia:text", "wikivoyage"])
+        XCTAssertEqual(edition(recommend(260)), "text", "images would need 70 GB more than text")
+        XCTAssertEqual(edition(recommend(300)), "images")
     }
 
-    func test120GBSkipsWikipediaAndSaysSo() {
-        let r = recommend(120)
-        XCTAssertEqual(
-            ids(r), ["kit", "wikimed", "map-world", "map-on", "qa", "books", "ifixit", "wikivoyage", "map-ny", "map-mi", "map-qc"])
+    func testTextTakesOverFromTheSummariesExactlyWhereItFits() {
+        // Text fits once half the free space holds the essentials and text: 2 × 58.7 = 117.4 GB.
+        XCTAssertEqual(edition(recommend(117.3)), "mini")
+        XCTAssertEqual(edition(recommend(117.4)), "text")
+        // Images replace text once the extra 70 GB fits on top of the 70.4 GB before them: 2 × 140.4 = 280.8 GB.
+        XCTAssertEqual(edition(recommend(280.7)), "text")
+        XCTAssertEqual(edition(recommend(280.8)), "images")
+    }
+
+    func testNeverTwoWikipedias() {
+        for free in stride(from: 50.0, through: 400, by: 2.5) {
+            for languages in [["en-CA"], ["es-ES"], ["zh-Hans-CN"]] {
+                let picked = recommend(free, languages: languages).picks.filter { $0.item.isWikipedia }
+                XCTAssertLessThanOrEqual(picked.count, 1, "\(free) GB, \(languages)")
+            }
+        }
+    }
+
+    func testSkippedWikipediaQuotesItsSmallestEdition() {
+        let r = recommend(70)
         XCTAssertTrue(r.wikipediaSkipped)
-        XCTAssertEqual(r.wikipediaNote, "Wikipedia needs about 50 GB. Add it in Customize.")
+        XCTAssertEqual(r.wikipediaNote, "Wikipedia needs about 14 GB. Add it in Customize.")
         XCTAssertEqual(r.selection.wikipediaKey, "none")
-        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 30 * gb, "a quarter of 120 GB")
+        XCTAssertEqual(recommend(70, languages: ["zh-Hans-CN"]).wikipediaNote, "Chinese Wikipedia needs about 14 GB. Add it in Customize.")
     }
 
     func testSkippedItemsLetLaterSmallerOnesIn() {
@@ -182,8 +216,8 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertEqual(ids(recommend(60, modelInstalled: true)), ["kit", "wikimed", "map-world", "map-on", "qa", "books"])
     }
 
-    func testFreeSpaceNeverDropsBelow50GB() {
-        for free in [56.0, 60, 75, 120, 300, 1_000, 4_000] {
+    func testFreeSpaceNeverDropsBelow50GBAndStaysWithinHalf() {
+        for free in [56.0, 60, 75, 80, 100, 117, 120, 130, 200, 300, 1_000, 4_000] {
             for model in ["small", "big"] {
                 let r = recommend(free, model: model)
                 guard !r.insufficientSpace else { continue }
@@ -196,9 +230,9 @@ final class RecommendedLibraryTests: XCTestCase {
 
     // MARK: The floor
 
-    func testEssentialsAreRecommendedPastTheQuarterWhenTheyFit() {
-        // 200 GB: a quarter is 50 GB, the essentials with a 70 GB model are 72.7 GB, and 150 GB is free to use.
-        let r = recommend(200, model: "big")
+    func testEssentialsAreRecommendedPastHalfWhenTheyFit() {
+        // 125 GB: half is 62.5 GB, the essentials with a 70 GB model are 72.7 GB, and 75 GB is free to use.
+        let r = recommend(125, model: "big")
         XCTAssertFalse(r.insufficientSpace)
         XCTAssertEqual(ids(r), ["kit", "wikimed", "map-world", "map-on"])
         XCTAssertEqual(r.totalDownloadBytes, bytes(70 + 1.3 + 0.2 + 0.6 + 0.6))
@@ -222,6 +256,7 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertTrue(r.insufficientSpace)
         XCTAssertEqual(ids(r), ["wikimed", "wikipedia:text"])
         XCTAssertEqual(r.totalDownloadBytes, bytes(6))
+        XCTAssertEqual(ids(recommend(20, installed: ["wikipedia:mini"])), ["wikipedia:mini"])
     }
 
     // MARK: Already installed
@@ -236,16 +271,24 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertEqual(r.picks.first { $0.id == "map-world" }?.bytes, 0)
     }
 
-    func testInstalledTextIsNotUpgradedToASecondCopy() {
-        let r = recommend(1_000, installed: ["wikipedia:text"])
-        XCTAssertTrue(ids(r).contains("wikipedia:text"))
-        XCTAssertFalse(ids(r).contains("wikipedia:images"))
+    func testAnInstalledEditionIsKeptOrUpgradedNeverDoubled() {
+        // Summaries here: kept while nothing bigger fits, replaced by images once their 120 GB does.
+        let kept = recommend(130, installed: ["wikipedia:mini"])
+        XCTAssertEqual(kept.picks.filter { $0.item.isWikipedia }.map(\.variant), ["mini"])
+        XCTAssertEqual(kept.picks.first { $0.item.isWikipedia }?.bytes, 0)
+        let upgraded = recommend(300, installed: ["wikipedia:mini"])
+        XCTAssertEqual(upgraded.picks.filter { $0.item.isWikipedia }.map(\.variant), ["images"])
+        XCTAssertEqual(upgraded.picks.first { $0.item.isWikipedia }?.bytes, bytes(120))
+        // Text here: images at 1 TB, one copy.
+        let fromText = recommend(1_000, installed: ["wikipedia:text"])
+        XCTAssertEqual(fromText.picks.filter { $0.item.isWikipedia }.map(\.variant), ["images"])
     }
 
     func testInstalledImagesStay() {
         let r = recommend(120, installed: ["wikipedia:images"])
         XCTAssertTrue(ids(r).contains("wikipedia:images"))
         XCTAssertEqual(r.picks.first { $0.id == "wikipedia" }?.bytes, 0)
+        XCTAssertFalse(ids(r).contains("wikipedia:mini"))
     }
 
     // MARK: Language
@@ -260,9 +303,20 @@ final class RecommendedLibraryTests: XCTestCase {
             let big = recommend(1_000, languages: [language])
             XCTAssertEqual(big.picks.first { $0.item.isWikipedia }?.variant, "images", language)
         }
-        // 120 GB: Spanish text (13 GB) fits where English (50 GB) doesn't.
-        XCTAssertEqual(recommend(120, languages: ["es-MX"]).picks.first { $0.item.isWikipedia }?.variant, "text")
-        XCTAssertTrue(recommend(120, languages: ["en-US"]).wikipediaSkipped)
+    }
+
+    func testSpanishGetsItsSummariesWhenTextDoesntFit() {
+        // 70 GB: 20 GB allowed. Spanish text (13 GB) doesn't fit after 8.7 GB, its summaries (4 GB) do.
+        XCTAssertEqual(edition(recommend(70, languages: ["es-MX"])), "mini")
+        XCTAssertEqual(edition(recommend(100, languages: ["es-MX"])), "text")
+        XCTAssertEqual(edition(recommend(120, languages: ["es-MX"])), "images")
+    }
+
+    func testALanguageWithoutSummariesSkipsWikipediaRatherThanUseEnglish() {
+        let r = recommend(70, languages: ["zh-Hans-CN"])
+        XCTAssertTrue(r.wikipediaSkipped)
+        XCTAssertFalse(r.picks.contains { $0.item.isWikipedia })
+        XCTAssertEqual(edition(recommend(100, languages: ["zh-Hans-CN"])), "images")
     }
 
     func testEnglishOnlySourcesStayForOtherLanguages() {
@@ -270,7 +324,7 @@ final class RecommendedLibraryTests: XCTestCase {
         for id in ["kit", "wikimed", "qa", "books", "ifixit", "wikivoyage"] {
             XCTAssertTrue(ids(r).contains(id), id)
         }
-        XCTAssertEqual(r.caption?.contains("German Wikipedia with images"), true, r.caption ?? "")
+        XCTAssertEqual(r.caption?.contains("German Wikipedia (with images)"), true, r.caption ?? "")
     }
 
     // MARK: Maps
@@ -318,8 +372,8 @@ final class RecommendedLibraryTests: XCTestCase {
     }
 
     func testPickersTotalAgreesWithTheSummary() {
-        for free in [60.0, 120, 300, 1_000] {
-            for installed: Set<String> in [[], ["books", "wikipedia:text", "map-on"]] {
+        for free in [60.0, 80, 120, 130, 300, 1_000] {
+            for installed: Set<String> in [[], ["books", "wikipedia:text", "map-on"], ["wikipedia:mini"]] {
                 let r = recommend(free, installed: installed)
                 let total = RecommendedLibrary.downloadBytes(of: r.selection, catalog: fake, modelBytes: r.modelBytes) { item, variant in
                     self.toDownload(item, variant, installed: installed)
@@ -330,7 +384,8 @@ final class RecommendedLibraryTests: XCTestCase {
     }
 
     func testSelectionChecksExactlyThePicks() {
-        let r = recommend(300)
+        XCTAssertEqual(recommend(80).selection.wikipediaKey, "mini", "Customize checks the summaries")
+        let r = recommend(200)
         XCTAssertEqual(r.selection.language, "en")
         XCTAssertEqual(r.selection.wikipediaKey, "text")
         XCTAssertEqual(r.selection.extras, ["kit", "wikimed", "qa", "books", "ifixit", "wikivoyage"])
@@ -355,13 +410,15 @@ final class RecommendedLibraryTests: XCTestCase {
 
     func testCaptionNamesWhatsIncluded() {
         XCTAssertEqual(
-            recommend(300).caption,
+            recommend(200).caption,
             "Includes your model, Appropriate technology, WikiMed, Wikipedia, Practical Q&A, Wikibooks, iFixit repair guides, "
                 + "Wikivoyage, and maps of map-on and nearby regions.")
         XCTAssertEqual(
             recommend(60, modelInstalled: true, installed: ["kit", "wikimed", "qa", "ifixit", "wikivoyage", "map-ny"]).caption?
                 .hasPrefix("Includes Appropriate technology"), true)
         XCTAssertEqual(recommend(20).caption, "Includes your model.")
+        XCTAssertEqual(recommend(80).caption?.contains("WikiMed, Wikipedia (summaries), Practical Q&A"), true, recommend(80).caption ?? "")
+        XCTAssertEqual(recommend(300).caption?.contains("Wikipedia (with images)"), true)
         XCTAssertEqual(RecommendedLibrary.list(["a", "b"]), "a and b")
         XCTAssertEqual(RecommendedLibrary.about(bytes(52.69)), "53 GB")
         XCTAssertEqual(RecommendedLibrary.about(bytes(7.36)), "7.4 GB")
@@ -388,13 +445,13 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertTrue(recommendReal(55, catalog: catalog).insufficientSpace)
     }
 
-    /// Prints the picks for the real catalog at 60 GB, 120 GB, 300 GB and 1 TB, for a 16 GB and
+    /// Prints the picks for the real catalog at 60 GB, 120 GB, 130 GB, 300 GB and 1 TB, for a 16 GB and
     /// a 32 GB Mac in Toronto with English: `grep RECOMMENDED-TABLE` in the test log.
     func testPrintsTheTable() {
         let catalog = CatalogStore.bundled()
         for memory in [16, 32] {
             let model = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: catalog)
-            for free in [60.0, 120, 300, 1_000] {
+            for free in [60.0, 120, 130, 300, 1_000] {
                 let r = RecommendedLibrary.choose(
                     catalog: catalog, model: model, modelInstalled: false, freeBytes: bytes(free), preferredLanguages: ["en-CA"],
                     timeZone: "America/Toronto", region: "CA"
@@ -409,9 +466,13 @@ final class RecommendedLibraryTests: XCTestCase {
 
     /// The real catalog, for a 16 GB Mac in Toronto with English.
     private func recommendReal(_ freeGB: Double, catalog: Catalog) -> RecommendedLibrary {
+        recommendReal(freeBytes: bytes(freeGB), catalog: catalog)
+    }
+
+    private func recommendReal(freeBytes: Int64, catalog: Catalog) -> RecommendedLibrary {
         let model = CatalogStore.recommendedModel(forMemoryGB: 16, catalog: catalog)
         return RecommendedLibrary.choose(
-            catalog: catalog, model: model, modelInstalled: false, freeBytes: bytes(freeGB), preferredLanguages: ["en-CA"],
+            catalog: catalog, model: model, modelInstalled: false, freeBytes: freeBytes, preferredLanguages: ["en-CA"],
             timeZone: "America/Toronto", region: "CA"
         ) { item, variant in
             RecommendedLibrary.bytes(of: item, variant: variant)
@@ -448,29 +509,49 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertLessThan(ranks["appropriate-technology"]!.order, ranks["map-world"]!.order)
     }
 
-    func testRealCatalog120GB() {
+    func testRealCatalog120GBGetsTheSummaries() {
         let r = recommendReal(120, catalog: CatalogStore.bundled())
         assertRealOrder(r, "120 GB")
-        XCTAssertTrue(r.wikipediaSkipped, "English Wikipedia (53 GB) is more than a quarter of 120 GB")
+        XCTAssertEqual(edition(r), "mini", "English text (53 GB) doesn't fit in half of 120 GB with the essentials")
+        XCTAssertFalse(r.wikipediaSkipped)
         for id in ["wikimed", "appropriate-technology", "map-world", "map-ontario", "practical-qa"] {
             XCTAssertTrue(r.picks.contains { $0.id == id }, id)
         }
-        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 30 * gb)
+        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 60 * gb)
+    }
+
+    func testRealCatalog130GBGetsText() {
+        let r = recommendReal(130, catalog: CatalogStore.bundled())
+        assertRealOrder(r, "130 GB")
+        XCTAssertEqual(edition(r), "text")
+        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 65 * gb)
+    }
+
+    func testRealCatalogTextTakesOverFromTheSummariesWhereItFits() throws {
+        let catalog = CatalogStore.bundled()
+        let text = try XCTUnwrap(catalog.library.first { $0.id == "wikipedia" }?.chooseOne?["text"]).bytes
+        // Text first fits when half the free space holds the essentials and text.
+        let threshold = 2 * (recommendReal(1_000, catalog: catalog).essentialBytes + text)
+        for (free, expected) in [(threshold - 5 * gb, "mini"), (threshold - 1, "mini"), (threshold, "text"), (threshold + 5 * gb, "text")] {
+            let r = recommendReal(freeBytes: free, catalog: catalog)
+            XCTAssertEqual(edition(r), expected, Format.bytes(free))
+            assertRealOrder(r, Format.bytes(free))
+        }
     }
 
     func testRealCatalog300GB() {
         let r = recommendReal(300, catalog: CatalogStore.bundled())
         assertRealOrder(r, "300 GB")
-        XCTAssertEqual(r.picks.first { $0.id == "wikipedia" }?.variant, "text")
-        XCTAssertTrue(r.picks.contains { $0.id == "practical-qa" })
-        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 75 * gb)
+        XCTAssertEqual(edition(r), "text")
+        XCTAssertEqual(r.picks.filter { realOrder.contains($0.id) }.map(\.id), realOrder, "everything ranked fits")
+        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 150 * gb)
     }
 
     func testRealCatalog1TB() {
         let r = recommendReal(1_000, catalog: CatalogStore.bundled())
         assertRealOrder(r, "1 TB")
         XCTAssertEqual(r.picks.filter { realOrder.contains($0.id) }.map(\.id), realOrder, "everything ranked fits")
-        XCTAssertEqual(r.picks.first { $0.id == "wikipedia" }?.variant, "images")
+        XCTAssertEqual(edition(r), "images")
         XCTAssertFalse(r.picks.filter { $0.tier == .large }.isEmpty, "and maps near Southern Ontario")
     }
 
@@ -478,7 +559,22 @@ final class RecommendedLibraryTests: XCTestCase {
         let r = recommendReal(60, catalog: CatalogStore.bundled())
         assertRealOrder(r, "60 GB")
         XCTAssertFalse(r.insufficientSpace)
+        XCTAssertTrue(r.wikipediaSkipped)
         XCTAssertEqual(Array(r.picks.prefix(4).map(\.id)), ["wikimed", "appropriate-technology", "map-world", "map-ontario"])
+    }
+
+    func testRealCatalogWikipediaEditions() {
+        let wikipedias = ContentSuggestion.wikipedias(in: CatalogStore.bundled())
+        for wiki in wikipedias {
+            let editions = RecommendedLibrary.editions(of: wiki)
+            XCTAssertEqual(editions.filter { $0 != "mini" }, ["text", "images"], wiki.id)
+            if let mini = wiki.chooseOne?["mini"] {
+                XCTAssertEqual(mini.flavour, "mini", wiki.id)
+                XCTAssertEqual(editions.first, "mini", "the summaries are the smallest edition of \(wiki.id)")
+            }
+        }
+        // Kiwix publishes no summaries for these.
+        XCTAssertEqual(Set(wikipedias.filter { $0.chooseOne?["mini"] == nil }.map(\.wikipediaLanguage)), ["bn", "sw"])
     }
 
     // MARK: Earlier editions and items made of several files

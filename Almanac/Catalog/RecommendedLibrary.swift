@@ -7,18 +7,21 @@ import Foundation
 /// then `order` within it; ties keep catalog order), roughly by value per GB. The step-1 model
 /// always comes first. The suggested map region and the packs around it rank through
 /// `Catalog.recommendedMaps`. A Wikipedia ranks only in the Mac's language (English when the
-/// catalog has none of its languages): text only at its rank, and the edition with images as an
-/// `upgrade` that replaces text only when the extra bytes fit, never as a second copy.
+/// catalog has none of its languages), and only ever as one copy. At its rank it's the `default`
+/// edition (text only) when that fits, else the largest smaller one that does (the summaries,
+/// "mini", where the language has them), else it's skipped. At its `upgrade` rank the pick moves
+/// up to the largest bigger edition whose extra bytes fit (summaries → text only → with images).
+/// An edition already on this Mac costs nothing and is kept, and can still be upgraded.
 ///
 /// English-only items (WikiMed, iFixit, Wikivoyage and the like) are recommended in every
 /// language, in the same order: survival and how-to guides have no equivalent in most languages,
 /// and the model reads English and answers in the user's language. Only Wikipedia follows the
 /// language.
 ///
-/// **Budget.** Downloads may take a quarter of the free space and must leave 50 GB free:
-/// `allowed = min(free / 4, free − 50 GB)`, at least 0 (decimal GB, as `Format.bytes` shows them).
+/// **Budget.** Downloads may take half the free space and must leave 50 GB free:
+/// `allowed = min(free / 2, free − 50 GB)`, at least 0 (decimal GB, as `Format.bytes` shows them).
 /// The ALWAYS tier is the floor: it's recommended whole whenever it fits in `free − 50 GB`, even
-/// past the quarter. When it doesn't, nothing is picked (`insufficientSpace`) and onboarding says
+/// past the half. When it doesn't, nothing is picked (`insufficientSpace`) and onboarding says
 /// so. Every other item is added in rank order when the running total plus its size stays within
 /// `allowed`; one that doesn't fit is skipped and later, smaller ones still get their turn.
 /// Anything already on this Mac costs nothing and is always kept.
@@ -26,7 +29,7 @@ struct RecommendedLibrary {
     /// One Library item to get, in priority order.
     struct Pick {
         var item: CatalogLibraryItem
-        /// A Wikipedia's edition (a `chooseOne` key: "text" or "images"); nil for other items.
+        /// A Wikipedia's edition (a `chooseOne` key: "mini", "text" or "images"); nil for other items.
         var variant: String?
         var tier: RecommendedTier
         /// What it adds to the download: 0 when it's already on this Mac.
@@ -83,8 +86,8 @@ struct RecommendedLibrary {
     /// Free space after downloads never drops below `keepFree`.
     static func room(freeBytes: Int64) -> Int64 { max(0, freeBytes - keepFree) }
 
-    /// What the recommendation may download: a quarter of the free space, within `room`.
-    static func allowance(freeBytes: Int64) -> Int64 { max(0, min(max(0, freeBytes) / 4, room(freeBytes: freeBytes))) }
+    /// What the recommendation may download: half the free space, within `room`.
+    static func allowance(freeBytes: Int64) -> Int64 { max(0, min(max(0, freeBytes) / 2, room(freeBytes: freeBytes))) }
 
     // MARK: Choosing
 
@@ -101,11 +104,13 @@ struct RecommendedLibrary {
     ) -> RecommendedLibrary {
         let wikipedia = ContentSuggestion.wikipedia(in: catalog, preferred: preferredLanguages)
         let mapRegion = ContentSuggestion.mapRegion(in: catalog, timeZone: timeZone, region: region)
-        // A Wikipedia already on this Mac with images stays as it is.
+        // A Wikipedia edition already on this Mac (the largest, if several) is the one it keeps.
         let order = ranked(catalog: catalog, wikipedia: wikipedia, region: mapRegion).map { entry in
             var entry = entry
-            if entry.item.isWikipedia, !entry.isUpgrade, entry.item.chooseOne?["images"] != nil, toDownload(entry.item, "images") == 0 {
-                entry.variant = "images"
+            if entry.item.isWikipedia, !entry.isUpgrade,
+                let here = editions(of: entry.item).last(where: { toDownload(entry.item, $0) == 0 })
+            {
+                entry.variant = here
             }
             return entry
         }
@@ -133,20 +138,35 @@ struct RecommendedLibrary {
         result.picks = essentials.map { Pick(item: $0.item, variant: $0.variant, tier: $0.tier, bytes: cost($0)) }
         for entry in order where entry.tier != .always {
             if entry.isUpgrade {
-                // Images replace text only: not when text is skipped or already on this Mac.
-                guard let i = result.picks.firstIndex(where: { $0.id == entry.item.id }), result.picks[i].bytes > 0 else { continue }
-                let full = cost(entry)
-                let extra = full - result.picks[i].bytes
-                guard full > 0, total + extra <= allowed else { continue }
-                result.picks[i].variant = entry.variant
-                result.picks[i].bytes = full
-                total += extra
+                // The largest bigger edition whose extra fits replaces the pick: never a second copy.
+                guard let i = result.picks.firstIndex(where: { $0.id == entry.item.id }), let current = result.picks[i].variant
+                else { continue }
+                let size = bytes(of: entry.item, variant: current)
+                for key in editions(of: entry.item).reversed() where bytes(of: entry.item, variant: key) > size {
+                    let full = max(0, toDownload(entry.item, key))
+                    guard total + full - result.picks[i].bytes <= allowed else { continue }
+                    total += full - result.picks[i].bytes
+                    result.picks[i].variant = key
+                    result.picks[i].bytes = full
+                    break
+                }
                 continue
             }
-            let bytes = cost(entry)
-            guard bytes == 0 || total + bytes <= allowed else { continue }
-            result.picks.append(Pick(item: entry.item, variant: entry.variant, tier: entry.tier, bytes: bytes))
-            total += bytes
+            if entry.item.isWikipedia, cost(entry) > 0 {
+                // The default edition, else the largest smaller one that fits, else none.
+                let size = bytes(of: entry.item, variant: entry.variant)
+                let fallbacks = editions(of: entry.item).reversed().filter { bytes(of: entry.item, variant: $0) <= size }
+                if let key = fallbacks.first(where: { total + max(0, toDownload(entry.item, $0)) <= allowed }) {
+                    let full = max(0, toDownload(entry.item, key))
+                    result.picks.append(Pick(item: entry.item, variant: key, tier: entry.tier, bytes: full))
+                    total += full
+                }
+                continue
+            }
+            let price = cost(entry)
+            guard price == 0 || total + price <= allowed else { continue }
+            result.picks.append(Pick(item: entry.item, variant: entry.variant, tier: entry.tier, bytes: price))
+            total += price
         }
         result.wikipediaSkipped = isSkipped(wikipedia, from: result.picks)
         return result
@@ -163,10 +183,10 @@ struct RecommendedLibrary {
         for (seq, item) in catalog.library.enumerated() {
             guard let recommended = item.recommended else { continue }
             if item.isWikipedia {
-                guard item.id == wikipedia?.id, let text = textKey(item) else { continue }
-                slots.append((recommended.rank, seq, [Ranked(item: item, variant: text, tier: recommended.tier)]))
-                if let upgrade = recommended.upgrade, item.chooseOne?["images"] != nil, text != "images" {
-                    slots.append((upgrade, seq, [Ranked(item: item, variant: "images", tier: upgrade.tier, isUpgrade: true)]))
+                guard item.id == wikipedia?.id, let base = baseKey(item) else { continue }
+                slots.append((recommended.rank, seq, [Ranked(item: item, variant: base, tier: recommended.tier)]))
+                if let upgrade = recommended.upgrade {
+                    slots.append((upgrade, seq, [Ranked(item: item, variant: nil, tier: upgrade.tier, isUpgrade: true)]))
                 }
             } else {
                 slots.append((recommended.rank, seq, [Ranked(item: item, variant: nil, tier: recommended.tier)]))
@@ -192,10 +212,15 @@ struct RecommendedLibrary {
         return out
     }
 
-    /// A Wikipedia's text-only edition, else its default.
-    private static func textKey(_ item: CatalogLibraryItem) -> String? {
-        if item.chooseOne?["text"] != nil { return "text" }
-        return item.default.flatMap { item.chooseOne?[$0] != nil ? $0 : nil }
+    /// The edition a Wikipedia is recommended in when it fits: its `default` (text only).
+    private static func baseKey(_ item: CatalogLibraryItem) -> String? {
+        if let key = item.default, item.chooseOne?[key] != nil { return key }
+        return editions(of: item).last
+    }
+
+    /// A Wikipedia's editions (`chooseOne` keys), smallest first: "mini", "text", "images".
+    static func editions(of item: CatalogLibraryItem) -> [String] {
+        (item.chooseOne ?? [:]).sorted { ($0.value.bytes, $0.key) < ($1.value.bytes, $1.key) }.map { $0.key }
     }
 
     /// The size of an item, or of a Wikipedia's edition ("test" is the English sample).
@@ -328,10 +353,10 @@ struct RecommendedLibrary {
         return "Includes \(Self.list(parts))."
     }
 
-    /// "Wikipedia needs about 53 GB. Add it in Customize." when it didn't fit.
+    /// "Wikipedia needs about 14 GB. Add it in Customize." when not even its smallest edition fit.
     var wikipediaNote: String? {
-        guard wikipediaSkipped, !insufficientSpace, let wiki = wikipedia, let text = Self.textKey(wiki) else { return nil }
-        let size = Self.about(Self.bytes(of: wiki, variant: text))
+        guard wikipediaSkipped, !insufficientSpace, let wiki = wikipedia, let smallest = Self.editions(of: wiki).first else { return nil }
+        let size = Self.about(Self.bytes(of: wiki, variant: smallest))
         return "\(Self.wikipediaName(wiki, variant: nil)) needs about \(size). Add it in Customize."
     }
 
@@ -342,10 +367,12 @@ struct RecommendedLibrary {
             + "and \(Self.about(Self.keepFree)) left for this Mac. It has \(Format.bytes(freeBytes)) free."
     }
 
-    /// "Wikipedia", "Spanish Wikipedia", "Wikipedia with images".
+    /// "Wikipedia", "Spanish Wikipedia", "Wikipedia (summaries)", "Wikipedia (with images)".
     static func wikipediaName(_ item: CatalogLibraryItem, variant: String?) -> String {
         let language = item.wikipediaLanguage == "en" ? "" : LanguageName.english(item.wikipediaLanguage) + " "
-        return "\(language)Wikipedia\(variant == "images" ? " with images" : "")"
+        let name = "\(language)Wikipedia"
+        guard let variant, variant != baseKey(item), let label = item.chooseOne?[variant]?.label else { return name }
+        return "\(name) (\(label.lowercased()))"
     }
 
     /// "53 GB" for 52.7 GB: whole gigabytes from 10 GB up, else `Format.bytes`.

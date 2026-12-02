@@ -219,14 +219,24 @@ enum TourScript {
             .init(name: "36-onboarding-recommended") { app in
                 onboardingLibrary(app, freeGB: 1_000)
             },
+            // Wikipedia skipped: not even the summaries fit (English, 16 GB Mac).
             .init(name: "37-onboarding-recommended-tight") { app in
-                onboardingLibrary(app, freeGB: 120)
+                onboardingLibrary(app, freeGB: 70)
             },
             .init(name: "38-onboarding-not-enough-space") { app in
                 onboardingLibrary(app, freeGB: 54)
             },
             .init(name: "39-onboarding-customize", settle: 1.0) { app in
                 onboardingLibrary(app, freeGB: 300)
+                try? await Task.sleep(for: .seconds(0.3))
+                app.customizingLibrary = true
+            },
+            // Wikipedia's summaries: text only doesn't fit yet (English, 16 GB Mac).
+            .init(name: "40-onboarding-recommended-summaries") { app in
+                onboardingLibrary(app, freeGB: 120)
+            },
+            .init(name: "40b-onboarding-customize-summaries", settle: 1.0) { app in
+                onboardingLibrary(app, freeGB: 120)
                 try? await Task.sleep(for: .seconds(0.3))
                 app.customizingLibrary = true
             },

@@ -105,7 +105,9 @@ Library collections come from Kiwix. The catalog names each one by its Kiwix `ki
 An item is one of three shapes:
 
 - **One file:** `kiwixName` and `flavour` (`""` when Kiwix publishes the name without one, as for Stack Exchange and Project Gutenberg), with its `bytes`.
-- **A choice:** a Wikipedia, with `chooseOne` (text only or with images) and, for English, a `testVariant`.
+- **A choice:** a Wikipedia, with `chooseOne` editions of one `wikipedia_<lang>_all` name and, for English, a `testVariant`. The keys are fixed, smallest first: `mini` (flavour `mini`, "Summaries": the opening of every article and its infobox, about a quarter of text only), `text` (`nopic`, "Text only", the `default`) and `images` (`maxi`, "With images"). Onboarding's Customize lists them in that order. A Mac keeps one copy: once a bigger edition is downloaded and open, the smaller ones are deleted (Settings shows whichever is there as installed).
+
+  Every catalog language has `mini` except Bengali and Swahili, for which Kiwix publishes none. To add one for a language: find the `mini` entry in `https://opds.library.kiwix.org/catalog/v2/entries?name=wikipedia_<lang>_all`, check the newest `wikipedia_<lang>_all_mini_YYYY-MM.zim` on [download.kiwix.org](https://download.kiwix.org/zim/wikipedia/) has a `.zim.meta4` with a SHA-256 (the app won't download a file without one), and add `"mini": {"kiwixName": "wikipedia_<lang>_all", "flavour": "mini", "bytes": <OPDS length>, "label": "Summaries"}`. `make catalog-check` checks the keys, flavours and that each edition is bigger than the one before, and online that each is on OPDS.
 - **Several files:** `members`, a list of `kiwixName`, `flavour` and `bytes`, and no `kiwixName` of its own. Settings shows it as one row with one Get, one size and one Remove; the item's `bytes` is the members' sum. Get fetches the members one at a time, each as its own download (`<id>:<kiwixName>_<flavour>`, so pause, resume and a restart carry on with that file), and skips the ones already on the Mac. It counts as installed once every member is; with some of them it shows as partly downloaded, with Get to finish. Practical Q&A (12 Stack Exchange sites) and Appropriate technology (Appropedia, energypedia and WikiCiv, which is too small to offer on its own) are built this way.
 
 Optional fields:
@@ -142,9 +144,9 @@ A Library item ranks with `recommended`: a tier, then `order` within it (lower f
 | Tier | What | Catalog |
 |---|---|---|
 | `always` | The floor: the step-1 model (always first, not in the catalog), WikiMed, Appropriate technology, the world map (a 564 MB download), the suggested map region | `wikimed` 20, `appropriate-technology` 25, `map-world` 30, `recommendedMaps.region` 40 |
-| `small` | Wikipedia text only, in the Mac's language, then Practical Q&A | every Wikipedia: 10, `practical-qa` 20 |
+| `small` | Wikipedia in the Mac's language: text only if it fits, else the summaries (`mini`) if the language has them, else none; then Practical Q&A | every Wikipedia: 10, `practical-qa` 20 |
 | `medium` | Bigger guides and books, cheap and broadly useful first | `wikibooks` 10, `ifixit` 20, `wikivoyage` 30, `wikisource` 40, `classic-books` 50 (13 GB, so last) |
-| `large` | Wikipedia with images (`recommended.upgrade`, replacing text only rather than a second copy), then map packs near the region | every Wikipedia's upgrade: 10, `recommendedMaps.nearby` 20 |
+| `large` | A bigger Wikipedia edition (`recommended.upgrade`): the largest one whose extra bytes over the pick fit (summaries → text only → with images), replacing it rather than a second copy; then map packs near the region | every Wikipedia's upgrade: 10, `recommendedMaps.nearby` 20 |
 
 ```json
 "recommended": {"tier": "medium", "order": 30}
@@ -157,13 +159,13 @@ A Library item ranks with `recommended`: a tier, then `order` within it (lower f
 
 ### Budget
 
-- Downloads may take a quarter of the free space and must leave 50 GB free: `min(free / 4, free − 50 GB)`, in decimal GB like the sizes the app shows. Free space is the data volume's "important usage" figure, which counts purgeable space.
-- The `always` tier is recommended whole whenever it fits in `free − 50 GB`, even past the quarter. When it doesn't, nothing is picked and onboarding says how much space Almanac needs; **Customize** still lets people pick less.
-- Everything else is added in rank order if it fits the running total; an item that doesn't fit is skipped and later, smaller ones still get in. When Wikipedia doesn't fit, onboarding says so ("Wikipedia needs about 53 GB. Add it in Customize."). With the current catalog a 16 GB Mac in Toronto gets: 60 GB free, the floor plus one map (9.7 GB); 120 GB, everything but Wikipedia and the Gutenberg books (29.8 GB); 300 GB, Wikipedia text and the smaller guides (74.9 GB); 1 TB, everything with Wikipedia's images (170 GB).
-- Anything already on the Mac costs nothing and stays picked (text already there isn't upgraded to images).
+- Downloads may take half the free space and must leave 50 GB free: `min(free / 2, free − 50 GB)`, in decimal GB like the sizes the app shows (the two meet at 100 GB free). Free space is the data volume's "important usage" figure, which counts purgeable space.
+- The `always` tier is recommended whole whenever it fits in `free − 50 GB`, even past the half. When it doesn't, nothing is picked and onboarding says how much space Almanac needs; **Customize** still lets people pick less.
+- Everything else is added in rank order if it fits the running total; an item that doesn't fit is skipped and later, smaller ones still get in. When not even Wikipedia's smallest edition fits, onboarding says so, quoting that edition ("Wikipedia needs about 14 GB. Add it in Customize."). With the current catalog a 16 GB Mac in Toronto with English gets: 60 GB free, the floor plus one map (9.7 GB); 80 GB, the summaries, Practical Q&A and Wikivoyage (29.9 GB); 120 GB, the summaries and every other source (57.2 GB); from about 124.4 GB, text only, which crowds out most of the guides until there's more room (130 GB: 64.8 GB); 300 GB, text and everything else (95.5 GB); 1 TB, everything with Wikipedia's images (170 GB).
+- Anything already on the Mac costs nothing and stays picked. An installed Wikipedia edition is kept, and upgraded like any pick when the bigger edition's whole download fits.
 - **Continue** downloads the picks in this order, one at a time (see [DEVELOPMENT.md](DEVELOPMENT.md#how-downloads-work)); **Customize** opens the full pickers with exactly these checked.
 
-`RecommendedLibraryTests.testPrintsTheTable` prints the picks for the real catalog at 60 GB, 120 GB, 300 GB and 1 TB (`grep RECOMMENDED-TABLE` in the test log); check it after changing ranks or sizes.
+`RecommendedLibraryTests.testPrintsTheTable` prints the picks for the real catalog at 60 GB, 120 GB, 130 GB, 300 GB and 1 TB (`grep RECOMMENDED-TABLE` in the test log); check it after changing ranks or sizes.
 
 ## Maps
 
