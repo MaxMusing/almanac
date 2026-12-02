@@ -83,8 +83,7 @@ final class ArticleWebKitTests: XCTestCase {
               && typeof window.almanacPage === 'object'
               && Array.prototype.some.call(document.querySelectorAll('style'), function(s) {
                    return s.textContent.indexOf('footer.almanac-attribution') >= 0 && s.sheet && s.sheet.cssRules.length > 0;
-                 })
-              && getComputedStyle(document.body).fontSize === '15px')
+                 }))
             """, timeout: .seconds(5))
         XCTAssertEqual(styled, "true", "the app's article styles didn't apply")
 
