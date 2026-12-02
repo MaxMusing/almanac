@@ -432,6 +432,12 @@
       "source": "kiwix",
       "language": "en",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_en_all",
+          "flavour": "mini",
+          "bytes": 14386799616,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_en_all",
           "flavour": "nopic",
@@ -468,6 +474,12 @@
       "source": "kiwix",
       "language": "es",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_es_all",
+          "flavour": "mini",
+          "bytes": 4114469888,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_es_all",
           "flavour": "nopic",
@@ -498,6 +510,12 @@
       "source": "kiwix",
       "language": "fr",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_fr_all",
+          "flavour": "mini",
+          "bytes": 5669742592,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_fr_all",
           "flavour": "nopic",
@@ -528,6 +546,12 @@
       "source": "kiwix",
       "language": "de",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_de_all",
+          "flavour": "mini",
+          "bytes": 4686161920,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_de_all",
           "flavour": "nopic",
@@ -558,6 +582,12 @@
       "source": "kiwix",
       "language": "it",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_it_all",
+          "flavour": "mini",
+          "bytes": 3536007168,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_it_all",
           "flavour": "nopic",
@@ -588,6 +618,12 @@
       "source": "kiwix",
       "language": "pt",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_pt_all",
+          "flavour": "mini",
+          "bytes": 1703536640,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_pt_all",
           "flavour": "nopic",
@@ -618,6 +654,12 @@
       "source": "kiwix",
       "language": "nl",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_nl_all",
+          "flavour": "mini",
+          "bytes": 2589245440,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_nl_all",
           "flavour": "nopic",
@@ -648,6 +690,12 @@
       "source": "kiwix",
       "language": "pl",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_pl_all",
+          "flavour": "mini",
+          "bytes": 2153778176,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_pl_all",
           "flavour": "nopic",
@@ -678,6 +726,12 @@
       "source": "kiwix",
       "language": "ru",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_ru_all",
+          "flavour": "mini",
+          "bytes": 5980164096,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_ru_all",
           "flavour": "nopic",
@@ -708,6 +762,12 @@
       "source": "kiwix",
       "language": "uk",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_uk_all",
+          "flavour": "mini",
+          "bytes": 4769228800,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_uk_all",
           "flavour": "nopic",
@@ -738,6 +798,12 @@
       "source": "kiwix",
       "language": "ja",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_ja_all",
+          "flavour": "mini",
+          "bytes": 3310633984,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_ja_all",
           "flavour": "nopic",
@@ -768,6 +834,12 @@
       "source": "kiwix",
       "language": "zh",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_zh_all",
+          "flavour": "mini",
+          "bytes": 4828333056,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_zh_all",
           "flavour": "nopic",
@@ -798,6 +870,12 @@
       "source": "kiwix",
       "language": "ko",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_ko_all",
+          "flavour": "mini",
+          "bytes": 1525397504,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_ko_all",
           "flavour": "nopic",
@@ -828,6 +906,12 @@
       "source": "kiwix",
       "language": "ar",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_ar_all",
+          "flavour": "mini",
+          "bytes": 5501335552,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_ar_all",
           "flavour": "nopic",
@@ -858,6 +942,12 @@
       "source": "kiwix",
       "language": "he",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_he_all",
+          "flavour": "mini",
+          "bytes": 819746816,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_he_all",
           "flavour": "nopic",
@@ -888,6 +978,12 @@
       "source": "kiwix",
       "language": "fa",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_fa_all",
+          "flavour": "mini",
+          "bytes": 3662905344,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_fa_all",
           "flavour": "nopic",
@@ -918,6 +1014,12 @@
       "source": "kiwix",
       "language": "tr",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_tr_all",
+          "flavour": "mini",
+          "bytes": 1220962304,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_tr_all",
           "flavour": "nopic",
@@ -948,6 +1050,12 @@
       "source": "kiwix",
       "language": "hi",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_hi_all",
+          "flavour": "mini",
+          "bytes": 438556672,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_hi_all",
           "flavour": "nopic",
@@ -1008,6 +1116,12 @@
       "source": "kiwix",
       "language": "id",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_id_all",
+          "flavour": "mini",
+          "bytes": 1876680704,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_id_all",
           "flavour": "nopic",
@@ -1038,6 +1152,12 @@
       "source": "kiwix",
       "language": "vi",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_vi_all",
+          "flavour": "mini",
+          "bytes": 1604254720,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_vi_all",
           "flavour": "nopic",
@@ -1068,6 +1188,12 @@
       "source": "kiwix",
       "language": "th",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_th_all",
+          "flavour": "mini",
+          "bytes": 627658752,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_th_all",
           "flavour": "nopic",
@@ -1098,6 +1224,12 @@
       "source": "kiwix",
       "language": "sv",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_sv_all",
+          "flavour": "mini",
+          "bytes": 3968989184,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_sv_all",
           "flavour": "nopic",
@@ -1128,6 +1260,12 @@
       "source": "kiwix",
       "language": "nb",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_nb_all",
+          "flavour": "mini",
+          "bytes": 996566016,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_nb_all",
           "flavour": "nopic",
@@ -1158,6 +1296,12 @@
       "source": "kiwix",
       "language": "da",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_da_all",
+          "flavour": "mini",
+          "bytes": 575007744,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_da_all",
           "flavour": "nopic",
@@ -1188,6 +1332,12 @@
       "source": "kiwix",
       "language": "fi",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_fi_all",
+          "flavour": "mini",
+          "bytes": 1084232704,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_fi_all",
           "flavour": "nopic",
@@ -1218,6 +1368,12 @@
       "source": "kiwix",
       "language": "cs",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_cs_all",
+          "flavour": "mini",
+          "bytes": 988285952,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_cs_all",
           "flavour": "nopic",
@@ -1248,6 +1404,12 @@
       "source": "kiwix",
       "language": "el",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_el_all",
+          "flavour": "mini",
+          "bytes": 549033984,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_el_all",
           "flavour": "nopic",
@@ -1278,6 +1440,12 @@
       "source": "kiwix",
       "language": "hu",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_hu_all",
+          "flavour": "mini",
+          "bytes": 1158164480,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_hu_all",
           "flavour": "nopic",
@@ -1308,6 +1476,12 @@
       "source": "kiwix",
       "language": "ro",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_ro_all",
+          "flavour": "mini",
+          "bytes": 1013473280,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_ro_all",
           "flavour": "nopic",
@@ -1338,6 +1512,12 @@
       "source": "kiwix",
       "language": "ca",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_ca_all",
+          "flavour": "mini",
+          "bytes": 1305046016,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_ca_all",
           "flavour": "nopic",
@@ -1368,6 +1548,12 @@
       "source": "kiwix",
       "language": "ms",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_ms_all",
+          "flavour": "mini",
+          "bytes": 580914176,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_ms_all",
           "flavour": "nopic",
@@ -1398,6 +1584,12 @@
       "source": "kiwix",
       "language": "bg",
       "chooseOne": {
+        "mini": {
+          "kiwixName": "wikipedia_bg_all",
+          "flavour": "mini",
+          "bytes": 561518592,
+          "label": "Summaries"
+        },
         "text": {
           "kiwixName": "wikipedia_bg_all",
           "flavour": "nopic",

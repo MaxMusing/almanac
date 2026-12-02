@@ -297,6 +297,32 @@ def check_library_structure(item: dict) -> list[str]:
         for key, v in choose.items():
             if not v.get("label"):
                 errors.append(f"{ident}: chooseOne.{key} needs a label")
+        errors += check_wikipedia_editions(ident, choose)
+    return errors
+
+
+# A Wikipedia's editions, smallest first, and the Kiwix flavour of each: "mini" keeps the opening
+# of every article, "nopic" every article without pictures, "maxi" everything.
+WIKIPEDIA_EDITIONS = {"mini": "mini", "text": "nopic", "images": "maxi"}
+
+
+def check_wikipedia_editions(ident: str, choose: dict) -> list[str]:
+    """Offline: chooseOne keys are mini, text and images, each in its own flavour of the same
+    Kiwix name, and each edition is bigger than the one before."""
+    errors = []
+    unknown = sorted(set(choose) - set(WIKIPEDIA_EDITIONS))
+    if unknown:
+        errors.append(f"{ident}: chooseOne keys {unknown} aren't editions ({list(WIKIPEDIA_EDITIONS)})")
+    names = {v.get("kiwixName") for v in choose.values()}
+    if len(names) > 1:
+        errors.append(f"{ident}: every edition must be the same Kiwix name, not {sorted(map(str, names))}")
+    for key, flavour in WIKIPEDIA_EDITIONS.items():
+        if key in choose and choose[key].get("flavour") != flavour:
+            errors.append(f"{ident}: chooseOne.{key} must be flavour {flavour!r}")
+    sizes = [(key, choose[key].get("bytes")) for key in WIKIPEDIA_EDITIONS if key in choose]
+    for (small, a), (big, b) in zip(sizes, sizes[1:]):
+        if isinstance(a, int) and isinstance(b, int) and a >= b:
+            errors.append(f"{ident}: chooseOne.{small} ({a} bytes) must be smaller than chooseOne.{big} ({b})")
     return errors
 
 

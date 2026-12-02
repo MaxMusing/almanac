@@ -528,6 +528,12 @@ struct OnboardingView: View {
             out.append(
                 .init(key: "test", title: "Top 100 articles", detail: "A small sample to try Almanac with.", variant: test))
         }
+        if let mini = wiki.chooseOne?["mini"] {
+            out.append(
+                .init(
+                    key: "mini", title: mini.label ?? "Summaries",
+                    detail: "The opening of every \(language) article, without pictures.", variant: mini))
+        }
         if let text = wiki.chooseOne?["text"] {
             out.append(
                 .init(

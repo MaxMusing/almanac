@@ -46,7 +46,7 @@ Almanac is a reference shelf and someone to ask, in one app. An AI that runs on 
 
 | | What's inside | Size |
 |---|---|---|
-| **Wikipedia** | The whole encyclopedia in any of 34 languages, text only or with images. Or start with a 100-article sample. | English: 52.7 GB text only, 127 GB with images, 365 MB sample |
+| **Wikipedia** | The whole encyclopedia in any of 34 languages: summaries (the opening of every article), text only or with images. Or start with a 100-article sample. | English: 14.4 GB summaries, 52.7 GB text only, 127 GB with images, 365 MB sample |
 | **WikiMed** | Medicine, health and first aid | 1.0 GB |
 | **iFixit** | Repair guides for devices, appliances and more | 3.6 GB |
 | **Wikivoyage** | Travel guides for places around the world | 1.1 GB |

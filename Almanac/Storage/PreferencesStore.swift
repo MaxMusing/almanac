@@ -4,7 +4,7 @@ struct AppPreferences: Codable, Sendable {
     var onboardingComplete: Bool = false
     var activeModelID: String? = nil
     var activeModelPath: String? = nil
-    var wikipediaChoice: String = "text"  // text | images | test
+    var wikipediaChoice: String = "text"  // mini | text | images | test
     var autoUpdateLibrary: Bool = true
     var useTestWikipedia: Bool = false
     /// The Wikipedia language picked in onboarding (ISO 639-1); nil before then.
