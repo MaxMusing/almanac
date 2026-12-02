@@ -215,6 +215,22 @@ final class RangeDownloaderTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: partial), body)
     }
 
+    func testPartialWithoutHashCarriesOnUnderAHash() async throws {
+        // Started by an older version that had no hash for it: the bytes are kept and the hash
+        // check at the end covers them.
+        var info = PartialDownloadInfo(url: url)
+        info.etag = "\"v1\""
+        try writePartial(body.prefix(400), info: info)
+        StubURLProtocol.reset(rangeServer())
+
+        let partial = try await downloader.fetch(url, to: destination, exactBytes: 1000, sha256: sha) { _ in }
+
+        XCTAssertEqual(StubURLProtocol.seen.first?.value(forHTTPHeaderField: "Range"), "bytes=400-")
+        XCTAssertNil(StubURLProtocol.seen.first?.value(forHTTPHeaderField: "If-Range"))
+        XCTAssertEqual(try Data(contentsOf: partial), body)
+        XCTAssertEqual(RangeDownloader.readSidecar(RangeDownloader.sidecarURL(for: destination))?.sha256, sha)
+    }
+
     func testCompletePartialNeedsNoRequest() async throws {
         try writePartial(body, info: PartialDownloadInfo(url: url, expectedBytes: 1000, sha256: sha))
         StubURLProtocol.reset(rangeServer())
@@ -265,6 +281,7 @@ final class RangeDownloaderTests: XCTestCase {
 final class DownloadManagerTests: XCTestCase {
     private var dir: URL!
     private var downloader: RangeDownloader!
+    private var metadata: URLSession!
 
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -272,17 +289,19 @@ final class DownloadManagerTests: XCTestCase {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
         downloader = RangeDownloader(configuration: config)
+        metadata = URLSession(configuration: config)
     }
 
     override func tearDownWithError() throws {
         downloader.session.invalidateAndCancel()
+        metadata.invalidateAndCancel()
         try? FileManager.default.removeItem(at: dir)
     }
 
     @MainActor private func manager() -> DownloadManager {
         DownloadManager(
             downloader: downloader, recordsURL: dir.appendingPathComponent("active.json"),
-            stagingDirectory: dir.appendingPathComponent("downloads"))
+            stagingDirectory: dir.appendingPathComponent("downloads"), metadataSession: metadata)
     }
 
     @MainActor func testDownloadVerifiesAndMovesIntoPlace() async throws {
@@ -378,12 +397,198 @@ final class DownloadManagerTests: XCTestCase {
         XCTAssertEqual(manager().restore().map(\.userPaused), [false])
     }
 
+    // MARK: Library files must have a checksum
+
+    private let zim = URL(string: "https://download.kiwix.org/zim/wikipedia/wikipedia_en_test_2026-11.zim")!
+    private let zimSHA = String(repeating: "ab", count: 32)
+
+    private func meta4(sha256: String, bytes: Int = 1234) -> String {
+        """
+        <metalink xmlns="urn:ietf:params:xml:ns:metalink">
+          <file name="wikipedia_en_test_2026-11.zim">
+            <size>\(bytes)</size>
+            <hash type="sha-256">\(sha256)</hash>
+          </file>
+        </metalink>
+        """
+    }
+
+    private var opds: String {
+        #"<feed><entry><link rel="http://opds-spec.org/acquisition/open-access" "#
+            + #"href="https://download.kiwix.org/zim/wikipedia/wikipedia_en_test_2026-11.zim.meta4" /></entry></feed>"#
+    }
+
+    /// A download the last run started on `zim`, with or without the hash it found then.
+    @MainActor private func managerRemembering(sha256: String?) -> DownloadManager {
+        let downloads = manager()
+        var record = DownloadRecord(id: "w", kind: .library, catalogID: "w", label: "W", totalBytes: 10)
+        record.sourceURL = zim
+        record.sourceBytes = 1234
+        record.sourceSHA256 = sha256
+        downloads.remember(record)
+        return downloads
+    }
+
+    @MainActor func testRememberedSourceWithHashNeedsNoLookup() async throws {
+        StubURLProtocol.reset { _ in .init(status: 500) }
+        let source = try await managerRemembering(sha256: zimSHA.uppercased())
+            .kiwixSource(itemID: "w", name: "wikipedia_en_test", flavour: "", fresh: false)
+        XCTAssertEqual(source.url, zim)
+        XCTAssertEqual(source.sha256, zimSHA)
+        XCTAssertTrue(source.remembered)
+        XCTAssertTrue(StubURLProtocol.seen.isEmpty)
+    }
+
+    @MainActor func testRememberedSourceWithMalformedHashFails() async throws {
+        StubURLProtocol.reset { _ in .init(status: 500) }
+        do {
+            _ = try await managerRemembering(sha256: "abc123")
+                .kiwixSource(itemID: "w", name: "wikipedia_en_test", flavour: "", fresh: false)
+            XCTFail("expected a malformed hash to fail")
+        } catch {
+            XCTAssertEqual(error as? DownloadFailure, .noChecksum)
+        }
+    }
+
+    @MainActor func testRememberedSourceWithoutHashLooksItUp() async throws {
+        let xml = meta4(sha256: zimSHA)
+        StubURLProtocol.reset { request in
+            request.url?.lastPathComponent.hasSuffix(".meta4") == true
+                ? .init(status: 200, body: Data(xml.utf8)) : .init(status: 404)
+        }
+        let downloads = managerRemembering(sha256: nil)
+        let source = try await downloads.kiwixSource(itemID: "w", name: "wikipedia_en_test", flavour: "", fresh: false)
+        XCTAssertEqual(source.url, zim)
+        XCTAssertEqual(source.sha256, zimSHA)
+        XCTAssertTrue(source.remembered)
+        XCTAssertEqual(StubURLProtocol.seen.map(\.url), [URL(string: zim.absoluteString + ".meta4")])
+        XCTAssertEqual(downloads.record("w")?.sourceSHA256, zimSHA)
+    }
+
+    @MainActor func testNoPublishedChecksumFailsTheDownload() async throws {
+        let opds = opds
+        StubURLProtocol.reset { request in
+            request.url?.host == "opds.library.kiwix.org" ? .init(status: 200, body: Data(opds.utf8)) : .init(status: 404)
+        }
+        do {
+            _ = try await manager().kiwixSource(itemID: "w", name: "wikipedia_en_test", flavour: "", fresh: true)
+            XCTFail("expected a missing checksum to fail")
+        } catch {
+            XCTAssertEqual(error as? DownloadFailure, .noChecksum)
+            XCTAssertEqual(DownloadManager.describe(error), "This file couldn't be checked, so it wasn't kept. Try again later.")
+        }
+        // Both places Kiwix publishes a hash were asked.
+        XCTAssertEqual(
+            StubURLProtocol.seen.compactMap(\.url?.lastPathComponent),
+            ["entries", "wikipedia_en_test_2026-11.zim.meta4", "wikipedia_en_test_2026-11.zim.sha256"])
+    }
+
+    @MainActor func testMalformedPublishedChecksumFails() async throws {
+        let opds = opds
+        let xml = meta4(sha256: "not-a-hash")
+        StubURLProtocol.reset { request in
+            if request.url?.host == "opds.library.kiwix.org" { return .init(status: 200, body: Data(opds.utf8)) }
+            if request.url?.lastPathComponent.hasSuffix(".meta4") == true { return .init(status: 200, body: Data(xml.utf8)) }
+            return .init(status: 200, body: Data("\(String(repeating: "ab", count: 32))  wikipedia_en_test_2026-11.zim\n".utf8))
+        }
+        do {
+            _ = try await manager().kiwixSource(itemID: "w", name: "wikipedia_en_test", flavour: "", fresh: true)
+            XCTFail("expected a malformed checksum to fail")
+        } catch {
+            XCTAssertEqual(error as? DownloadFailure, .noChecksum)
+        }
+        // A malformed hash in the metalink isn't read as no hash.
+        XCTAssertFalse(StubURLProtocol.seen.contains { $0.url?.lastPathComponent.hasSuffix(".sha256") == true })
+    }
+
+    @MainActor func testChecksumLookupRetriesABusyServer() async throws {
+        let opds = opds
+        let xml = meta4(sha256: zimSHA)
+        let asked = OSAllocatedUnfairLock(initialState: 0)
+        StubURLProtocol.reset { request in
+            if request.url?.host == "opds.library.kiwix.org" { return .init(status: 200, body: Data(opds.utf8)) }
+            let first = asked.withLock { count in
+                count += 1
+                return count == 1
+            }
+            return first ? .init(status: 503) : .init(status: 200, body: Data(xml.utf8))
+        }
+        let source = try await manager().kiwixSource(itemID: "w", name: "wikipedia_en_test", flavour: "", fresh: true)
+        XCTAssertEqual(source.url, zim)
+        XCTAssertEqual(source.sha256, zimSHA)
+        XCTAssertEqual(source.bytes, 1234)
+        XCTAssertEqual(asked.withLock { $0 }, 2)
+    }
+
+    @MainActor func testChecksumLookupGivesUpAfterRetries() async throws {
+        let opds = opds
+        StubURLProtocol.reset { request in
+            request.url?.host == "opds.library.kiwix.org" ? .init(status: 200, body: Data(opds.utf8)) : .init(status: 503)
+        }
+        let downloads = manager()
+        downloads.maxAttempts = 1
+        do {
+            _ = try await downloads.kiwixSource(itemID: "w", name: "wikipedia_en_test", flavour: "", fresh: true)
+            XCTFail("expected the download to fail without a checksum")
+        } catch {
+            XCTAssertEqual(error as? DownloadFailure, .noChecksum)
+        }
+        XCTAssertEqual(StubURLProtocol.seen.filter { $0.url?.lastPathComponent.hasSuffix(".meta4") == true }.count, 2)
+    }
+
+    func testKiwixFeedOnlyOffersKiwixHosts() throws {
+        func feed(_ hrefs: String...) -> String {
+            hrefs.map { #"<link href="\#($0)" />"# }.joined(separator: "\n")
+        }
+        let good = "https://lb.download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_2026-10.zim.meta4"
+        XCTAssertEqual(
+            try DownloadManager.kiwixFile(inOPDS: feed(good), flavour: "maxi"),
+            ResolvedKiwixFile(
+                file: URL(string: "https://lb.download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_2026-10.zim")!,
+                meta4: URL(string: good)))
+        let bad = [
+            "https://evil.example/zim/wikipedia_en_all_maxi_2026-10.zim.meta4",
+            "https://download.kiwix.org.evil.example/wikipedia_en_all_maxi_2026-10.zim.meta4",
+            "https://notkiwix.org/wikipedia_en_all_maxi_2026-10.zim.meta4",
+            "https://download.kiwix.org/zim/wiki%2F..%2F..%2Fescape.zim.meta4",
+            "https://download.kiwix.org/zim/wiki pedia.zim.meta4",
+        ]
+        for href in bad {
+            XCTAssertNil(try DownloadManager.kiwixFile(inOPDS: feed(href), flavour: ""), href)
+        }
+        // A bad link doesn't hide a good one, and the flavour still picks among the good ones.
+        let nopic = "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_nopic_2026-10.zim.meta4"
+        XCTAssertEqual(try DownloadManager.kiwixFile(inOPDS: feed(bad[0], nopic, good), flavour: "maxi")?.meta4, URL(string: good))
+        XCTAssertEqual(try DownloadManager.kiwixFile(inOPDS: feed(bad[0], nopic), flavour: "maxi")?.meta4, URL(string: nopic))
+    }
+
+    func testKiwixURLPolicy() {
+        XCTAssertTrue(KiwixURLPolicy.isAllowedSource(URL(string: "https://kiwix.org/a.zim")!))
+        XCTAssertTrue(KiwixURLPolicy.isAllowedSource(URL(string: "https://lb.download.kiwix.org/a.zim.meta4")!))
+        XCTAssertTrue(KiwixURLPolicy.isAllowedSource(URL(string: "HTTPS://Download.Kiwix.ORG/a.zim")!))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedSource(URL(string: "http://download.kiwix.org/a.zim")!))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedSource(URL(string: "https://evilkiwix.org/a.zim")!))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedSource(URL(string: "https://kiwix.org.evil.example/a.zim")!))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedSource(URL(string: "file:///tmp/a.zim")!))
+
+        XCTAssertTrue(KiwixURLPolicy.isAllowedFileName("wikipedia_en_100_full_2026-11.zim"))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedFileName(".zim"))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedFileName("wikipedia.zim.meta4"))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedFileName("wikipedia.zim\n"))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedFileName("../wikipedia.zim"))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedFileName("wiki/pedia.zim"))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedFileName("wiki pedia.zim"))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedFileName("wikipédia.zim"))
+        XCTAssertFalse(KiwixURLPolicy.isAllowedFile(URL(string: "https://download.kiwix.org/zim/%2E%2E%2Fescape.zim")!))
+    }
+
     func testTransientErrors() {
         XCTAssertTrue(DownloadManager.isTransient(URLError(.notConnectedToInternet)))
         XCTAssertTrue(DownloadManager.isTransient(URLError(.networkConnectionLost)))
         XCTAssertTrue(DownloadManager.isTransient(DownloadFailure.http(503)))
         XCTAssertFalse(DownloadManager.isTransient(DownloadFailure.http(404)))
         XCTAssertFalse(DownloadManager.isTransient(DownloadFailure.damaged))
+        XCTAssertFalse(DownloadManager.isTransient(DownloadFailure.noChecksum))
         XCTAssertTrue(DownloadManager.isCancellation(CancellationError()))
     }
 }
@@ -429,6 +634,22 @@ final class FileHasherTests: XCTestCase {
         XCTAssertEqual(info.bytes, 364_603_062)
         XCTAssertEqual(info.sha256, "33b2b1da5a5d6c1b082a2ef91d303361f9951c3b31183f99a4d55afe33edee07")
         XCTAssertEqual(KiwixChecksum.parseMeta4("<metalink/>"), KiwixChecksum.Info())
+        // A malformed hash is kept as found, so the check fails instead of reading it as no hash.
+        XCTAssertEqual(KiwixChecksum.parseMeta4(#"<hash type="sha-256">abc</hash>"#).sha256, "abc")
+    }
+
+    func testSHA256Validation() {
+        let hash = "33b2b1da5a5d6c1b082a2ef91d303361f9951c3b31183f99a4d55afe33edee07"
+        XCTAssertEqual(KiwixChecksum.validSHA256(hash), hash)
+        XCTAssertEqual(KiwixChecksum.validSHA256(hash.uppercased()), hash)
+        XCTAssertNil(KiwixChecksum.validSHA256(nil))
+        XCTAssertNil(KiwixChecksum.validSHA256(""))
+        XCTAssertNil(KiwixChecksum.validSHA256(String(hash.dropLast())))
+        XCTAssertNil(KiwixChecksum.validSHA256(hash + "0"))
+        XCTAssertNil(KiwixChecksum.validSHA256(String(hash.dropLast()) + "g"))
+        XCTAssertNil(KiwixChecksum.validSHA256(String(hash.dropLast()) + "\n"))
+        // Fullwidth digits count as hex digits to Character, not here.
+        XCTAssertNil(KiwixChecksum.validSHA256(String(hash.dropLast()) + "\u{FF10}"))
     }
 
     func testKiwixSHA256File() {

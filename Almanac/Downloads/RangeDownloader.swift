@@ -8,6 +8,8 @@ enum DownloadFailure: Error, Equatable {
     case sourceChanged
     /// The server answered with this HTTP status.
     case http(Int)
+    /// Kiwix publishes no valid SHA-256 for a Library file, so it can't be checked.
+    case noChecksum
 }
 
 /// What `RangeDownloader` keeps next to a partial file (`<dest>.partial.json`), so a download can
@@ -25,6 +27,12 @@ struct PartialDownloadInfo: Codable, Equatable, Sendable {
     /// Whether a partial file made for `other` can be continued for this download.
     func matches(_ other: PartialDownloadInfo) -> Bool {
         url == other.url && expectedBytes == other.expectedBytes && sha256?.lowercased() == other.sha256?.lowercased()
+    }
+
+    /// Whether a partial file made for `other`'s file without a hash (by an older version) can carry
+    /// on under `other`'s hash. The check at the end covers what is already there.
+    func canTakeHash(of other: PartialDownloadInfo) -> Bool {
+        url == other.url && sha256 == nil && other.sha256 != nil
     }
 }
 
@@ -89,8 +97,11 @@ final class RangeDownloader: Sendable {
 
         let wanted = PartialDownloadInfo(url: url, expectedBytes: exactBytes, sha256: sha256)
         var info = wanted
-        if let saved = Self.readSidecar(sidecar), saved.matches(wanted), fm.fileExists(atPath: partial.path) {
+        let saved = fm.fileExists(atPath: partial.path) ? Self.readSidecar(sidecar) : nil
+        if let saved, saved.matches(wanted) {
             info = saved
+        } else if let saved, saved.canTakeHash(of: wanted) {
+            info.totalBytes = saved.totalBytes
         } else {
             try? fm.removeItem(at: partial)
         }

@@ -68,6 +68,8 @@ final class DownloadManager: ObservableObject {
     private let network: NetworkMonitor
     private let recordsURL: URL
     private let stagingDirectory: URL
+    /// Asks Kiwix which file to download and the SHA-256 it publishes for it.
+    private let metadataSession: URLSession
     private var records: [DownloadRecord] = []
     private var lastRecordSave = Date.distantPast
     private var flows: [String: Task<Void, Never>] = [:]
@@ -79,12 +81,13 @@ final class DownloadManager: ObservableObject {
     init(
         downloader: RangeDownloader = .shared, network: NetworkMonitor = .shared,
         recordsURL: URL = AppPaths.downloads.appendingPathComponent("active.json"),
-        stagingDirectory: URL = AppPaths.downloads
+        stagingDirectory: URL = AppPaths.downloads, metadataSession: URLSession = .shared
     ) {
         self.downloader = downloader
         self.network = network
         self.recordsURL = recordsURL
         self.stagingDirectory = stagingDirectory
+        self.metadataSession = metadataSession
     }
 
     struct Summary: Equatable {
@@ -221,6 +224,7 @@ final class DownloadManager: ObservableObject {
             case .sourceChanged: return "The file changed on the server. Try again."
             case .http(let status) where status == 404 || status == 410: return "This file isn't available right now."
             case .http: return "The server had a problem. Try again later."
+            case .noChecksum: return "This file couldn't be checked, so it wasn't kept. Try again later."
             }
         }
         let ns = error as NSError
@@ -569,7 +573,7 @@ final class DownloadManager: ObservableObject {
             .first
     }
 
-    private struct KiwixSource {
+    struct KiwixSource {
         var url: URL
         var bytes: Int64?
         var sha256: String?
@@ -615,59 +619,129 @@ final class DownloadManager: ObservableObject {
     private func downloadKiwixFile(_ source: KiwixSource, itemID: String, label: String, fallbackBytes: Int64)
         async throws -> URL
     {
+        // Never kept unchecked: no valid SHA-256, no download.
+        guard let hash = KiwixChecksum.validSHA256(source.sha256) else { throw DownloadFailure.noChecksum }
         if let exact = source.bytes { updateGroup(itemID) { $0.totalBytes = exact } }
         return try await download(
             id: itemID, label: label, group: itemID, from: source.url, to: kiwixStaging(source.url),
-            expectedBytes: source.bytes ?? fallbackBytes, sha256: source.sha256)
+            expectedBytes: source.bytes ?? fallbackBytes, sha256: hash)
     }
 
     /// The file to download, with the size and SHA-256 Kiwix publishes for it. A download that was
-    /// already under way keeps its file, so a newer edition doesn't strand the partial.
-    private func kiwixSource(itemID: String, name: String, flavour: String, fresh: Bool) async throws -> KiwixSource {
-        if !fresh, let r = record(itemID), let url = r.sourceURL {
-            return KiwixSource(url: url, bytes: r.sourceBytes, sha256: r.sourceSHA256, remembered: true)
+    /// already under way keeps its file, so a newer edition doesn't strand the partial. Fails with
+    /// `.noChecksum` when Kiwix has no valid SHA-256 for it.
+    func kiwixSource(itemID: String, name: String, flavour: String, fresh: Bool) async throws -> KiwixSource {
+        var stale: URL?
+        if !fresh, let r = record(itemID), let url = r.sourceURL, KiwixURLPolicy.isAllowedFile(url) {
+            if let remembered = r.sourceSHA256 {
+                guard let hash = KiwixChecksum.validSHA256(remembered) else { throw DownloadFailure.noChecksum }
+                return KiwixSource(url: url, bytes: r.sourceBytes, sha256: hash, remembered: true)
+            }
+            // Started by an older version that went ahead without a hash: look it up now.
+            let file = ResolvedKiwixFile(file: url, meta4: URL(string: url.absoluteString + ".meta4"))
+            do {
+                let info = try await checksum(for: file, group: itemID)
+                rememberSource(file.file, info: info, itemID: itemID)
+                return KiwixSource(url: url, bytes: info.bytes ?? r.sourceBytes, sha256: info.sha256, remembered: true)
+            } catch DownloadFailure.noChecksum {
+                // That edition may be gone from the server; look up the current one.
+                stale = url
+            }
         }
+        let session = metadataSession
         let resolved = try await withRetries(group: itemID) {
-            try await Self.resolveKiwixURL(name: name, flavour: flavour)
+            try await Self.resolveKiwixURL(name: name, flavour: flavour, session: session)
         }
-        let info = await KiwixChecksum.fetch(for: resolved.file, meta4: resolved.meta4)
-        if info.sha256 == nil {
-            Self.log.error("No SHA-256 published for \(resolved.file.lastPathComponent, privacy: .public)")
-        }
-        if let i = records.firstIndex(where: { $0.id == itemID }) {
-            records[i].sourceURL = resolved.file
-            records[i].sourceBytes = info.bytes
-            records[i].sourceSHA256 = info.sha256
-            saveRecords()
-        }
+        if let stale, stale != resolved.file { RangeDownloader.removePartial(for: kiwixStaging(stale)) }
+        let info = try await checksum(for: resolved, group: itemID)
+        rememberSource(resolved.file, info: info, itemID: itemID)
         return KiwixSource(url: resolved.file, bytes: info.bytes, sha256: info.sha256, remembered: false)
     }
 
-    private nonisolated static func resolveKiwixURL(name: String, flavour: String) async throws -> ResolvedKiwixFile {
+    private func rememberSource(_ file: URL, info: KiwixChecksum.Info, itemID: String) {
+        guard let i = records.firstIndex(where: { $0.id == itemID }) else { return }
+        records[i].sourceURL = file
+        records[i].sourceBytes = info.bytes ?? records[i].sourceBytes
+        records[i].sourceSHA256 = info.sha256
+        saveRecords()
+    }
+
+    /// The size and SHA-256 Kiwix publishes for `file`, waiting out lost connections and busy
+    /// servers like the download itself. Throws `.noChecksum` when there is no valid hash.
+    private func checksum(for file: ResolvedKiwixFile, group id: String) async throws -> KiwixChecksum.Info {
+        let session = metadataSession
+        var info: KiwixChecksum.Info
+        do {
+            info = try await withRetries(group: id) {
+                try await KiwixChecksum.fetch(for: file.file, meta4: file.meta4, session: session)
+            }
+        } catch {
+            if Self.isCancellation(error) { throw error }
+            Self.log.error(
+                "No SHA-256 for \(file.file.lastPathComponent, privacy: .public): \(String(describing: error), privacy: .public)")
+            throw DownloadFailure.noChecksum
+        }
+        guard let hash = KiwixChecksum.validSHA256(info.sha256) else {
+            Self.log.error("No valid SHA-256 published for \(file.file.lastPathComponent, privacy: .public)")
+            throw DownloadFailure.noChecksum
+        }
+        info.sha256 = hash
+        return info
+    }
+
+    private nonisolated static func resolveKiwixURL(name: String, flavour: String, session: URLSession) async throws
+        -> ResolvedKiwixFile
+    {
         let query = "https://opds.library.kiwix.org/catalog/v2/entries?count=5&name=\(name)"
-        let (data, _) = try await URLSession.shared.data(from: URL(string: query)!)
+        let (data, _) = try await session.data(from: URL(string: query)!)
         let xml = String(data: data, encoding: .utf8) ?? ""
+        if let found = try kiwixFile(inOPDS: xml, flavour: flavour) { return found }
+        if name == "wikipedia_en_100" {
+            let file = "https://download.kiwix.org/zim/wikipedia/wikipedia_en_100_full_2026-11.zim"
+            return ResolvedKiwixFile(file: URL(string: file)!, meta4: URL(string: file + ".meta4"))
+        }
+        throw URLError(.badURL)
+    }
+
+    /// The Library file an OPDS feed points at, preferring `flavour`. Only https links on kiwix.org
+    /// whose file name is safe to save count; nil when there are none.
+    nonisolated static func kiwixFile(inOPDS xml: String, flavour: String) throws -> ResolvedKiwixFile? {
         let pattern = #"href="(https://[^"]+\.zim\.meta4)""#
         let re = try NSRegularExpression(pattern: pattern)
         let hrefs = re.matches(in: xml, range: NSRange(xml.startIndex..., in: xml)).compactMap {
             Range($0.range(at: 1), in: xml).map { String(xml[$0]) }
         }
-        let meta4 =
-            hrefs.first {
-                flavour.isEmpty || $0.contains("_\(flavour)_") || $0.contains("_\(flavour).")
-            } ?? hrefs.first
-        guard let meta4 else {
-            if name == "wikipedia_en_100" {
-                let file = "https://download.kiwix.org/zim/wikipedia/wikipedia_en_100_full_2026-11.zim"
-                return ResolvedKiwixFile(file: URL(string: file)!, meta4: URL(string: file + ".meta4"))
-            }
-            throw URLError(.badURL)
+        let allowed = hrefs.filter { href in
+            guard let meta4 = URL(string: href), let file = URL(string: String(href.dropLast(6))) else { return false }
+            return KiwixURLPolicy.isAllowedSource(meta4) && KiwixURLPolicy.isAllowedFile(file)
         }
+        let preferred = allowed.first { flavour.isEmpty || $0.contains("_\(flavour)_") || $0.contains("_\(flavour).") }
+        guard let meta4 = preferred ?? allowed.first else { return nil }
         return ResolvedKiwixFile(file: URL(string: String(meta4.dropLast(6)))!, meta4: URL(string: meta4))
     }
 }
 
-private struct ResolvedKiwixFile: Sendable {
+struct ResolvedKiwixFile: Equatable, Sendable {
     var file: URL
     var meta4: URL?
+}
+
+/// Where a Library download may come from, and what its file may be called (it becomes a path in
+/// the Library folder). Redirects to mirrors happen inside the download and aren't checked here.
+enum KiwixURLPolicy {
+    /// https on kiwix.org or one of its subdomains (the feed points at lb.download.kiwix.org).
+    static func isAllowedSource(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return false }
+        return host == "kiwix.org" || host.hasSuffix(".kiwix.org")
+    }
+
+    /// Letters, digits, `.`, `_` and `-`, ending in `.zim`.
+    static func isAllowedFileName(_ name: String) -> Bool {
+        name.range(of: #"\A[A-Za-z0-9._-]+\.zim\z"#, options: .regularExpression) != nil
+    }
+
+    /// An allowed source whose last path component is an allowed file name.
+    static func isAllowedFile(_ url: URL) -> Bool {
+        isAllowedSource(url) && isAllowedFileName(url.lastPathComponent)
+    }
 }

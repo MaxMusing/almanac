@@ -57,7 +57,8 @@ enum KiwixChecksum {
     static func parseMeta4(_ xml: String) -> Info {
         var info = Info()
         if let size = firstMatch(#"<size>\s*(\d+)\s*</size>"#, in: xml) { info.bytes = Int64(size) }
-        if let hash = firstMatch(#"<hash\s+type="sha-256"\s*>\s*([0-9a-fA-F]{64})\s*</hash>"#, in: xml) {
+        // Whatever it says, so a malformed hash fails the check instead of reading as no hash.
+        if let hash = firstMatch(#"<hash\s+type="sha-256"\s*>\s*([^<]*?)\s*</hash>"#, in: xml) {
             info.sha256 = hash.lowercased()
         }
         return info
@@ -65,32 +66,44 @@ enum KiwixChecksum {
 
     /// The hash in a `sha256sum`-style line: `<64 hex>  <file name>`.
     static func parseSHA256File(_ text: String) -> String? {
-        guard let first = text.split(whereSeparator: { $0 == " " || $0 == "\t" || $0.isNewline }).first,
-            first.count == 64, first.allSatisfy(\.isHexDigit)
+        guard let first = text.split(whereSeparator: { $0 == " " || $0 == "\t" || $0.isNewline }).first else { return nil }
+        return validSHA256(String(first))
+    }
+
+    /// `hash` in lowercase when it is a SHA-256: exactly 64 ASCII hex digits. Nil otherwise.
+    static func validSHA256(_ hash: String?) -> String? {
+        guard let hash, hash.utf8.count == 64,
+            hash.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) })
         else { return nil }
-        return first.lowercased()
+        return hash.lowercased()
     }
 
     /// Fetches the size and hash for `file`, from its metalink and else from `<file>.sha256`.
-    /// Returns what it found; an empty `Info` when neither answers.
-    static func fetch(for file: URL, meta4: URL?, session: URLSession = .shared) async -> Info {
+    /// Returns what it found (an empty `Info` when neither has one). Throws lost connections and
+    /// busy servers, so the caller can wait them out and ask again.
+    static func fetch(for file: URL, meta4: URL?, session: URLSession = .shared) async throws -> Info {
         var info = Info()
-        if let meta4, let text = await text(at: meta4, session: session) {
+        if let meta4, let text = try await text(at: meta4, session: session) {
             info = parseMeta4(text)
         }
-        if info.sha256 == nil, let text = await text(at: URL(string: file.absoluteString + ".sha256")!, session: session) {
+        if info.sha256 == nil, let text = try await text(at: URL(string: file.absoluteString + ".sha256")!, session: session) {
             info.sha256 = parseSHA256File(text)
         }
         return info
     }
 
-    private static func text(at url: URL, session: URLSession) async -> String? {
+    /// The body of `url` when it answers 200; nil when the server says it has nothing there.
+    private static func text(at url: URL, session: URLSession) async throws -> String? {
         var request = URLRequest(url: url)
         request.timeoutInterval = 30
-        guard let result = try? await session.data(for: request),
-            (result.1 as? HTTPURLResponse)?.statusCode == 200
-        else { return nil }
-        return String(data: result.0, encoding: .utf8)
+        let (data, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else {
+            let failure = DownloadFailure.http(status)
+            if DownloadManager.isTransient(failure) { throw failure }
+            return nil
+        }
+        return String(data: data, encoding: .utf8)
     }
 
     private static func firstMatch(_ pattern: String, in text: String) -> String? {
