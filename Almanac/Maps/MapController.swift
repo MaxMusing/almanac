@@ -282,11 +282,7 @@ extension MapController: WKNavigationDelegate {
         _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
-        if let url = action.request.url, ["http", "https"].contains(url.scheme ?? "") {
-            NSWorkspace.shared.open(url)
-            return decisionHandler(.cancel)
-        }
-        decisionHandler(.allow)
+        decisionHandler(ExternalNavigationPolicy.allows(action) ? .allow : .cancel)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

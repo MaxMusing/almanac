@@ -29,6 +29,39 @@ final class OfflineTests: XCTestCase {
         try? await WKContentRuleListStore.default().removeContentRuleList(forIdentifier: id)
     }
 
+    func testOnlyClickedWebLinksOpenInTheBrowser() {
+        let types: [WKNavigationType] = [.linkActivated, .formSubmitted, .backForward, .reload, .formResubmitted, .other]
+        func decide(_ url: String, _ type: WKNavigationType) -> ExternalNavigationPolicy.Decision {
+            ExternalNavigationPolicy.decide(url: URL(string: url), navigationType: type)
+        }
+        for url in ["https://en.wikipedia.org/wiki/Bird", "http://example.com/", "HTTPS://example.com/"] {
+            XCTAssertEqual(decide(url, .linkActivated), .openExternally, url)
+            // A page's script (location = …), a form, a reload: never sent to the browser.
+            for type in types where type != .linkActivated {
+                XCTAssertEqual(decide(url, type), .cancel, "\(url) \(type.rawValue)")
+            }
+        }
+        // The app's own pages: article links, #sections, back and forward, reload, the app's own
+        // loads (.other), the map page and about:blank.
+        for url in [
+            "zim://content/wiki/A/Bird", "zim://content/wiki/A/Bird#Flight", "almanac-map://app/page/map.html",
+            "about:blank", "about:srcdoc",
+        ] {
+            for type in types {
+                XCTAssertEqual(decide(url, type), .allow, "\(url) \(type.rawValue)")
+            }
+        }
+        for url in [
+            "file:///etc/passwd", "data:text/html,<p>x", "javascript:alert(1)", "blob:zim://content/x", "mailto:a@example.org",
+            "ssh://host.example", "x-apple.systempreferences:com.apple.preference", "ftp://example.com/f", "almanac://tiles/1",
+        ] {
+            for type in types {
+                XCTAssertEqual(decide(url, type), .cancel, "\(url) \(type.rawValue)")
+            }
+        }
+        XCTAssertEqual(ExternalNavigationPolicy.decide(url: nil, navigationType: .other), .cancel)
+    }
+
     /// The map's style (map.js + style.js), glyphs, sprites and tiles all come through the app's own scheme.
     func testMapPageLoadsNothingFromTheWeb() throws {
         let html = try String(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "map", withExtension: "html")), encoding: .utf8)

@@ -397,12 +397,7 @@ struct ZimWebView: NSViewRepresentable {
             _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
             decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
         ) {
-            if let url = action.request.url, ["http", "https"].contains(url.scheme ?? "") {
-                NSWorkspace.shared.open(url)
-                decisionHandler(.cancel)
-                return
-            }
-            decisionHandler(.allow)
+            decisionHandler(ExternalNavigationPolicy.allows(action) ? .allow : .cancel)
         }
 
         static func jsString(_ s: String) -> String { ArticleRenderer.jsString(s) }

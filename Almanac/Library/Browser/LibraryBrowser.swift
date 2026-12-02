@@ -565,11 +565,7 @@ extension ArticlePageController: WKNavigationDelegate {
         _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
-        guard let url = action.request.url else { return decisionHandler(.allow) }
-        if ["http", "https"].contains(url.scheme ?? "") {
-            NSWorkspace.shared.open(url)
-            return decisionHandler(.cancel)
-        }
+        guard ExternalNavigationPolicy.allows(action), let url = action.request.url else { return decisionHandler(.cancel) }
         guard action.targetFrame?.isMainFrame != false, let target = ArticleRenderer.article(from: url) else {
             return decisionHandler(.allow)
         }
