@@ -202,8 +202,12 @@ WARNINGS: list[str] = []
 
 
 def kiwix_variants(item: dict) -> list[tuple[str, str, int | None]]:
-    """(kiwixName, flavour, bytes) for every edition an item can install."""
+    """(kiwixName, flavour, bytes) for every edition an item can install, or every file of an
+    item made of several (`members`)."""
     out = []
+    for v in item.get("members") or []:
+        if isinstance(v, dict) and v.get("kiwixName"):
+            out.append((v["kiwixName"], v.get("flavour") or "", v.get("bytes")))
     if item.get("kiwixName"):
         out.append((item["kiwixName"], item.get("flavour") or "", item.get("bytes")))
     for v in (item.get("chooseOne") or {}).values():
@@ -215,16 +219,75 @@ def kiwix_variants(item: dict) -> list[tuple[str, str, int | None]]:
     return out
 
 
+def file_prefix(name: str, flavour: str) -> str:
+    """How the app recognises a Kiwix file on disk, whatever its edition (`CatalogZimVariant.filePrefix`)."""
+    return f"{name}_{flavour}_" if flavour else f"{name}_"
+
+
+def zim_list(item: dict, key: str) -> tuple[list[tuple[str, str, int | None]], list[str]]:
+    """`members` or `earlier`: (kiwixName, flavour, bytes) for each entry, and what's wrong with them."""
+    ident = item.get("id")
+    value = item.get(key)
+    if value is None:
+        return [], []
+    if not isinstance(value, list) or not value:
+        return [], [f"{ident}: {key} must be a non-empty list"]
+    out, errors = [], []
+    for v in value:
+        if not isinstance(v, dict) or not isinstance(v.get("kiwixName"), str) or not v["kiwixName"]:
+            errors.append(f"{ident}: every one of {key} needs a kiwixName")
+            continue
+        if not isinstance(v.get("flavour"), str):
+            errors.append(f"{ident}: {key} {v['kiwixName']} needs a flavour (\"\" for none)")
+        out.append((v["kiwixName"], v.get("flavour") or "", v.get("bytes")))
+    return out, errors
+
+
+def overlapping(prefixes: list[str]) -> list[tuple[str, str]]:
+    """Pairs of file prefixes where a file of one would also count as the other."""
+    return [(a, b) for i, a in enumerate(prefixes) for b in prefixes[i + 1 :] if a.startswith(b) or b.startswith(a)]
+
+
 def check_library_structure(item: dict) -> list[str]:
-    """Offline: a Kiwix item names what to fetch and how big it is."""
+    """Offline: a Kiwix item names what to fetch and how big it is. An item made of several files
+    (`members`) has no file of its own, and its `bytes` is theirs together; `earlier` editions of a
+    single-file item can't be mistaken for the current one; `group` names a Settings section."""
     ident = item.get("id")
     errors = [f"{ident}: missing {k}" for k in ("id", "name", "source") if not item.get(k)]
+    members, member_errors = zim_list(item, "members")
+    earlier, earlier_errors = zim_list(item, "earlier")
+    errors += member_errors + earlier_errors
     variants = kiwix_variants(item)
     if not variants:
-        errors.append(f"{ident}: kiwix item needs kiwixName or chooseOne")
+        errors.append(f"{ident}: kiwix item needs kiwixName, chooseOne or members")
     for name, _, size in variants:
         if not isinstance(size, int) or size <= 0:
             errors.append(f"{ident}: {name} needs bytes")
+    if "members" in item:
+        clash = [k for k in ("kiwixName", "flavour", "chooseOne", "testVariant", "earlier") if k in item]
+        if clash:
+            errors.append(f"{ident}: an item made of several files can't also have {', '.join(clash)}")
+        if len(members) < 2:
+            errors.append(f"{ident}: members needs at least two files (use kiwixName for one)")
+        total = sum(size for _, _, size in members if isinstance(size, int))
+        if item.get("bytes") != total:
+            errors.append(f"{ident}: bytes is {item.get('bytes')}, its members add up to {total}")
+    if "earlier" in item:
+        if not item.get("kiwixName"):
+            errors.append(f"{ident}: earlier editions need an item with a kiwixName")
+        current = (item.get("kiwixName"), item.get("flavour") or "")
+        if any((name, flavour) == current for name, flavour, _ in earlier):
+            errors.append(f"{ident}: earlier lists the current edition")
+    prefixes = [file_prefix(name, flavour) for name, flavour, _ in variants + earlier]
+    if item.get("chooseOne") is None:
+        for a, b in overlapping(prefixes):
+            errors.append(f"{ident}: files named {a}… and {b}… can't be told apart")
+    group = item.get("group")
+    if group is not None:
+        if not isinstance(group, str) or not GROUP.match(group):
+            errors.append(f"{ident}: group {group!r} must be a lowercase id like \"know-how\"")
+        if item.get("chooseOne") is not None or item.get("required"):
+            errors.append(f"{ident}: a Wikipedia or a required item can't be in a group")
     choose = item.get("chooseOne")
     if choose is not None:
         if not LANGUAGE.match(item.get("language") or ""):
@@ -237,8 +300,8 @@ def check_library_structure(item: dict) -> list[str]:
     return errors
 
 
-def opds_flavours(name: str) -> dict[str, int]:
-    """Flavour → size of the current file for a Kiwix name."""
+def opds_flavours(name: str) -> dict[str, tuple[int, str]]:
+    """Flavour → size and file name of the current file for a Kiwix name."""
     url = f"https://opds.library.kiwix.org/catalog/v2/entries?count=20&name={urllib.parse.quote(name)}"
     req = urllib.request.Request(url, headers={"User-Agent": "AlmanacCatalogCheck/0.1"})
     with urllib.request.urlopen(req, timeout=60) as resp:
@@ -248,15 +311,33 @@ def opds_flavours(name: str) -> dict[str, int]:
         if re.search(r"<name>(.*?)</name>", entry).group(1) != name:
             continue
         flavour = (re.search(r"<flavour>(.*?)</flavour>", entry) or [None, ""])[1] or ""
-        size = re.search(r'type="application/x-zim"[^>]*length="(\d+)"', entry)
-        out[flavour] = int(size.group(1)) if size else 0
+        link = re.search(r'<link\b[^>]*type="application/x-zim"[^>]*>', entry)
+        size = re.search(r'length="(\d+)"', link.group(0)) if link else None
+        href = re.search(r'href="([^"]+)"', link.group(0)) if link else None
+        file = href.group(1).rsplit("/", 1)[-1].removesuffix(".meta4") if href else ""
+        out[flavour] = (int(size.group(1)) if size else 0, file)
     return out
 
 
+def size_drift(ident: str, label: str, current: int, size: int | None) -> list[str]:
+    """A failure when Kiwix's file is far from the catalog's size; a warning when a little off."""
+    drift = abs(current - (size or 0)) / max(current, 1)
+    if drift > KIWIX_DRIFT_FAIL:
+        return [f"{ident}: {label} is {current} bytes now, catalog says {size}"]
+    if drift > KIWIX_DRIFT_WARN:
+        WARNINGS.append(f"{ident}: {label} is {current} bytes now, catalog says {size} ({drift:.1%})")
+    else:
+        print(f"  ok: OPDS {label}")
+    return []
+
+
 def check_library(item: dict) -> list[str]:
-    """Online: every name and flavour is in the Kiwix catalog, at about the catalog's size."""
+    """Online: every name and flavour (every member's, for an item made of several) is in the
+    Kiwix catalog, at about the catalog's size, in a file the app will recognise. Earlier editions
+    only need to be recognisable, so Kiwix dropping one is fine."""
     errors: list[str] = []
     ident = item.get("id")
+    current_total = 0
     for name, flavour, size in kiwix_variants(item):
         try:
             found = opds_flavours(name)
@@ -266,15 +347,14 @@ def check_library(item: dict) -> list[str]:
         if flavour not in found:
             errors.append(f"{ident}: OPDS has no {name} {flavour or '(no flavour)'} (has {sorted(found)})")
             continue
-        current = found[flavour]
-        drift = abs(current - (size or 0)) / max(current, 1)
+        current, file = found[flavour]
+        current_total += current
         label = f"{name}_{flavour}" if flavour else name
-        if drift > KIWIX_DRIFT_FAIL:
-            errors.append(f"{ident}: {label} is {current} bytes now, catalog says {size}")
-        elif drift > KIWIX_DRIFT_WARN:
-            WARNINGS.append(f"{ident}: {label} is {current} bytes now, catalog says {size} ({drift:.1%})")
-        else:
-            print(f"  ok: OPDS {label}")
+        if not file.startswith(file_prefix(name, flavour)):
+            errors.append(f"{ident}: Kiwix names the file {file}, which the app won't recognise as {label}")
+        errors += size_drift(ident, label, current, size)
+    if item.get("members") and not errors:
+        errors += size_drift(ident, f"{ident} (all {len(item['members'])} files)", current_total, item.get("bytes"))
     return errors
 
 
@@ -282,6 +362,7 @@ MAX_LAT = 85.0511
 ISO_COUNTRY = re.compile(r"^[A-Z]{2}$")
 ISO_SUBDIVISION = re.compile(r"^[A-Z]{2}-[A-Z0-9]{1,3}$")
 LANGUAGE = re.compile(r"^[a-z]{2,3}$")
+GROUP = re.compile(r"^[a-z][a-z0-9-]*$")
 BUILD = re.compile(r"^\d{8}$")
 # GitHub release assets must be under 2 GiB.
 MAX_MAP_BYTES = 1_950_000_000
@@ -567,6 +648,17 @@ def main() -> int:
     maps = [i for i in data["library"] if i.get("source") == "pmtiles"]
     languages = [i.get("language") for i in data["library"] if i.get("chooseOne")]
     errors += [f"two Wikipedias in {lang}" for lang in sorted({x for x in languages if languages.count(x) > 1})]
+    # A file must count as one item only.
+    owners = [
+        (file_prefix(name, flavour), i.get("id"))
+        for i in data["library"]
+        if i.get("source") == "kiwix"
+        for name, flavour, _ in kiwix_variants(i) + zim_list(i, "earlier")[0]
+    ]
+    for k, (a, owner_a) in enumerate(owners):
+        for b, owner_b in owners[k + 1 :]:
+            if owner_a != owner_b and (a.startswith(b) or b.startswith(a)):
+                errors.append(f"files named {a}… ({owner_a}) and {b}… ({owner_b}) can't be told apart")
 
     print(f"Checking {path} (version {data.get('version')}){' offline' if offline else ''}")
     print("- memory tiers")
