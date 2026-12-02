@@ -245,6 +245,8 @@ final class AppState: ObservableObject {
                 flavour: variant?.flavour, label: label, totalBytes: bytes))
         downloads.run(groupID) { [weak self] in
             guard let self else { return }
+            // An item made of several goes on to its next file; the queue waits for the last one.
+            var continuing = false
             do {
                 let url = try await downloads.downloadKiwix(
                     name: name, flavour: flavour, label: label, bytes: bytes, itemID: groupID)
@@ -256,13 +258,14 @@ final class AppState: ObservableObject {
                 // The next file of an item made of several. Only once this one is where it's looked
                 // for, so a file named unexpectedly can't start the same download again and again.
                 if item.members != nil, DownloadManager.existingZim(named: name, flavour: flavour) != nil {
+                    continuing = item.nextMember(existing: { Self.onDisk($0) }) != nil
                     getLibraryItem(item)
                 }
             } catch {
                 guard !DownloadManager.isCancellation(error) else { return }
                 Self.log.error("Library \(groupID, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             }
-            downloadEnded(item.id)
+            if !continuing { downloadEnded(item.id) }
         }
     }
 
@@ -487,20 +490,18 @@ final class AppState: ObservableObject {
             return ModelFit(model).fits && installedDirectory(for: model) == nil
         }
         guard let item = catalog.library.first(where: { $0.id == entry.id }) else { return false }
-        if item.source == "pmtiles" { return maps.pack(for: item) == nil }
-        guard item.kiwixName != nil || libraryVariant(item, key: entry.variant) != nil else { return false }
-        return !isOnDisk(item, variant: entry.variant)
+        if item.source != "pmtiles", item.kiwixName == nil, item.members == nil, libraryVariant(item, key: entry.variant) == nil {
+            return false
+        }
+        return bytesToDownload(item, variant: entry.variant) > 0
     }
 
-    /// Whether a Library item (a Wikipedia's edition by `chooseOne` key, or "test") is on this Mac.
-    func isOnDisk(_ item: CatalogLibraryItem, variant key: String?) -> Bool {
-        if item.source == "pmtiles" { return maps.pack(for: item) != nil }
-        if item.chooseOne != nil {
-            guard let variant = libraryVariant(item, key: key) else { return false }
-            return DownloadManager.existingZim(named: variant.kiwixName, flavour: variant.flavour) != nil
-        }
-        guard let name = item.kiwixName else { return false }
-        return DownloadManager.existingZim(named: name, flavour: item.flavour ?? "") != nil
+    /// What's left to download of a Library item (a Wikipedia's edition by `chooseOne` key, or
+    /// "test"): 0 when it's on this Mac, an earlier edition counting; only the missing files of
+    /// an item made of several.
+    func bytesToDownload(_ item: CatalogLibraryItem, variant key: String?) -> Int64 {
+        if item.source == "pmtiles" { return maps.pack(for: item) != nil ? 0 : max(0, item.bytes ?? 0) }
+        return RecommendedLibrary.remainingBytes(of: item, variant: key) { Self.onDisk($0) }
     }
 
     private func libraryVariant(_ item: CatalogLibraryItem, key: String?) -> CatalogZimVariant? {

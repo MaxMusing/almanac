@@ -92,22 +92,25 @@ struct RecommendedLibrary {
     ///   - freeBytes: free space on the data volume (`SystemMemory.freeDiskBytes`).
     ///   - preferredLanguages: `Locale.preferredLanguages`, with a language already chosen first.
     ///   - timeZone, region: the Mac's time zone and region, for the map region.
-    ///   - installed: whether an item (with a Wikipedia's `chooseOne` key) is already on this Mac.
+    ///   - toDownload: what's left to download of an item (with a Wikipedia's `chooseOne` key):
+    ///     0 when it's on this Mac (see `remainingBytes`).
     static func choose(
         catalog: Catalog, model: CatalogModel, modelInstalled: Bool, freeBytes: Int64,
         preferredLanguages: [String], timeZone: String, region: String?,
-        installed: (CatalogLibraryItem, String?) -> Bool
+        toDownload: (CatalogLibraryItem, String?) -> Int64
     ) -> RecommendedLibrary {
         let wikipedia = ContentSuggestion.wikipedia(in: catalog, preferred: preferredLanguages)
         let mapRegion = ContentSuggestion.mapRegion(in: catalog, timeZone: timeZone, region: region)
         // A Wikipedia already on this Mac with images stays as it is.
         let order = ranked(catalog: catalog, wikipedia: wikipedia, region: mapRegion).map { entry in
             var entry = entry
-            if entry.item.isWikipedia, !entry.isUpgrade, installed(entry.item, "images") { entry.variant = "images" }
+            if entry.item.isWikipedia, !entry.isUpgrade, entry.item.chooseOne?["images"] != nil, toDownload(entry.item, "images") == 0 {
+                entry.variant = "images"
+            }
             return entry
         }
         func cost(_ entry: Ranked) -> Int64 {
-            installed(entry.item, entry.variant) ? 0 : bytes(of: entry.item, variant: entry.variant)
+            max(0, toDownload(entry.item, entry.variant))
         }
         let modelBytes = modelInstalled ? 0 : max(0, model.bytes)
         var result = RecommendedLibrary(
@@ -131,9 +134,7 @@ struct RecommendedLibrary {
         for entry in order where entry.tier != .always {
             if entry.isUpgrade {
                 // Images replace text only: not when text is skipped or already on this Mac.
-                guard let i = result.picks.firstIndex(where: { $0.id == entry.item.id }), result.picks[i].bytes > 0,
-                    !installed(entry.item, result.picks[i].variant)
-                else { continue }
+                guard let i = result.picks.firstIndex(where: { $0.id == entry.item.id }), result.picks[i].bytes > 0 else { continue }
                 let full = cost(entry)
                 let extra = full - result.picks[i].bytes
                 guard full > 0, total + extra <= allowed else { continue }
@@ -204,6 +205,24 @@ struct RecommendedLibrary {
         return item.chooseOne?[variant]?.bytes ?? 0
     }
 
+    /// What's left to download of a Library file item, given which files are on this Mac
+    /// (`existing`): a Wikipedia's edition (by `chooseOne` key, or "test"), the missing files of an
+    /// item made of several (`members`), and nothing for one that's here, even as an earlier,
+    /// smaller edition (WikiMed's "mini" keeps working; Settings offers the current one).
+    /// Map packs are the caller's to check.
+    static func remainingBytes(of item: CatalogLibraryItem, variant key: String?, existing: (CatalogZimVariant) -> Bool) -> Int64 {
+        if item.chooseOne != nil {
+            guard let key, let variant = key == "test" ? item.testVariant : item.chooseOne?[key] else { return 0 }
+            return existing(variant) ? 0 : max(0, variant.bytes)
+        }
+        let state = item.installState(existing: existing)
+        switch state {
+        case .installed, .earlier: return 0
+        case .partial: return state.missingBytes
+        case .notInstalled: return max(0, item.bytes ?? 0)
+        }
+    }
+
     // MARK: Map packs nearby
 
     /// Packs on the same continent as `region`, nearest first by the distance between the
@@ -254,17 +273,16 @@ struct RecommendedLibrary {
 
     /// What a selection downloads, with the model's share: the total the pickers show.
     static func downloadBytes(
-        of selection: Selection, catalog: Catalog, modelBytes: Int64, installed: (CatalogLibraryItem, String?) -> Bool
+        of selection: Selection, catalog: Catalog, modelBytes: Int64, toDownload: (CatalogLibraryItem, String?) -> Int64
     ) -> Int64 {
         var total = modelBytes
         if selection.wikipediaKey != "none",
-            let wiki = ContentSuggestion.wikipedias(in: catalog).first(where: { $0.wikipediaLanguage == selection.language }),
-            !installed(wiki, selection.wikipediaKey)
+            let wiki = ContentSuggestion.wikipedias(in: catalog).first(where: { $0.wikipediaLanguage == selection.language })
         {
-            total += bytes(of: wiki, variant: selection.wikipediaKey)
+            total += max(0, toDownload(wiki, selection.wikipediaKey))
         }
         for item in catalog.library where selection.extras.contains(item.id) || selection.maps.contains(item.id) {
-            if !installed(item, nil) { total += bytes(of: item, variant: nil) }
+            total += max(0, toDownload(item, nil))
         }
         return total
     }

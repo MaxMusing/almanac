@@ -137,13 +137,13 @@ Onboarding opens on one recommended Library picked for the free space on the Mac
 
 ### Ranking
 
-A Library item ranks with `recommended`: a tier, then `order` within it (lower first, in steps of 10 so new items fit between). The tiers, roughly by value per GB:
+A Library item ranks with `recommended`: a tier, then `order` within it (lower first, in steps of 10 so new items fit between). The tiers, roughly by value per GB (for a 16 GB Mac the floor is about 9.5 GB with the model):
 
 | Tier | What | Catalog |
 |---|---|---|
-| `always` | The floor: the step-1 model (always first, not in the catalog), WikiMed, the world map, the suggested map region | `wikimed` 20, `map-world` 30, `recommendedMaps.region` 40 |
-| `small` | Wikipedia text only, in the Mac's language | every Wikipedia: 10 |
-| `medium` | Bigger guides | `ifixit` 30, `wikivoyage` 40 |
+| `always` | The floor: the step-1 model (always first, not in the catalog), WikiMed, Appropriate technology, the world map (a 564 MB download), the suggested map region | `wikimed` 20, `appropriate-technology` 25, `map-world` 30, `recommendedMaps.region` 40 |
+| `small` | Wikipedia text only, in the Mac's language, then Practical Q&A | every Wikipedia: 10, `practical-qa` 20 |
+| `medium` | Bigger guides and books, cheap and broadly useful first | `wikibooks` 10, `ifixit` 20, `wikivoyage` 30, `wikisource` 40, `classic-books` 50 (13 GB, so last) |
 | `large` | Wikipedia with images (`recommended.upgrade`, replacing text only rather than a second copy), then map packs near the region | every Wikipedia's upgrade: 10, `recommendedMaps.nearby` 20 |
 
 ```json
@@ -153,13 +153,13 @@ A Library item ranks with `recommended`: a tier, then `order` within it (lower f
 
 `recommendedMaps` at the top of the catalog places the suggested region (`ContentSuggestion.mapRegion`) and up to `nearbyLimit` packs around it: same continent, nearest first by the distance between the centres of their `map.recipe.bbox`, leaving out whole continents, packs inside the region and packs with `onboarding: false`.
 
-**When you add an item, decide whether and where it ranks.** Most items don't need to; a ranked one should be worth its size to almost everyone. Every Wikipedia ranks the same, since only the Mac's language is used (English when the catalog has none of its languages). English-only items (WikiMed, iFixit, Wikivoyage and the like) are recommended in every language, in the same order: survival and how-to guides have no equivalent in most languages, and the model reads English and answers in the user's language. Only Wikipedia follows the language. `make catalog-check` checks the tiers, that no two ranks share a place, that every Wikipedia ranks the same, and that ranked items are offered in onboarding.
+**When you add an item, decide whether and where it ranks.** Most items don't need to; a ranked one should be worth its size to almost everyone. Every Wikipedia ranks the same, since only the Mac's language is used (English when the catalog has none of its languages). English-only items (WikiMed, the Know-how sources, iFixit, Wikivoyage and the like) are recommended in every language, in the same order: survival and how-to guides have no equivalent in most languages, and the model reads English and answers in the user's language. Only Wikipedia follows the language. A ranked item may have `onboarding: false` (the Know-how sources): onboarding's Customize still lists every ranked item, so a recommended one can be unchecked. Items made of several files count only their missing files, and an earlier edition counts as installed. `make catalog-check` checks the tiers, that no two ranks share a place, that every Wikipedia ranks the same, that ranked items have `bytes`, and that region map packs rank only through `recommendedMaps`.
 
 ### Budget
 
 - Downloads may take a quarter of the free space and must leave 50 GB free: `min(free / 4, free − 50 GB)`, in decimal GB like the sizes the app shows. Free space is the data volume's "important usage" figure, which counts purgeable space.
 - The `always` tier is recommended whole whenever it fits in `free − 50 GB`, even past the quarter. When it doesn't, nothing is picked and onboarding says how much space Almanac needs; **Customize** still lets people pick less.
-- Everything else is added in rank order if it fits the running total; an item that doesn't fit is skipped and later, smaller ones still get in. When Wikipedia doesn't fit, onboarding says so ("Wikipedia needs about 53 GB. Add it in Customize.").
+- Everything else is added in rank order if it fits the running total; an item that doesn't fit is skipped and later, smaller ones still get in. When Wikipedia doesn't fit, onboarding says so ("Wikipedia needs about 53 GB. Add it in Customize."). With the current catalog a 16 GB Mac in Toronto gets: 60 GB free, the floor plus one map (9.7 GB); 120 GB, everything but Wikipedia and the Gutenberg books (29.8 GB); 300 GB, Wikipedia text and the smaller guides (74.9 GB); 1 TB, everything with Wikipedia's images (170 GB).
 - Anything already on the Mac costs nothing and stays picked (text already there isn't upgraded to images).
 - **Continue** downloads the picks in this order, one at a time (see [DEVELOPMENT.md](DEVELOPMENT.md#how-downloads-work)); **Customize** opens the full pickers with exactly these checked.
 

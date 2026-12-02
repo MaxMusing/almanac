@@ -110,8 +110,13 @@ final class RecommendedLibraryTests: XCTestCase {
             catalog: catalog, model: catalog.models.first { $0.id == model }!, modelInstalled: modelInstalled,
             freeBytes: bytes(freeGB), preferredLanguages: languages, timeZone: timeZone, region: nil
         ) { item, variant in
-            installed.contains(variant.map { "\(item.id):\($0)" } ?? item.id)
+            toDownload(item, variant, installed: installed)
         }
+    }
+
+    /// The whole item or edition, or nothing when `installed` has it.
+    private func toDownload(_ item: CatalogLibraryItem, _ variant: String?, installed: Set<String>) -> Int64 {
+        installed.contains(variant.map { "\(item.id):\($0)" } ?? item.id) ? 0 : RecommendedLibrary.bytes(of: item, variant: variant)
     }
 
     private func ids(_ r: RecommendedLibrary) -> [String] {
@@ -317,7 +322,7 @@ final class RecommendedLibraryTests: XCTestCase {
             for installed: Set<String> in [[], ["books", "wikipedia:text", "map-on"]] {
                 let r = recommend(free, installed: installed)
                 let total = RecommendedLibrary.downloadBytes(of: r.selection, catalog: fake, modelBytes: r.modelBytes) { item, variant in
-                    installed.contains(variant.map { "\(item.id):\($0)" } ?? item.id)
+                    self.toDownload(item, variant, installed: installed)
                 }
                 XCTAssertEqual(total, r.totalDownloadBytes, "\(free) GB, \(installed)")
             }
@@ -393,7 +398,9 @@ final class RecommendedLibraryTests: XCTestCase {
                 let r = RecommendedLibrary.choose(
                     catalog: catalog, model: model, modelInstalled: false, freeBytes: bytes(free), preferredLanguages: ["en-CA"],
                     timeZone: "America/Toronto", region: "CA"
-                ) { _, _ in false }
+                ) { item, variant in
+                    RecommendedLibrary.bytes(of: item, variant: variant)
+                }
                 print("RECOMMENDED-TABLE \(memory) GB Mac · \(r.table.joined(separator: "\nRECOMMENDED-TABLE "))")
                 XCTAssertFalse(r.table.isEmpty)
             }
@@ -406,7 +413,107 @@ final class RecommendedLibraryTests: XCTestCase {
         return RecommendedLibrary.choose(
             catalog: catalog, model: model, modelInstalled: false, freeBytes: bytes(freeGB), preferredLanguages: ["en-CA"],
             timeZone: "America/Toronto", region: "CA"
-        ) { _, _ in false }
+        ) { item, variant in
+            RecommendedLibrary.bytes(of: item, variant: variant)
+        }
+    }
+
+    /// The ranked sources of the real catalog in the order they're meant to come, for a Mac in
+    /// Toronto with English: maps near Southern Ontario come after all of them.
+    private let realOrder = [
+        "wikimed", "appropriate-technology", "map-world", "map-ontario", "wikipedia", "practical-qa", "wikibooks", "ifixit",
+        "wikivoyage", "wikisource", "classic-books",
+    ]
+
+    private func assertRealOrder(_ r: RecommendedLibrary, _ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let ranked = r.picks.map(\.id).filter { realOrder.contains($0) }
+        XCTAssertEqual(ranked, realOrder.filter { ranked.contains($0) }, label, file: file, line: line)
+        let firstNearby = r.picks.firstIndex { $0.tier == .large } ?? r.picks.count
+        XCTAssertTrue(r.picks.prefix(firstNearby).allSatisfy { realOrder.contains($0.id) }, label, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(r.freeBytes - r.totalDownloadBytes, RecommendedLibrary.keepFree, label, file: file, line: line)
+        XCTAssertLessThanOrEqual(
+            r.totalDownloadBytes, max(RecommendedLibrary.allowance(freeBytes: r.freeBytes), r.essentialBytes), label, file: file,
+            line: line)
+    }
+
+    func testRealCatalogRanksTheKnowHowSources() {
+        let catalog = CatalogStore.bundled()
+        let ranks = Dictionary(uniqueKeysWithValues: catalog.library.compactMap { item in item.recommended.map { (item.id, $0.rank) } })
+        XCTAssertEqual(ranks["appropriate-technology"]?.tier, .always)
+        XCTAssertEqual(ranks["practical-qa"]?.tier, .small)
+        let medium = ["wikibooks", "ifixit", "wikivoyage", "wikisource", "classic-books"]
+        XCTAssertTrue(medium.allSatisfy { ranks[$0]?.tier == .medium })
+        XCTAssertEqual(medium.compactMap { ranks[$0]?.order }, medium.compactMap { ranks[$0]?.order }.sorted())
+        XCTAssertLessThan(ranks["wikimed"]!.order, ranks["appropriate-technology"]!.order)
+        XCTAssertLessThan(ranks["appropriate-technology"]!.order, ranks["map-world"]!.order)
+    }
+
+    func testRealCatalog120GB() {
+        let r = recommendReal(120, catalog: CatalogStore.bundled())
+        assertRealOrder(r, "120 GB")
+        XCTAssertTrue(r.wikipediaSkipped, "English Wikipedia (53 GB) is more than a quarter of 120 GB")
+        for id in ["wikimed", "appropriate-technology", "map-world", "map-ontario", "practical-qa"] {
+            XCTAssertTrue(r.picks.contains { $0.id == id }, id)
+        }
+        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 30 * gb)
+    }
+
+    func testRealCatalog300GB() {
+        let r = recommendReal(300, catalog: CatalogStore.bundled())
+        assertRealOrder(r, "300 GB")
+        XCTAssertEqual(r.picks.first { $0.id == "wikipedia" }?.variant, "text")
+        XCTAssertTrue(r.picks.contains { $0.id == "practical-qa" })
+        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 75 * gb)
+    }
+
+    func testRealCatalog1TB() {
+        let r = recommendReal(1_000, catalog: CatalogStore.bundled())
+        assertRealOrder(r, "1 TB")
+        XCTAssertEqual(r.picks.filter { realOrder.contains($0.id) }.map(\.id), realOrder, "everything ranked fits")
+        XCTAssertEqual(r.picks.first { $0.id == "wikipedia" }?.variant, "images")
+        XCTAssertFalse(r.picks.filter { $0.tier == .large }.isEmpty, "and maps near Southern Ontario")
+    }
+
+    func testRealCatalog60GBKeepsTheFloor() {
+        let r = recommendReal(60, catalog: CatalogStore.bundled())
+        assertRealOrder(r, "60 GB")
+        XCTAssertFalse(r.insufficientSpace)
+        XCTAssertEqual(Array(r.picks.prefix(4).map(\.id)), ["wikimed", "appropriate-technology", "map-world", "map-ontario"])
+    }
+
+    // MARK: Earlier editions and items made of several files
+
+    func testRemainingBytesCountEarlierEditionsAndMissingMembers() throws {
+        let catalog = CatalogStore.bundled()
+        let wikimed = try XCTUnwrap(catalog.library.first { $0.id == "wikimed" })
+        let mini = try XCTUnwrap(wikimed.earlier?.first)
+        XCTAssertEqual(RecommendedLibrary.remainingBytes(of: wikimed, variant: nil) { _ in false }, wikimed.bytes)
+        XCTAssertEqual(RecommendedLibrary.remainingBytes(of: wikimed, variant: nil) { $0 == mini }, 0, "the mini edition counts")
+
+        let qa = try XCTUnwrap(catalog.library.first { $0.id == "practical-qa" })
+        let members = try XCTUnwrap(qa.members)
+        XCTAssertEqual(RecommendedLibrary.remainingBytes(of: qa, variant: nil) { _ in false }, qa.bytes)
+        XCTAssertEqual(RecommendedLibrary.remainingBytes(of: qa, variant: nil) { $0 == members[0] }, (qa.bytes ?? 0) - members[0].bytes)
+        XCTAssertEqual(RecommendedLibrary.remainingBytes(of: qa, variant: nil) { _ in true }, 0)
+
+        let wiki = try XCTUnwrap(catalog.library.first { $0.id == "wikipedia" })
+        let text = try XCTUnwrap(wiki.chooseOne?["text"])
+        XCTAssertEqual(RecommendedLibrary.remainingBytes(of: wiki, variant: "images") { $0 == text }, wiki.chooseOne?["images"]?.bytes)
+        XCTAssertEqual(RecommendedLibrary.remainingBytes(of: wiki, variant: "text") { $0 == text }, 0)
+    }
+
+    func testAPartlyDownloadedItemCostsOnlyWhatsMissing() throws {
+        let catalog = CatalogStore.bundled()
+        let qa = try XCTUnwrap(catalog.library.first { $0.id == "practical-qa" })
+        let first = try XCTUnwrap(qa.members?.first)
+        let model = CatalogStore.recommendedModel(forMemoryGB: 16, catalog: catalog)
+        let r = RecommendedLibrary.choose(
+            catalog: catalog, model: model, modelInstalled: false, freeBytes: 120 * gb, preferredLanguages: ["en-CA"],
+            timeZone: "America/Toronto", region: "CA"
+        ) { item, variant in
+            RecommendedLibrary.remainingBytes(of: item, variant: variant) { $0 == first }
+        }
+        XCTAssertEqual(r.picks.first { $0.id == "practical-qa" }?.bytes, (qa.bytes ?? 0) - first.bytes)
     }
 }
 

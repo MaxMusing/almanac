@@ -239,7 +239,7 @@ struct OnboardingView: View {
             freeBytes: freeBytes, preferredLanguages: preferredLanguages, timeZone: TimeZone.current.identifier,
             region: Locale.current.region?.identifier
         ) { item, variant in
-            app.isOnDisk(item, variant: variant)
+            app.bytesToDownload(item, variant: variant)
         }
     }
 
@@ -309,7 +309,7 @@ struct OnboardingView: View {
     /// The pickers' total, worked out as the recommendation's is, so the two always agree.
     private var customizedTotal: some View {
         let total = RecommendedLibrary.downloadBytes(of: pickerSelection, catalog: app.catalog, modelBytes: modelBytes) { item, variant in
-            app.isOnDisk(item, variant: variant)
+            app.bytesToDownload(item, variant: variant)
         }
         let tooBig = total > freeBytes
         return HStack(spacing: 6) {
@@ -340,8 +340,11 @@ struct OnboardingView: View {
     // MARK: Pickers
 
     private var libraryPickers: some View {
+        // Ranked items show even when onboarding doesn't offer them otherwise (the Know-how
+        // sources), so a recommended one can be unchecked here.
         let extras = app.catalog.library.filter {
-            $0.source == "kiwix" && !$0.isWikipedia && !$0.required && ($0.bytes ?? 0) > 0 && $0.onboarding != false
+            $0.source == "kiwix" && !$0.isWikipedia && !$0.required && ($0.bytes ?? 0) > 0
+                && ($0.onboarding != false || $0.recommended != nil)
         }
         return VStack(alignment: .leading, spacing: 8) {
             languageSection
@@ -374,10 +377,7 @@ struct OnboardingView: View {
                     CheckRow(selected: selectedExtras.contains(item.id)) {
                         toggle(item.id, in: &selectedExtras)
                     } content: {
-                        optionText(
-                            title: item.name, detail: item.description,
-                            meta: sizeLabel(
-                                item.bytes ?? 0, kiwixName: item.kiwixName ?? "", flavour: item.flavour ?? ""))
+                        optionText(title: item.name, detail: item.description, meta: sizeLabel(item))
                     }
                 }
             }
