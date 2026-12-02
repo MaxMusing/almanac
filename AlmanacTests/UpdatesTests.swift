@@ -52,6 +52,15 @@ final class UpdatesTests: XCTestCase {
         XCTAssertEqual(UpdateStatus.CycleOutcome(error: NSError(domain: NSURLErrorDomain, code: 1001)), .failed)
     }
 
+    func testUpdatesAreVerifiedBeforeExtraction() throws {
+        // The test host is the app, so this is the app's own Info.plist.
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "io.github.maxmusing.almanac")
+        let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? ""
+        try XCTSkipIf(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "updates are off in this build")
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "SUVerifyUpdateBeforeExtraction") as? Bool, true)
+        XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "SURequireSignedFeed"))
+    }
+
     func testDebugBuildsShowUpdatesAsUnavailable() {
         let updater = AppUpdater()
         XCTAssertFalse(updater.isAvailable, "tests run a Debug build")
