@@ -21,7 +21,7 @@ extension LibraryService {
     /// or line break. Line breaks in the HTML inside a paragraph are spaces, as on screen (Project
     /// Gutenberg wraps its HTML at about 70 columns); page numbers in the margin ("( 34 )") and
     /// footnote marks ("[22]") go. At most about `maxChars` characters (bytes of UTF-8).
-    nonisolated static func bookText(fromHTML html: String, maxChars: Int = maxBookChars) -> String {
+    nonisolated static func bookText(fromHTML html: String, maxChars: Int = LibraryService.maxBookChars) -> String {
         var scanner = BookTextScanner(html: Array(html.utf8), limit: maxChars)
         return scanner.run()
     }
