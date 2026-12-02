@@ -300,3 +300,17 @@ final class LibraryBrowserTests: XCTestCase {
         XCTAssertEqual(browser.route, .map)
     }
 }
+
+final class MapSchemeHandlerTests: XCTestCase {
+    func testPathSegmentsCantLeaveTheirFolder() {
+        for good in ["map.html", "Noto Sans Regular", "0-255.pbf", "light@2x.json", "..hidden", "a..b"] {
+            XCTAssertTrue(MapSchemeHandler.isSafeSegment(good), good)
+        }
+        for bad in ["", ".", "..", "../maps", "a/b", "/etc", "fonts\u{0}.pbf", "\u{0}"] {
+            XCTAssertFalse(MapSchemeHandler.isSafeSegment(bad), bad)
+        }
+        // Segments are percent-decoded before they're checked, so escapes can't sneak past.
+        XCTAssertFalse(MapSchemeHandler.isSafeSegment("%2E%2E".removingPercentEncoding!))
+        XCTAssertFalse(MapSchemeHandler.isSafeSegment("..%2F..%2Fdata".removingPercentEncoding!))
+    }
+}

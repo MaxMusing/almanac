@@ -262,6 +262,7 @@ final class MapSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Sendable 
         guard let kind = parts.first else { return (404, "text/plain", Data()) }
         switch kind {
         case "page" where parts.count == 2:
+            guard isSafeSegment(parts[1]) else { return (404, "text/plain", Data()) }
             let name = parts[1] as NSString
             guard let url = Bundle.main.url(forResource: name.deletingPathExtension, withExtension: name.pathExtension),
                 let data = try? Data(contentsOf: url)
@@ -276,6 +277,7 @@ final class MapSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Sendable 
             guard let tile = reader.tile(z: z, x: x, y: y) else { return (204, "application/x-protobuf", Data()) }
             return (200, "application/x-protobuf", tile)
         case "fonts" where parts.count == 3:
+            guard isSafeSegment(parts[1]), isSafeSegment(parts[2]) else { return (404, "text/plain", Data()) }
             let file = AppPaths.mapAssets.appendingPathComponent("fonts/\(parts[1])/\(parts[2])")
             guard let data = try? Data(contentsOf: file) else { return (204, "application/x-protobuf", Data()) }
             return (200, "application/x-protobuf", data)
@@ -284,11 +286,18 @@ final class MapSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Sendable 
             let name = parts[1].replacingOccurrences(of: "@2x", with: "")
             let base = (name as NSString).deletingPathExtension
             let ext = (name as NSString).pathExtension
+            guard isSafeSegment(parts[1]), isSafeSegment(base) else { return (404, "text/plain", Data()) }
             let file = AppPaths.mapAssets.appendingPathComponent("sprites/v4/\(base)@2x.\(ext)")
             guard let data = try? Data(contentsOf: file) else { return (404, "text/plain", Data()) }
             return (200, ext == "json" ? "application/json" : "image/png", data)
         default:
             return (404, "text/plain", Data())
         }
+    }
+
+    /// Whether a request's path segment (percent-decoded) can name a file: not empty, `.` or `..`,
+    /// and without `/` or NUL, so it can't climb out of the folder it's looked up in.
+    nonisolated static func isSafeSegment(_ segment: String) -> Bool {
+        !segment.isEmpty && segment != "." && segment != ".." && !segment.contains("/") && !segment.contains("\u{0}")
     }
 }
