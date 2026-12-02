@@ -29,6 +29,112 @@ final class OfflineTests: XCTestCase {
         try? await WKContentRuleListStore.default().removeContentRuleList(forIdentifier: id)
     }
 
+    // MARK: Content Security Policy on zim:// pages
+
+    func testPolicyKeepsPagesInTheArchive() {
+        let policy = ZimSchemeHandler.contentSecurityPolicy
+        XCTAssertEqual(
+            policy.components(separatedBy: "; "),
+            [
+                "default-src zim: data: blob: 'unsafe-inline' 'unsafe-eval'", "connect-src zim: data: blob:",
+                "img-src zim: data: blob:", "media-src zim: data: blob:", "font-src zim: data:", "frame-src zim:",
+                "object-src 'none'", "base-uri zim:", "form-action 'none'",
+            ])
+        XCTAssertFalse(policy.lowercased().contains("http"))
+        XCTAssertFalse(policy.contains("*"))
+        XCTAssertFalse(policy.contains("'self'"))
+    }
+
+    func testZimResponseHeaders() {
+        let policy = ZimSchemeHandler.contentSecurityPolicy
+        XCTAssertEqual(
+            ZimSchemeHandler.responseHeaders(mime: "text/html", length: 12),
+            ["Content-Type": "text/html; charset=utf-8", "Content-Length": "12", "Content-Security-Policy": policy])
+        XCTAssertEqual(
+            ZimSchemeHandler.responseHeaders(mime: "application/xhtml+xml", length: 3),
+            ["Content-Type": "application/xhtml+xml", "Content-Length": "3", "Content-Security-Policy": policy])
+        XCTAssertEqual(
+            ZimSchemeHandler.responseHeaders(mime: "image/svg+xml", length: 3),
+            ["Content-Type": "image/svg+xml", "Content-Length": "3", "Content-Security-Policy": policy])
+        // Subresources: the same charset rule as before (text and scripts are UTF-8), no policy.
+        XCTAssertEqual(
+            ZimSchemeHandler.responseHeaders(mime: "text/css", length: 5), ["Content-Type": "text/css; charset=utf-8", "Content-Length": "5"])
+        XCTAssertEqual(
+            ZimSchemeHandler.responseHeaders(mime: "application/javascript", length: 5),
+            ["Content-Type": "application/javascript; charset=utf-8", "Content-Length": "5"])
+        XCTAssertEqual(
+            ZimSchemeHandler.responseHeaders(mime: "image/png", length: 7), ["Content-Type": "image/png", "Content-Length": "7"])
+        XCTAssertEqual(
+            ZimSchemeHandler.responseHeaders(mime: "application/json", length: 0), ["Content-Type": "application/json", "Content-Length": "0"])
+    }
+
+    // MARK: Article loads wait for the rules
+
+    func testGateCompilesOnceForEveryWaiter() async {
+        var compiles = 0
+        var readied: [String] = []
+        let gate = RuleListGate<String>(
+            compile: {
+                compiles += 1
+                return "rules"
+            },
+            discard: { XCTFail("nothing to discard") },
+            ready: { readied.append($0) })
+        gate.start()
+        async let first = gate.wait()
+        async let second = gate.wait()
+        let results = await [first, second]
+        XCTAssertEqual(results, ["rules", "rules"])
+        XCTAssertEqual(compiles, 1)
+        XCTAssertEqual(readied, ["rules"])
+        // Instant once compiled.
+        let again = await gate.wait()
+        XCTAssertEqual(again, "rules")
+        XCTAssertEqual(gate.value, "rules")
+        XCTAssertFalse(gate.failed)
+    }
+
+    func testGateRetriesOnceAfterDiscardingTheCachedRules() async {
+        var steps: [String] = []
+        let gate = RuleListGate<String>(
+            compile: {
+                steps.append("compile")
+                if steps.count == 1 { throw CocoaError(.fileReadCorruptFile) }
+                return "rules"
+            },
+            discard: { steps.append("discard") })
+        let value = await gate.wait()
+        XCTAssertEqual(value, "rules")
+        XCTAssertEqual(steps, ["compile", "discard", "compile"])
+    }
+
+    func testGateBlocksAfterTwoFailuresAndTriesAgainLater() async {
+        var attempts = 0
+        var broken = true
+        var readied = 0
+        let gate = RuleListGate<String>(
+            compile: {
+                attempts += 1
+                if broken { throw CocoaError(.fileReadCorruptFile) }
+                return "rules"
+            },
+            discard: {},
+            ready: { _ in readied += 1 })
+        let blocked = await gate.wait()
+        XCTAssertNil(blocked)
+        XCTAssertTrue(gate.failed)
+        XCTAssertNil(gate.value)
+        XCTAssertEqual(attempts, 2)
+        XCTAssertEqual(readied, 0)
+
+        broken = false
+        let later = await gate.wait()
+        XCTAssertEqual(later, "rules")
+        XCTAssertFalse(gate.failed)
+        XCTAssertEqual(attempts, 3)
+        XCTAssertEqual(readied, 1)
+    }
+
     func testOnlyClickedWebLinksOpenInTheBrowser() {
         let types: [WKNavigationType] = [.linkActivated, .formSubmitted, .backForward, .reload, .formResubmitted, .other]
         func decide(_ url: String, _ type: WKNavigationType) -> ExternalNavigationPolicy.Decision {

@@ -302,7 +302,10 @@ struct ZimWebView: NSViewRepresentable {
     /// the main thread while they launch.
     static func prewarm() {
         guard warmer == nil else { return }
-        let wv = WKWebView(frame: .zero)
+        // The same data store as the article web views, so it warms the session they use.
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = ArticleRenderer.dataStore
+        let wv = WKWebView(frame: .zero, configuration: config)
         wv.loadHTMLString("<html></html>", baseURL: nil)
         warmer = wv
     }
@@ -331,7 +334,13 @@ struct ZimWebView: NSViewRepresentable {
             article = (archiveID, path)
             shownURL = nil
             ArticleLoadMonitor.shared.began(.reader, archiveID: archiveID, path: path)
-            webView.load(URLRequest(url: url))
+            OfflineContentRules.whenReady(
+                load: { [weak self, weak webView] in
+                    guard let self, let webView, self.article?.archiveID == archiveID, self.article?.path == path else { return }
+                    webView.load(URLRequest(url: url))
+                },
+                // Like a failed load: show what's there rather than wait forever.
+                blocked: { [weak self] in self?.reveal() })
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

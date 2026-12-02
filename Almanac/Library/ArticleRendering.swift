@@ -5,10 +5,16 @@ import WebKit
 enum ArticleRenderer {
     enum Mode { case inspector, page }
 
+    /// One store, kept in memory only, for every article web view (and the reader's prewarm), so a
+    /// Library page's scripts can't keep cookies, local storage or databases between launches.
+    @MainActor static let dataStore = WKWebsiteDataStore.nonPersistent()
+
     /// A web view that serves `zim://` content and applies Almanac's article styles before first paint.
+    /// Load articles in it through `OfflineContentRules.whenReady`.
     @MainActor
     static func makeWebView(mode: Mode, messageHandler: WKScriptMessageHandler? = nil) -> WKWebView {
         let config = WKWebViewConfiguration()
+        config.websiteDataStore = dataStore
         config.setURLSchemeHandler(ZimSchemeHandler(), forURLScheme: ZimSchemeHandler.scheme)
         let controller = config.userContentController
         OfflineContentRules.install(in: controller)
@@ -359,10 +365,8 @@ final class ZimSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Sendable 
                     return
                 }
                 let mime = resource.mime.components(separatedBy: ";").first ?? resource.mime
-                task.task.didReceive(
-                    URLResponse(
-                        url: url, mimeType: mime, expectedContentLength: resource.data.count,
-                        textEncodingName: mime.hasPrefix("text") || mime.hasSuffix("javascript") ? "utf-8" : nil))
+                let headers = Self.responseHeaders(mime: mime, length: resource.data.count)
+                task.task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!)
                 task.task.didReceive(resource.data)
                 task.task.didFinish()
             }
@@ -371,6 +375,28 @@ final class ZimSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Sendable 
 
     func webView(_ webView: WKWebView, stop urlSchemeTask: any WKURLSchemeTask) {
         stopped.insert(ObjectIdentifier(urlSchemeTask))
+    }
+
+    /// What a Library page may load: anything from the archive, inline and eval'd scripts and
+    /// styles (Wikipedia and Kiwix pages use them), data: and blob: URLs, and nothing else, so no
+    /// script on the page can reach the network or any other scheme.
+    nonisolated static let contentSecurityPolicy =
+        "default-src zim: data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src zim: data: blob:; img-src zim: data: blob:; "
+        + "media-src zim: data: blob:; font-src zim: data:; frame-src zim:; object-src 'none'; base-uri zim:; form-action 'none'"
+
+    /// Types a browser renders as a document of its own, which get the policy. Subresources don't need it.
+    nonisolated static let documentTypes: Set<String> = ["text/html", "application/xhtml+xml", "image/svg+xml"]
+
+    /// Text and scripts are read as UTF-8; everything else has no charset.
+    nonisolated static func isUTF8(_ mime: String) -> Bool {
+        mime.hasPrefix("text") || mime.hasSuffix("javascript")
+    }
+
+    /// The headers for a 200 answer with `length` bytes of `mime` (without parameters).
+    nonisolated static func responseHeaders(mime: String, length: Int) -> [String: String] {
+        var headers = ["Content-Type": isUTF8(mime) ? mime + "; charset=utf-8" : mime, "Content-Length": "\(length)"]
+        if documentTypes.contains(mime.lowercased()) { headers["Content-Security-Policy"] = contentSecurityPolicy }
+        return headers
     }
 
     private nonisolated static func read(zim: AlmanacZimLibrary, archiveID: String, path: String) -> Resource? {

@@ -342,8 +342,23 @@ final class ArticlePageController: NSObject, ObservableObject {
         ArticleLoadMonitor.shared.began(.page, archiveID: ref.archiveID, path: ref.path)
         requested.append(ref.archiveID + "/" + ref.path)
         if requested.count > 8 { requested.removeFirst() }
-        navigation = webView.load(URLRequest(url: url))
+        OfflineContentRules.whenReady(
+            load: { [weak self, url] in
+                guard let self, self.ref == ref else { return }
+                self.navigation = self.webView.load(URLRequest(url: url))
+            },
+            blocked: { [weak self] in self?.rulesUnavailable(ref) })
         watch(ref)
+    }
+
+    /// The offline rules couldn't be compiled, so the article wasn't loaded: "This page didn't
+    /// open", whose Try Again compiles them again.
+    private func rulesUnavailable(_ ref: ArticleRef) {
+        guard self.ref == ref, readyRef != ref else { return }
+        watchdog?.cancel()
+        problem = .stalled
+        readyRef = ref
+        ArticleLoadMonitor.shared.ended(.page, archiveID: ref.archiveID, path: ref.path, outcome: .missing)
     }
 
     private func watch(_ ref: ArticleRef) {

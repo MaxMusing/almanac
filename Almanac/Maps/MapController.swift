@@ -65,6 +65,8 @@ final class MapController: NSObject, ObservableObject {
 
     private(set) lazy var webView: WKWebView = {
         let config = WKWebViewConfiguration()
+        // Nothing on the map page keeps storage; nothing stays between launches.
+        config.websiteDataStore = ArticleRenderer.dataStore
         config.setURLSchemeHandler(MapSchemeHandler(), forURLScheme: MapSchemeHandler.scheme)
         config.userContentController.add(WeakScriptHandler(self), name: "almanac")
         OfflineContentRules.install(in: config.userContentController)
