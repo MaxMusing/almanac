@@ -201,3 +201,5 @@ Architecture, every make target, where data is stored, and the model and Library
 ## License
 
 Almanac is licensed under the [GPL-3.0](LICENSE), as required by libkiwix. Map data © OpenStreetMap contributors, from Protomaps.
+
+Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
