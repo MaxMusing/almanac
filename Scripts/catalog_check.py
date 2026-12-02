@@ -300,6 +300,84 @@ def check_library_structure(item: dict) -> list[str]:
     return errors
 
 
+RECOMMENDED_TIERS = ["always", "small", "medium", "large"]
+
+
+def check_rank(where: str, rank) -> list[str]:
+    """A place in the recommended Library: {"tier": one of RECOMMENDED_TIERS, "order": int >= 0}."""
+    if not isinstance(rank, dict):
+        return [f"{where}: needs {{tier, order}}"]
+    errors = []
+    if rank.get("tier") not in RECOMMENDED_TIERS:
+        errors.append(f"{where}: tier {rank.get('tier')!r} is not one of {RECOMMENDED_TIERS}")
+    order = rank.get("order")
+    if not isinstance(order, int) or isinstance(order, bool) or order < 0:
+        errors.append(f"{where}: order must be a whole number >= 0")
+    return errors
+
+
+def check_recommended(data: dict) -> list[str]:
+    """Offline: the recommended Library's ranking (see docs/MAINTAINING.md and RecommendedLibrary.swift)."""
+    errors: list[str] = []
+    places: dict[tuple, str] = {}
+
+    def claim(rank: dict, name: str) -> None:
+        key = (rank.get("tier"), rank.get("order"))
+        if key in places and places[key] != name:
+            errors.append(f"{name}: shares tier {key[0]} order {key[1]} with {places[key]}; give each its own order")
+        places.setdefault(key, name)
+
+    wiki_ranks = set()
+    for item in data.get("library") or []:
+        rec = item.get("recommended")
+        if rec is None:
+            continue
+        ident = item.get("id")
+        errors += check_rank(f"{ident}.recommended", rec)
+        upgrade = rec.get("upgrade") if isinstance(rec, dict) else None
+        if item.get("chooseOne") is not None:
+            choose = item["chooseOne"]
+            if "text" not in choose:
+                errors.append(f"{ident}: a recommended Wikipedia needs a text edition")
+            if upgrade is not None:
+                errors += check_rank(f"{ident}.recommended.upgrade", upgrade)
+                if "images" not in choose:
+                    errors.append(f"{ident}: recommended.upgrade needs an images edition")
+                elif isinstance(rec, dict) and rec.get("tier") in RECOMMENDED_TIERS and upgrade.get("tier") in RECOMMENDED_TIERS:
+                    if RECOMMENDED_TIERS.index(upgrade["tier"]) < RECOMMENDED_TIERS.index(rec["tier"]):
+                        errors.append(f"{ident}: recommended.upgrade can't rank above the text edition")
+            wiki_ranks.add(json.dumps(rec, sort_keys=True))
+            if isinstance(rec, dict):
+                claim(rec, "Wikipedia")
+                if isinstance(upgrade, dict):
+                    claim(upgrade, "Wikipedia with images")
+        else:
+            if upgrade is not None:
+                errors.append(f"{ident}: only a Wikipedia (chooseOne) has recommended.upgrade")
+            if isinstance(rec, dict):
+                claim(rec, ident)
+
+    wikipedias = [i for i in data.get("library") or [] if i.get("chooseOne") is not None]
+    if wiki_ranks and (len(wiki_ranks) > 1 or any(i.get("recommended") is None for i in wikipedias)):
+        errors.append("every Wikipedia must have the same recommended rank (only the user's language is used)")
+
+    maps = data.get("recommendedMaps")
+    if maps is not None:
+        for key in ("region", "nearby"):
+            if maps.get(key) is not None:
+                errors += check_rank(f"recommendedMaps.{key}", maps[key])
+                if isinstance(maps[key], dict):
+                    claim(maps[key], f"recommendedMaps.{key}")
+        limit = maps.get("nearbyLimit")
+        if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 20):
+            errors.append("recommendedMaps.nearbyLimit must be a whole number from 0 to 20")
+        unknown = set(maps) - {"region", "nearby", "nearbyLimit"}
+        if unknown:
+            errors.append(f"recommendedMaps: unknown keys {sorted(unknown)}")
+    return errors
+
+
+    """Flavour → size of the current file for a Kiwix name."""
 def opds_flavours(name: str) -> dict[str, tuple[int, str]]:
     """Flavour → size and file name of the current file for a Kiwix name."""
     url = f"https://opds.library.kiwix.org/catalog/v2/entries?count=20&name={urllib.parse.quote(name)}"
@@ -674,6 +752,8 @@ def main() -> int:
             errors.extend(check_library_structure(lib))
             if not offline:
                 errors.extend(check_library(lib))
+    print("- recommended Library")
+    errors.extend(check_recommended(data))
     print(f"- {len(maps)} map packs")
     errors.extend(check_maps_together(maps))
     if not offline:

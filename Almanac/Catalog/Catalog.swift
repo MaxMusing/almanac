@@ -6,6 +6,8 @@ struct Catalog: Codable, Sendable {
     var models: [CatalogModel]
     var library: [CatalogLibraryItem]
     var mapAssets: CatalogMapAssets?
+    /// Where the suggested map region and the packs around it rank in the recommended Library.
+    var recommendedMaps: CatalogRecommendedMaps?
 }
 
 struct CatalogModel: Codable, Identifiable, Sendable {
@@ -81,6 +83,9 @@ struct CatalogLibraryItem: Codable, Identifiable, Sendable {
     /// Earlier, smaller editions that still count as installed (WikiMed's "mini"): they keep
     /// working, and Settings offers the current one.
     var earlier: [CatalogZimVariant]?
+    /// Where it ranks in the Library onboarding recommends (`RecommendedLibrary`); nil when it
+    /// is never recommended.
+    var recommended: CatalogRecommendation?
 }
 
 extension CatalogLibraryItem {
@@ -140,6 +145,43 @@ struct CatalogMapRegion: Codable, Hashable, Sendable {
 struct CatalogMapAssets: Codable, Sendable {
     var base: String
     var files: [CatalogFile]
+}
+
+/// The tiers of the recommended Library, most valuable per GB first.
+enum RecommendedTier: String, Codable, CaseIterable, Comparable, Sendable {
+    /// The floor: what Almanac needs to be useful at all.
+    case always
+    case small
+    case medium
+    case large
+
+    static func < (a: Self, b: Self) -> Bool {
+        allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)!
+    }
+}
+
+/// A place in the recommended Library: a tier, then `order` within it (lower first).
+struct CatalogRank: Codable, Hashable, Sendable {
+    var tier: RecommendedTier
+    var order: Int
+}
+
+/// A Library item's place in the recommended Library. A Wikipedia ranks its text-only edition
+/// here, and the edition with images as an `upgrade` that replaces it when the extra space fits.
+struct CatalogRecommendation: Codable, Hashable, Sendable {
+    var tier: RecommendedTier
+    var order: Int
+    var upgrade: CatalogRank?
+
+    var rank: CatalogRank { CatalogRank(tier: tier, order: order) }
+}
+
+/// The map packs the recommended Library adds besides the ranked items: the suggested region
+/// (`ContentSuggestion.mapRegion`) and up to `nearbyLimit` packs next to it on the same continent.
+struct CatalogRecommendedMaps: Codable, Sendable {
+    var region: CatalogRank?
+    var nearby: CatalogRank?
+    var nearbyLimit: Int?
 }
 
 struct CatalogZimVariant: Codable, Equatable, Sendable {

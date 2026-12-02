@@ -451,6 +451,14 @@
         "flavour": "full",
         "bytes": 364603392,
         "label": "Wikipedia 100 (test)"
+      },
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
       }
     },
     {
@@ -473,7 +481,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-fr",
@@ -495,7 +511,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-de",
@@ -517,7 +541,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-it",
@@ -539,7 +571,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-pt",
@@ -561,7 +601,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-nl",
@@ -583,7 +631,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-pl",
@@ -605,7 +661,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-ru",
@@ -627,7 +691,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-uk",
@@ -649,7 +721,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-ja",
@@ -671,7 +751,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-zh",
@@ -693,7 +781,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-ko",
@@ -715,7 +811,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-ar",
@@ -737,7 +841,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-he",
@@ -759,7 +871,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-fa",
@@ -781,7 +901,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-tr",
@@ -803,7 +931,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-hi",
@@ -825,7 +961,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-bn",
@@ -847,7 +991,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-id",
@@ -869,7 +1021,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-vi",
@@ -891,7 +1051,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-th",
@@ -913,7 +1081,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-sv",
@@ -935,7 +1111,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-nb",
@@ -957,7 +1141,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-da",
@@ -979,7 +1171,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-fi",
@@ -1001,7 +1201,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-cs",
@@ -1023,7 +1231,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-el",
@@ -1045,7 +1261,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-hu",
@@ -1067,7 +1291,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-ro",
@@ -1089,7 +1321,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-ca",
@@ -1111,7 +1351,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-ms",
@@ -1133,7 +1381,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-bg",
@@ -1155,7 +1411,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikipedia-sw",
@@ -1177,7 +1441,15 @@
           "label": "With images"
         }
       },
-      "default": "text"
+      "default": "text",
+      "recommended": {
+        "tier": "small",
+        "order": 10,
+        "upgrade": {
+          "tier": "large",
+          "order": 10
+        }
+      }
     },
     {
       "id": "wikimed",
@@ -1194,7 +1466,11 @@
           "flavour": "mini",
           "bytes": 174351360
         }
-      ]
+      ],
+      "recommended": {
+        "tier": "always",
+        "order": 20
+      }
     },
     {
       "id": "ifixit",
@@ -1204,7 +1480,11 @@
       "kiwixName": "ifixit_en_all",
       "flavour": "",
       "bytes": 3570696192,
-      "description": "Repair guides"
+      "description": "Repair guides",
+      "recommended": {
+        "tier": "medium",
+        "order": 30
+      }
     },
     {
       "id": "wikivoyage",
@@ -1214,7 +1494,11 @@
       "kiwixName": "wikivoyage_en_all",
       "flavour": "maxi",
       "bytes": 1071168673,
-      "description": "Travel guide"
+      "description": "Travel guide",
+      "recommended": {
+        "tier": "medium",
+        "order": 40
+      }
     },
     {
       "id": "appropriate-technology",
@@ -1382,6 +1666,10 @@
           "maxzoom": 8
         },
         "overview": true
+      },
+      "recommended": {
+        "tier": "always",
+        "order": 30
       }
     },
     {
@@ -9203,6 +9491,17 @@
       }
     }
   ],
+  "recommendedMaps": {
+    "region": {
+      "tier": "always",
+      "order": 40
+    },
+    "nearby": {
+      "tier": "large",
+      "order": 20
+    },
+    "nearbyLimit": 6
+  },
   "mapAssets": {
     "base": "https://raw.githubusercontent.com/protomaps/basemaps-assets/028c18f713baecad011301ff7a69acc39bcc2ae7/",
     "files": [
