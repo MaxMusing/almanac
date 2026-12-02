@@ -64,7 +64,7 @@ A model is worth evaluating when it:
   Mixture-of-experts models (`A3B`, `A4B`) answer much faster than dense models of the same size, which matters more than a small quality gain.
 - **Has a license that allows redistribution and use**, such as Apache-2.0 or MIT. Read the license on the base model's card, not only the conversion's. Avoid licenses with usage caps or acceptance gates, because Almanac downloads without a Hugging Face login.
 - **Supports tool calling in its chat template.** Almanac searches the Library through tool calls. The repo must ship `chat_template.jinja` (or a template in `tokenizer_config.json`) that renders tools. Models without one can't search.
-- **Loads in mlx-swift-lm.** The architecture must be supported by the `MLXLLM`/`MLXVLM` version Almanac pins in `project.yml`. Check the mlx-swift-lm release notes if the architecture is new.
+- **Loads in mlx-swift-lm.** The architecture must be supported by the `MLXLLM`/`MLXVLM` version Almanac pins in `Package.resolved`. Check the mlx-swift-lm release notes if the architecture is new.
 
 ### Evaluating
 
@@ -123,6 +123,29 @@ Map packs are regional extracts of Protomaps' daily OpenStreetMap builds, hosted
 
 Keep older `maps-*` releases while shipped versions of Almanac still point at them.
 
+## Swift packages
+
+`project.yml` says which packages Almanac uses and the lowest version of each (`from:`).
+`Package.resolved` at the repository root pins the exact version and commit of every package,
+including the ones they pull in, and every build uses exactly those: `make gen` copies it into the
+generated project and `make build`, `make test` and `Scripts/release.sh` pass
+`-onlyUsePackageVersionsFromResolvedFile`, so nothing moves to a newer version on its own. A build
+fails instead of resolving if `project.yml` and `Package.resolved` disagree (say, after adding a
+package).
+
+To update, quarterly or when a package has a fix you want:
+
+1. `make update-packages`. It resolves from scratch to the newest versions `project.yml` allows,
+   writes the result to `Package.resolved` and prints `git diff --stat Package.resolved`. After
+   adding, removing or changing a package in `project.yml`, run it too.
+2. Read the diff: every version that moved, and whether any package or dependency is new. Skim the
+   release notes of anything that moved, and be wary of a new transitive dependency.
+3. `make test`, `make test-e2e` and a UI tour (`Scripts/ui-tour.sh`).
+4. Update [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) for any version or license that
+   changed, then commit `Package.resolved` (with `project.yml` if it changed) in one commit.
+
+Never edit `Package.resolved` by hand.
+
 ## Releases
 
 See [RELEASING.md](RELEASING.md) for cutting a release, ad-hoc signing and Sparkle updates.
@@ -143,7 +166,7 @@ Each entry names the component, version, license and copyright holder, read from
 - [ ] Look for better models in each memory tier, and evaluate any promising ones.
 - [ ] Update Library `bytes`, and check the test fixture and Top 100 fallback URLs still resolve.
 - [ ] Rebuild map packs if Protomaps has a meaningfully newer build.
-- [ ] Bump Swift packages (`project.yml`) and CoreKiwix, then run `make test`, `make test-e2e` and a UI tour (`Scripts/ui-tour.sh`).
+- [ ] Bump Swift packages (`make update-packages`, see [Swift packages](#swift-packages)) and CoreKiwix, then run `make test`, `make test-e2e` and a UI tour (`Scripts/ui-tour.sh`).
 - [ ] Re-check licenses for anything that changed and update `THIRD_PARTY_NOTICES.md`.
 - [ ] `make catalog-check` passes, and a fresh install works from onboarding to a cited answer.
 - [ ] Cut a release.

@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: bootstrap gen build run test test-e2e lint format catalog-check update-maps release dmg dmg-background clean help
+.PHONY: bootstrap gen build run test test-e2e lint format catalog-check update-maps update-packages release dmg dmg-background clean help
 
 APP_NAME := Almanac
 BUNDLE_ID := io.github.maxmusing.almanac
@@ -8,6 +8,9 @@ CONFIG ?= Debug
 SCHEME := Almanac
 PROJECT := Almanac.xcodeproj
 APP_PATH := $(DERIVED)/Build/Products/$(CONFIG)/$(APP_NAME).app
+# Where Xcode reads the package pins; generated, so `make gen` copies the committed
+# Package.resolved here (Scripts/sync-package-resolved.sh).
+PROJECT_RESOLVED := $(PROJECT)/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 help:
 	@echo "Almanac make targets:"
@@ -21,6 +24,8 @@ help:
 	@echo "  format         swift-format in place"
 	@echo "  catalog-check  validate catalog.json"
 	@echo "  update-maps    build map packs, host them on the maps release, pin them in catalog.json"
+	@echo "  update-packages resolve Swift packages to the newest versions project.yml allows and"
+	@echo "                 write them to Package.resolved (review the diff, then make test)"
 	@echo "  release        dist/Almanac.dmg, ad-hoc signed (VERSION=0.1.0 optional;"
 	@echo "                 see docs/RELEASING.md)"
 	@echo "  dmg            preview the DMG window: package an existing app (APP=…, default"
@@ -50,7 +55,8 @@ bootstrap:
 gen:
 	@echo "==> xcodegen"
 	@xcodegen generate
-	@echo "Generated $(PROJECT)"
+	@bash Scripts/sync-package-resolved.sh
+	@echo "Generated $(PROJECT) (Swift packages pinned by Package.resolved)"
 
 build: gen
 	@echo "==> Building $(CONFIG)"
@@ -63,6 +69,7 @@ build: gen
 		-destination 'platform=macOS,arch=arm64' \
 		-skipMacroValidation \
 		-skipPackagePluginValidation \
+		-onlyUsePackageVersionsFromResolvedFile \
 		ONLY_ACTIVE_ARCH=YES \
 		CODE_SIGNING_ALLOWED=NO \
 		build
@@ -83,6 +90,7 @@ test: gen
 		-destination 'platform=macOS,arch=arm64' \
 		-skipMacroValidation \
 		-skipPackagePluginValidation \
+		-onlyUsePackageVersionsFromResolvedFile \
 		CODE_SIGNING_ALLOWED=NO \
 		test
 	@echo "==> Catalog structure"
@@ -106,6 +114,23 @@ catalog-check:
 
 update-maps:
 	@bash Scripts/update-maps.sh $(ARGS)
+
+# The one way Package.resolved changes: resolve from scratch (no pins) to the newest versions
+# project.yml allows, into the same package clones the build uses, and copy the result back.
+update-packages:
+	@echo "==> xcodegen"
+	@xcodegen generate
+	@rm -f $(PROJECT_RESOLVED)
+	@echo "==> Resolving Swift packages"
+	@mkdir -p $(DERIVED)
+	@xcodebuild -resolvePackageDependencies \
+		-project $(PROJECT) \
+		-scheme $(SCHEME) \
+		-clonedSourcePackagesDirPath $(DERIVED)/SourcePackages
+	@test -f $(PROJECT_RESOLVED) || (echo "error: xcodebuild didn't write $(PROJECT_RESOLVED)" >&2; exit 1)
+	@cp $(PROJECT_RESOLVED) Package.resolved
+	@echo "==> Package.resolved changes (review them, then run make test):"
+	@git diff --stat Package.resolved
 
 release:
 	@VERSION="$(VERSION)" BUILD="$(BUILD)" bash Scripts/release.sh

@@ -13,6 +13,7 @@ make test           # unit tests
 make test-e2e       # tiny model + WikiMed mini ZIM (needs fixtures)
 make lint           # swift-format --lint + design and accessibility rules
 make catalog-check  # validate catalog/catalog.json
+make update-packages # re-resolve Swift packages into Package.resolved
 make release VERSION=0.1.0   # dist/Almanac.dmg — see docs/RELEASING.md
 ```
 
@@ -28,6 +29,7 @@ make release VERSION=0.1.0   # dist/Almanac.dmg — see docs/RELEASING.md
 ## Rules
 
 - Never open the Xcode GUI; always `xcodegen` + `xcodebuild`.
+- Swift package versions are pinned in the root `Package.resolved`; builds use only those. Never hand-edit it or let Xcode re-resolve; change versions with `make update-packages`, review the diff, run tests.
 - Apple Silicon only, 16 GB minimum.
 - Internal disk only: `~/Library/Application Support/Almanac`.
 - UI terms: Library, Update, Ask anything. No model knobs.

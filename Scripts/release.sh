@@ -207,6 +207,8 @@ echo "Almanac $VERSION (CFBundleShortVersionString $MARKETING_VERSION, build $BU
 
 step "Building Release (arm64)"
 xcodegen generate
+# Build exactly the Swift package versions committed in Package.resolved.
+bash Scripts/sync-package-resolved.sh
 xcodebuild \
   -project "$APP_NAME.xcodeproj" \
   -scheme "$APP_NAME" \
@@ -215,6 +217,7 @@ xcodebuild \
   -destination 'platform=macOS,arch=arm64' \
   -skipMacroValidation \
   -skipPackagePluginValidation \
+  -onlyUsePackageVersionsFromResolvedFile \
   ARCHS=arm64 \
   ONLY_ACTIVE_ARCH=YES \
   CODE_SIGNING_ALLOWED=NO \

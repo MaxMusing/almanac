@@ -34,16 +34,16 @@ Almanac links CoreKiwix 14.2.1-2, the Kiwix library for reading ZIM files, as pu
 - **JSON for Modern C++** 3.11.3, MIT, © 2013-2022 Niels Lohmann
 - **{fmt}** 12.1.0, MIT, © 2012-present Victor Zverovich and {fmt} contributors
 - **Swift Transformers** 1.4, Apache-2.0, © 2022 Hugging Face SAS. [github.com/huggingface/swift-transformers](https://github.com/huggingface/swift-transformers)
-- **Swift Jinja** 3.2, Apache-2.0, © 2022 Hugging Face SAS. [github.com/huggingface/swift-jinja](https://github.com/huggingface/swift-jinja)
-- **Swift Hugging Face** 1.0, Apache-2.0, © 2025 Hugging Face SAS
-- **yyjson** 0.12, MIT, © 2020 YaoYuan
-- **EventSource** 1.6, MIT, © 2025 Mattt
+- **Swift Jinja** 3.2.1, Apache-2.0, © 2022 Hugging Face SAS. [github.com/huggingface/swift-jinja](https://github.com/huggingface/swift-jinja)
+- **Swift Hugging Face** 1.0.1, Apache-2.0, © 2025 Hugging Face SAS
+- **yyjson** 0.13, MIT, © 2020 YaoYuan
+- **EventSource** 1.6.1, MIT, © 2025 Mattt
 - **Swift Numerics**, **Swift Collections**, **Swift Crypto** and **Swift ASN.1**, Apache-2.0 (with the Swift Runtime Library Exception where noted), © the Swift.org project authors and the SwiftCrypto project authors
 
 ### Storage and updates
 
-- **GRDB.swift** 7.12, MIT, © 2015-2025 Gwendal Roué. [github.com/groue/GRDB.swift](https://github.com/groue/GRDB.swift)
-- **Sparkle** 2.10, MIT, © 2006-2013 Andy Matuschak, © 2009-2013 Elgato Systems GmbH, © 2011-2014 Kornel Lesiński, © 2015-2017 Mayur Pawashe, © 2014 C.W. Betts, © 2014 Petroules Corporation, © 2014 Big Nerd Ranch. It includes bsdiff (BSD-2-Clause, © 2003-2005 Colin Percival), sais-lite (MIT, © 2008-2010 Yuta Mori), ed25519 (Zlib, © 2015 Orson Peters) and SUSignatureVerifier (BSD-2-Clause, © 2011 Mark Hamlin). [sparkle-project.org](https://sparkle-project.org)
+- **GRDB.swift** 7.12.1, MIT, © 2015-2025 Gwendal Roué. [github.com/groue/GRDB.swift](https://github.com/groue/GRDB.swift)
+- **Sparkle** 2.10.1, MIT, © 2006-2013 Andy Matuschak, © 2009-2013 Elgato Systems GmbH, © 2011-2014 Kornel Lesiński, © 2015-2017 Mayur Pawashe, © 2014 C.W. Betts, © 2014 Petroules Corporation, © 2014 Big Nerd Ranch. It includes bsdiff (BSD-2-Clause, © 2003-2005 Colin Percival), sais-lite (MIT, © 2008-2010 Yuta Mori), ed25519 (Zlib, © 2015 Orson Peters) and SUSignatureVerifier (BSD-2-Clause, © 2011 Mark Hamlin). [sparkle-project.org](https://sparkle-project.org)
 
 ### Maps
 
