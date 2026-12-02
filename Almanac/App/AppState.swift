@@ -48,6 +48,10 @@ final class AppState: ObservableObject {
             unsupportedDevice = true
         }
         library.refreshFromDisk()
+        // A current edition that was opened just before Almanac quit, with the earlier one still here.
+        for item in catalog.library where item.earlier != nil && isOpen(item.variants) {
+            removeEarlierEditions(of: item)
+        }
         maps.configure(catalog: catalog)
         let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         restoreDownloads(resume: !UITour.isActive && !isTestHost)
@@ -208,6 +212,16 @@ final class AppState: ObservableObject {
             }
             return
         }
+        if item.members != nil, variant == nil {
+            // An item made of several files gets them one at a time, each as its own download:
+            // the first one not on this Mac, and the next once that one is open.
+            guard let next = item.nextMember(existing: { Self.onDisk($0) }) else {
+                openMembers(of: item)
+                return
+            }
+            getLibraryItem(item, variant: next)
+            return
+        }
         let name = variant?.kiwixName ?? item.kiwixName
         guard let name else { return }
         let flavour = variant?.flavour ?? item.flavour ?? ""
@@ -226,11 +240,67 @@ final class AppState: ObservableObject {
                     name: name, flavour: flavour, label: label, bytes: bytes, itemID: groupID)
                 downloads.forget(groupID)
                 try library.open(url: url)
+                if item.earlier != nil, url.lastPathComponent.hasPrefix(CatalogZimVariant(kiwixName: name, flavour: flavour, bytes: 0).filePrefix) {
+                    removeEarlierEditions(of: item)
+                }
+                // The next file of an item made of several. Only once this one is where it's looked
+                // for, so a file named unexpectedly can't start the same download again and again.
+                if item.members != nil, DownloadManager.existingZim(named: name, flavour: flavour) != nil {
+                    getLibraryItem(item)
+                }
             } catch {
                 guard !DownloadManager.isCancellation(error) else { return }
                 Self.log.error("Library \(groupID, privacy: .public) failed: \(String(describing: error), privacy: .public)")
             }
         }
+    }
+
+    /// Whether a Library file of a Kiwix name and flavour is on this Mac.
+    static func onDisk(_ variant: CatalogZimVariant) -> Bool {
+        DownloadManager.existingZim(named: variant.kiwixName, flavour: variant.flavour) != nil
+    }
+
+    private func isOpen(_ variants: [CatalogZimVariant]) -> Bool {
+        variants.contains { library.item(kiwixName: $0.kiwixName, flavour: $0.flavour) != nil }
+    }
+
+    /// Opens the files of an item made of several that are on this Mac but not open yet.
+    private func openMembers(of item: CatalogLibraryItem) {
+        for member in item.members ?? [] where !isOpen([member]) {
+            guard let url = DownloadManager.existingZim(named: member.kiwixName, flavour: member.flavour) else { continue }
+            do {
+                try library.open(url: url)
+            } catch {
+                Self.log.error("Opening \(url.lastPathComponent, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    /// Once the current edition is open, an earlier, smaller one (WikiMed's "mini") would only
+    /// repeat its search results, so it goes.
+    private func removeEarlierEditions(of item: CatalogLibraryItem) {
+        for old in item.earlier ?? [] {
+            if let open = library.item(kiwixName: old.kiwixName, flavour: old.flavour) {
+                library.close(id: open.id, deleteFile: true)
+            }
+            while let file = DownloadManager.existingZim(named: old.kiwixName, flavour: old.flavour) {
+                guard (try? FileManager.default.removeItem(at: file)) != nil else { break }
+            }
+        }
+    }
+
+    /// Removes every file of a Library item (all of them, for an item made of several, and an
+    /// earlier edition).
+    func removeLibraryItem(_ item: CatalogLibraryItem) {
+        for edition in item.editions {
+            if let open = library.item(kiwixName: edition.kiwixName, flavour: edition.flavour) {
+                library.close(id: open.id, deleteFile: true)
+            }
+            while let file = DownloadManager.existingZim(named: edition.kiwixName, flavour: edition.flavour) {
+                guard (try? FileManager.default.removeItem(at: file)) != nil else { break }
+            }
+        }
+        objectWillChange.send()
     }
 
     // MARK: Pause, resume, cancel
@@ -277,9 +347,12 @@ final class AppState: ObservableObject {
                 }
             case .library:
                 if let item = catalog.library.first(where: { $0.id == record.catalogID }) {
-                    let variants = [item.testVariant].compactMap { $0 } + (item.chooseOne?.values.map { $0 } ?? [])
-                    let variant = variants.first { $0.kiwixName == record.kiwixName && $0.flavour == record.flavour }
-                    action = { [weak self] in self?.getLibraryItem(item, variant: variant) }
+                    // A Wikipedia edition, or a file of an item made of several (single items have none).
+                    let variant = item.variants.first { $0.kiwixName == record.kiwixName && $0.flavour == record.flavour }
+                    // A file that is no longer one of the item's has left the catalog.
+                    if item.members == nil || variant != nil {
+                        action = { [weak self] in self?.getLibraryItem(item, variant: variant) }
+                    }
                 }
             }
             guard let action else {

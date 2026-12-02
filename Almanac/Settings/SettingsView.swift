@@ -208,7 +208,7 @@ struct LibraryPane: View {
             wikipediaSection
 
             SettingsGroup {
-                ForEach(app.catalog.library.filter { $0.source == "kiwix" && !$0.isWikipedia }) { item in
+                ForEach(app.catalog.library.filter { $0.source == "kiwix" && !$0.isWikipedia && $0.group == nil }) { item in
                     row(item)
                 }
                 ForEach(otherItems, id: \.id) { other in
@@ -229,6 +229,10 @@ struct LibraryPane: View {
             }
             .buttonStyle(GhostButtonStyle())
             .padding(.top, 8)
+
+            ForEach(app.catalog.libraryGroups, id: \.self) { group in
+                groupSection(group)
+            }
 
             SettingsGroup {
                 SettingsRow(
@@ -274,19 +278,43 @@ struct LibraryPane: View {
         }
     }
 
+    /// A section of catalog items after the main list, e.g. "Know-how".
+    private func groupSection(_ group: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: CatalogLibraryItem.groupTitle(group))
+                .padding(.leading, 4)
+            SettingsGroup {
+                ForEach(app.catalog.library.filter { $0.source == "kiwix" && $0.group == group }) { item in
+                    row(item)
+                }
+            }
+        }
+        .padding(.top, 24)
+    }
+
     /// Open archives that aren't in the catalog, e.g. ZIMs the user added.
     private var otherItems: [(id: String, title: String, path: URL)] {
         library.openItems.filter { open in
-            !app.catalog.library.contains { item in installed(item)?.id == open.id }
+            !app.catalog.library.contains { item in archives(item).contains { $0.id == open.id } }
         }
     }
 
-    private func installed(_ item: CatalogLibraryItem) -> (id: String, title: String, path: URL)? {
-        item.variants.lazy.compactMap { library.item(kiwixName: $0.kiwixName, flavour: $0.flavour) }.first
+    /// The open archives of an item: its editions or files, and an earlier edition.
+    private func archives(_ item: CatalogLibraryItem) -> [(id: String, title: String, path: URL)] {
+        item.editions.compactMap { library.item(kiwixName: $0.kiwixName, flavour: $0.flavour) }
     }
 
+    private func installed(_ item: CatalogLibraryItem) -> (id: String, title: String, path: URL)? {
+        archives(item).first
+    }
+
+    private func isOpen(_ variant: CatalogZimVariant) -> Bool {
+        library.item(kiwixName: variant.kiwixName, flavour: variant.flavour) != nil
+    }
+
+    /// Its download, if one is going, paused or failed (one of its files', for an item made of several).
     private func activeGroup(_ item: CatalogLibraryItem) -> DownloadGroup? {
-        downloads.groups.first { $0.id == item.id || $0.id.hasPrefix(item.id + ":") }
+        downloads.groups.first { ($0.id == item.id || $0.id.hasPrefix(item.id + ":")) && $0.state != .done }
     }
 
     private func preferredVariant(_ item: CatalogLibraryItem) -> CatalogZimVariant? {
@@ -302,9 +330,11 @@ struct LibraryPane: View {
 
     @ViewBuilder private func row(_ item: CatalogLibraryItem, suggested: Bool = false) -> some View {
         let group = activeGroup(item)
+        let state = item.installState { isOpen($0) }
         if let group, group.isUnfinished {
-            SettingsRow(title: title(item), subtitle: group.statusText, progress: group.barFraction) {
-                DownloadRowControls(group: group)
+            let shown = item.overallProgress(group) { isOpen($0) }
+            SettingsRow(title: title(item), subtitle: shown.statusText, progress: shown.barFraction) {
+                DownloadRowControls(group: shown)
             }
         } else if let group, group.state == .failed {
             SettingsRow(
@@ -315,6 +345,28 @@ struct LibraryPane: View {
                         .buttonStyle(SecondaryButtonStyle())
                     DownloadCancelButton(ids: [group.id])
                 }
+            }
+        } else if case .partial = state {
+            // A download stopped between its files: Get fetches the rest.
+            SettingsRow(title: title(item), subtitle: "Partly downloaded · \(Format.bytes(state.missingBytes)) to go") {
+                HStack(spacing: 6) {
+                    Button("Get") { app.getLibraryItem(item) }
+                        .buttonStyle(SecondaryButtonStyle())
+                    removeMenu(item)
+                }
+            }
+        } else if case .earlier = state, let open = installed(item) {
+            // A smaller edition from before (WikiMed's "mini"): it works, and the current one is offered.
+            SettingsRow(title: title(item), subtitle: "Smaller edition · Full version \(Format.bytes(item.bytes ?? 0))") {
+                HStack(spacing: 6) {
+                    Button("Get full version") { app.getLibraryItem(item) }
+                        .buttonStyle(SecondaryButtonStyle())
+                    removeMenu(id: open.id)
+                }
+            }
+        } else if item.members != nil, state == .installed {
+            SettingsRow(title: title(item), subtitle: Format.bytes(fileBytes(archives(item)))) {
+                removeMenu(item)
             }
         } else if let open = installed(item) {
             SettingsRow(title: title(item), subtitle: subtitle(for: item, open: open)) {
@@ -346,9 +398,25 @@ struct LibraryPane: View {
         library.edition(archiveID: open.id)
     }
 
+    /// What the files of an item made of several take up on disk.
+    private func fileBytes(_ archives: [(id: String, title: String, path: URL)]) -> Int64 {
+        archives.reduce(0) { total, archive in
+            total + Int64((try? archive.path.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+    }
+
     private func removeMenu(id: String) -> some View {
+        removeMenu(name: library.displayName(archiveID: id)) { library.close(id: id, deleteFile: true) }
+    }
+
+    /// Remove for a catalog item: all of its files.
+    private func removeMenu(_ item: CatalogLibraryItem) -> some View {
+        removeMenu(name: item.name) { app.removeLibraryItem(item) }
+    }
+
+    private func removeMenu(name: String, remove: @escaping () -> Void) -> some View {
         Menu {
-            Button("Remove from This Mac", role: .destructive) { library.close(id: id, deleteFile: true) }
+            Button("Remove from This Mac", role: .destructive, action: remove)
         } label: {
             Icon(.dotsThree, size: DS.IconSize.m, weight: .bold)
                 .foregroundStyle(DS.Color.textSecondary)
@@ -359,7 +427,7 @@ struct LibraryPane: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .help("More")
-        .accessibilityLabel("More for \(library.displayName(archiveID: id))")
+        .accessibilityLabel("More for \(name)")
     }
 
     private func pickZim() {

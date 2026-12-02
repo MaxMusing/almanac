@@ -73,6 +73,14 @@ struct CatalogLibraryItem: Codable, Identifiable, Sendable {
     var onboarding: Bool?
     /// The language of a Wikipedia offered in several (ISO 639-1, e.g. "de").
     var language: String?
+    /// The section of Settings › Library it's listed in (e.g. "know-how"); nil for the main list.
+    var group: String?
+    /// The Library files of an item made of several (no `kiwixName` of its own): one row, one
+    /// Get, one size and one Remove for all of them. `bytes` is their sum, for showing.
+    var members: [CatalogZimVariant]?
+    /// Earlier, smaller editions that still count as installed (WikiMed's "mini"): they keep
+    /// working, and Settings offers the current one.
+    var earlier: [CatalogZimVariant]?
 }
 
 extension CatalogLibraryItem {
@@ -82,8 +90,10 @@ extension CatalogLibraryItem {
     /// The language of a Wikipedia; the original entry is English.
     var wikipediaLanguage: String { language ?? "en" }
 
-    /// Every edition this item can install, for spotting one already on disk.
+    /// Every edition this item can install (every file, for an item made of several), for
+    /// spotting one already on disk.
     var variants: [CatalogZimVariant] {
+        if let members { return members }
         if let chooseOne {
             return [testVariant].compactMap { $0 } + chooseOne.keys.sorted().compactMap { chooseOne[$0] }
         }
@@ -132,11 +142,14 @@ struct CatalogMapAssets: Codable, Sendable {
     var files: [CatalogFile]
 }
 
-struct CatalogZimVariant: Codable, Sendable {
+struct CatalogZimVariant: Codable, Equatable, Sendable {
     var kiwixName: String
     var flavour: String
     var bytes: Int64
     var label: String?
+
+    /// How its files are named, whatever the edition: `wikipedia_en_all_nopic_2026-10.zim`.
+    var filePrefix: String { flavour.isEmpty ? "\(kiwixName)_" : "\(kiwixName)_\(flavour)_" }
 }
 
 enum CatalogStore {

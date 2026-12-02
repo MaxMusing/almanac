@@ -206,10 +206,7 @@ struct OnboardingView: View {
                         CheckRow(selected: selectedExtras.contains(item.id)) {
                             toggle(item.id, in: &selectedExtras)
                         } content: {
-                            optionText(
-                                title: item.name, detail: item.description,
-                                meta: sizeLabel(
-                                    item.bytes ?? 0, kiwixName: item.kiwixName ?? "", flavour: item.flavour ?? ""))
+                            optionText(title: item.name, detail: item.description, meta: sizeLabel(item))
                         }
                     }
                 }
@@ -454,6 +451,14 @@ struct OnboardingView: View {
         return (Format.bytes(bytes), false)
     }
 
+    /// An extra's size, or "On this Mac" when it's here (an earlier, smaller edition counts).
+    private func sizeLabel(_ item: CatalogLibraryItem) -> (text: String, warn: Bool) {
+        let state = item.installState { AppState.onDisk($0) }
+        if !state.needsDownload { return ("On this Mac", false) }
+        if case .partial = state { return sizeLabel(state.missingBytes, kiwixName: "", flavour: "") }
+        return sizeLabel(item.bytes, kiwixName: "", flavour: "")
+    }
+
     private func preselect() {
         if UITour.isActive && TourScript.expandOtherModels { showOtherModels = true }
         if languageCode.isEmpty {
@@ -471,8 +476,10 @@ struct OnboardingView: View {
         guard let model = app.catalog.models.first(where: { $0.id == selectedModelID }), ModelFit(model).fits else { return }
         let wiki = selectedWikipedia
         let option = wiki.flatMap(selectedOption)
-        let extras = app.catalog.library.filter {
-            selectedExtras.contains($0.id) || (selectedMaps.contains($0.id) && app.maps.pack(for: $0) == nil)
+        // An extra already here, even as an earlier, smaller edition, isn't downloaded again.
+        let extras = app.catalog.library.filter { item in
+            (selectedExtras.contains(item.id) && item.installState(existing: { AppState.onDisk($0) }).needsDownload)
+                || (selectedMaps.contains(item.id) && app.maps.pack(for: item) == nil)
         }
         if let option { app.prefs.prefs.wikipediaChoice = option.key }
         app.setExpanded([])
