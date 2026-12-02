@@ -58,21 +58,9 @@ jobs:
           xcodebuild -version
           xcrun swift-format --version
 
-      - name: Cache CoreKiwix and test fixture
-        uses: actions/cache@v6
-        with:
-          path: |
-            Vendor/CoreKiwix.xcframework
-            fixtures/*.zim
-          key: kiwix-${{ hashFiles('Scripts/fetch-corekiwix.sh', 'Makefile') }}
-
-      - name: Cache Swift packages
-        uses: actions/cache@v6
-        with:
-          path: build/SourcePackages
-          key: spm-xcode27.2-${{ hashFiles('project.yml') }}
-          restore-keys: spm-xcode27.2-
-
+      # No actions/cache here, unlike ci.yml: a release builds from fresh downloads only. On a cache
+      # hit nothing re-checks the restored files (fetch-corekiwix.sh only verifies CoreKiwix's
+      # SHA-256 when it downloads it), so a poisoned cache entry would ship in the DMG.
       - name: Bootstrap
         run: make bootstrap
 
