@@ -130,5 +130,11 @@ rm -rf "$dir"
 `generate_keys -x` refuses to write to a path that already exists, which is why it gets a new file in
 a fresh folder (and why `/dev/stdout` doesn't work).
 
+Only one step of a release ever sees the key. The workflow passes it to `Scripts/release.sh`, which
+copies it into an unexported shell variable and removes it from the environment as its first
+action, so xcodebuild, SwiftPM plugins, Homebrew, pip and dmgbuild don't inherit it. It's handed
+back only to `Scripts/make-appcast.sh`, which pipes it to Sparkle's `sign_update` on stdin; it's
+never printed or written to disk.
+
 Back up the private key (it stays in your login keychain; `generate_keys -x` exports it again).
 If it's lost, installed copies can't verify new updates and people have to download the DMG again.

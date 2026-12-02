@@ -9,7 +9,8 @@
 #   VERSION                 0.1.0 or 0.1.0-rc1 (default: exact v* tag at HEAD, else project.yml)
 #   BUILD                   CFBundleVersion (default: git rev-list --count HEAD)
 #   SPARKLE_PUBLIC_ED_KEY   overrides the public key committed in project.yml (optional)
-#   SPARKLE_PRIVATE_KEY     signs the DMG for Sparkle and writes dist/appcast.xml
+#   SPARKLE_PRIVATE_KEY     signs the DMG for Sparkle and writes dist/appcast.xml (only
+#                           make-appcast.sh sees it; see below)
 #   RELEASE_TAG             tag the appcast points at (default: v$VERSION)
 #
 #   DMG_LAYOUT              plain: skip the custom Finder window and make a plain DMG
@@ -20,6 +21,17 @@
 #
 # only packages an existing app into dist/preview/Almanac.dmg (no build, signing or appcast), to
 # preview the DMG window: `make dmg`.
+
+# The Sparkle private key comes in through the environment, but nothing except make-appcast.sh
+# needs it. Move it into a plain shell variable that isn't exported (`declare +x` also drops the
+# export flag in case the caller's environment already had a `sparkle_key`), and remove it from
+# the environment, so xcodebuild, SwiftPM plugins, brew, pip and dmgbuild never see it. It's handed
+# to make-appcast.sh alone, as a one-command assignment. Never echo it, and never `set -x` here.
+# There's no test harness for the scripts (the release needs macOS, Xcode and the key); to check by
+# hand, run `env | grep -c SPARKLE_PRIVATE_KEY` from any step below: it prints 0.
+declare +x sparkle_key="${SPARKLE_PRIVATE_KEY:-}"
+unset SPARKLE_PRIVATE_KEY
+
 set -euo pipefail
 invoked_from=$PWD
 cd "$(dirname "$0")/.."
@@ -272,9 +284,10 @@ make_dmg "$APP" "$DMG"
 (cd "$DIST" && shasum -a 256 "$APP_NAME.dmg" >"$APP_NAME.dmg.sha256")
 
 appcast=false
-if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+if [[ -n "$sparkle_key" ]]; then
   step "Writing $DIST/appcast.xml"
-  VERSION="$VERSION" BUILD="$BUILD" RELEASE_TAG="$RELEASE_TAG" DERIVED="$DERIVED" \
+  SPARKLE_PRIVATE_KEY="$sparkle_key" \
+    VERSION="$VERSION" BUILD="$BUILD" RELEASE_TAG="$RELEASE_TAG" DERIVED="$DERIVED" \
     bash Scripts/make-appcast.sh "$DMG" "$DIST/appcast.xml"
   appcast=true
 else
