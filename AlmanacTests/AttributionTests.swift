@@ -39,6 +39,48 @@ final class AttributionTests: XCTestCase {
         XCTAssertEqual(a.licenseURL?.absoluteString, "https://creativecommons.org/licenses/by-nc-sa/3.0/")
     }
 
+    // MARK: Know-how, with each file's metadata as Kiwix ships it
+
+    func testStackExchangeSitesNameTheNetworkAndItsLicense() {
+        let a = ArticleAttribution.make(
+            metadata: ["Title": "Homebrewing Q&A", "Creator": "Stack Exchange", "License": "CC-BY-SA", "Date": "2026-10-20"],
+            fallbackName: "x")
+        XCTAssertEqual(a.text, "From Homebrewing Q&A on Stack Exchange · CC BY-SA · October 2026 edition")
+        // Its version depends on when each post was written: the licensing page explains.
+        XCTAssertEqual(a.licenseURL?.absoluteString, "https://stackoverflow.com/help/licensing")
+    }
+
+    func testProjectGutenbergInItsOwnWords() {
+        let a = ArticleAttribution.make(
+            metadata: ["Title": "Project Gutenberg Library", "Creator": "gutenberg.org", "Date": "2026-11-13"], fallbackName: "x")
+        XCTAssertEqual(a.text, "From Project Gutenberg · Not protected by copyright in the US · November 2026 edition")
+        XCTAssertEqual(a.licenseURL?.absoluteString, "https://www.gutenberg.org/policy/license.html")
+    }
+
+    func testCommunityWikisWithoutLicenseMetadata() {
+        let appropedia = ArticleAttribution.make(
+            metadata: ["Title": "Appropedia", "Creator": "Appropedia", "Date": "2026-02-26"], fallbackName: "x")
+        XCTAssertEqual(appropedia.text, "From Appropedia · CC BY-SA 4.0 · February 2026 edition")
+        XCTAssertEqual(appropedia.licenseURL?.absoluteString, "https://creativecommons.org/licenses/by-sa/4.0/")
+        // Spelled as in the title.
+        let wikiciv = ArticleAttribution.make(
+            metadata: ["Title": "WikiCiv", "Creator": "Wikiciv", "Date": "2025-11-07"], fallbackName: "x")
+        XCTAssertEqual(wikiciv.text, "From WikiCiv · CC BY-SA 4.0 · November 2025 edition")
+        // Its file says nothing about the license; its terms of use say CC BY-SA 3.0.
+        let energypedia = ArticleAttribution.make(
+            metadata: ["Title": "energypedia", "Creator": "Energypedia", "Date": "2026-06-20"], fallbackName: "x")
+        XCTAssertEqual(energypedia.text, "From energypedia · CC BY-SA 3.0 · June 2026 edition")
+        XCTAssertEqual(energypedia.licenseURL?.absoluteString, "https://creativecommons.org/licenses/by-sa/3.0/")
+    }
+
+    func testWikibooksAndWikisource() {
+        let books = ArticleAttribution.make(metadata: ["Title": "Wikibooks", "Creator": "Wikibooks"], fallbackName: "x")
+        XCTAssertEqual(books.text, "From Wikibooks · CC BY-SA 4.0")
+        let source = ArticleAttribution.make(metadata: ["Title": "Wikisource", "Creator": "Wikisource"], fallbackName: "x")
+        XCTAssertEqual(source.text, "From Wikisource · Public domain and free licenses")
+        XCTAssertEqual(source.licenseURL?.absoluteString, "https://en.wikisource.org/wiki/Wikisource:Copyright_policy")
+    }
+
     func testLicenseMetadataWins() {
         let a = ArticleAttribution.make(
             metadata: ["Title": "Field Notes", "Creator": "Someone", "License": "CC-BY-4.0"], fallbackName: "x")
