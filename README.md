@@ -47,9 +47,10 @@ Almanac is a reference shelf and someone to ask, in one app. An AI that runs on 
 | | What's inside | Size |
 |---|---|---|
 | **Wikipedia** | The whole encyclopedia in any of 34 languages, text only or with images. Or start with a 100-article sample. | English: 52.7 GB text only, 127 GB with images, 365 MB sample |
-| **WikiMed** | Medicine, health and first aid | 174 MB |
+| **WikiMed** | Medicine, health and first aid | 1.0 GB |
 | **iFixit** | Repair guides for devices, appliances and more | 3.6 GB |
 | **Wikivoyage** | Travel guides for places around the world | 1.1 GB |
+| **Know-how** | Low-tech building, water and power (Appropedia, energypedia and WikiCiv); repair, gardening, cooking and radio answers from Stack Exchange; Wikibooks; Wikisource, with the 1911 Britannica; and classic engineering and farming books from Project Gutenberg | 1.3 GB, 4.8 GB, 3.5 GB, 3.9 GB and 13 GB |
 | **Maps** | 247 map regions, from a world overview to street-level countries, US states, Canadian provinces and more | World: 564 MB. Regions: 0.1–1.7 GB each |
 
 Almanac suggests the Wikipedia language and map region your Mac is set to. Add or remove anything later in **Settings › Library** and **Settings › Maps**.

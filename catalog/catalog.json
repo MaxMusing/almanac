@@ -1185,9 +1185,16 @@
       "required": false,
       "source": "kiwix",
       "kiwixName": "wikipedia_en_medicine",
-      "flavour": "mini",
-      "bytes": 174351360,
-      "description": "Medicine"
+      "flavour": "nopic",
+      "bytes": 1047708672,
+      "description": "Medicine",
+      "earlier": [
+        {
+          "kiwixName": "wikipedia_en_medicine",
+          "flavour": "mini",
+          "bytes": 174351360
+        }
+      ]
     },
     {
       "id": "ifixit",
@@ -1208,6 +1215,151 @@
       "flavour": "maxi",
       "bytes": 1071168673,
       "description": "Travel guide"
+    },
+    {
+      "id": "appropriate-technology",
+      "name": "Appropriate technology",
+      "required": false,
+      "source": "kiwix",
+      "group": "know-how",
+      "members": [
+        {
+          "kiwixName": "appropedia_en_all",
+          "flavour": "maxi",
+          "bytes": 581642240
+        },
+        {
+          "kiwixName": "energypedia_en_all",
+          "flavour": "nopic",
+          "bytes": 722590720
+        },
+        {
+          "kiwixName": "wikiciv_en_all",
+          "flavour": "maxi",
+          "bytes": 4632576
+        }
+      ],
+      "bytes": 1308865536,
+      "description": "Low-tech building, water and power",
+      "onboarding": false
+    },
+    {
+      "id": "practical-qa",
+      "name": "Practical Q&A",
+      "required": false,
+      "source": "kiwix",
+      "group": "know-how",
+      "members": [
+        {
+          "kiwixName": "diy.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 2086025216
+        },
+        {
+          "kiwixName": "gardening.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 933097472
+        },
+        {
+          "kiwixName": "chemistry.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 419959808
+        },
+        {
+          "kiwixName": "mechanics.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 341672960
+        },
+        {
+          "kiwixName": "engineering.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 258556928
+        },
+        {
+          "kiwixName": "cooking.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 238098432
+        },
+        {
+          "kiwixName": "outdoors.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 141820928
+        },
+        {
+          "kiwixName": "earthscience.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 132909056
+        },
+        {
+          "kiwixName": "woodworking.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 106657792
+        },
+        {
+          "kiwixName": "ham.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 77109248
+        },
+        {
+          "kiwixName": "homebrew.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 37374976
+        },
+        {
+          "kiwixName": "sustainability.stackexchange.com_en_all",
+          "flavour": "",
+          "bytes": 27687936
+        }
+      ],
+      "bytes": 4800970752,
+      "description": "Repair, building, gardening, cooking and radio answers",
+      "onboarding": false
+    },
+    {
+      "id": "wikibooks",
+      "name": "Wikibooks",
+      "required": false,
+      "source": "kiwix",
+      "group": "know-how",
+      "kiwixName": "wikibooks_en_all",
+      "flavour": "nopic",
+      "bytes": 3544612864,
+      "description": "Open textbooks and manuals",
+      "onboarding": false
+    },
+    {
+      "id": "wikisource",
+      "name": "Wikisource",
+      "required": false,
+      "source": "kiwix",
+      "group": "know-how",
+      "kiwixName": "wikisource_en_all",
+      "flavour": "nopic",
+      "bytes": 3905589248,
+      "description": "Public-domain books and documents, including the 1911 Britannica",
+      "onboarding": false
+    },
+    {
+      "id": "classic-books",
+      "name": "Technology and farming books",
+      "required": false,
+      "source": "kiwix",
+      "group": "know-how",
+      "members": [
+        {
+          "kiwixName": "gutenberg_en_lcc-t",
+          "flavour": "",
+          "bytes": 9565649920
+        },
+        {
+          "kiwixName": "gutenberg_en_lcc-s",
+          "flavour": "",
+          "bytes": 3422461952
+        }
+      ],
+      "bytes": 12988111872,
+      "description": "Classic engineering, trade and farming books from Project Gutenberg",
+      "onboarding": false
     },
     {
       "id": "map-world",

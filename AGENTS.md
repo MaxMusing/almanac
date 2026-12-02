@@ -10,7 +10,7 @@ make gen            # project.yml → Almanac.xcodeproj
 make build          # Debug .app
 make run            # build + launch
 make test           # unit tests
-make test-e2e       # tiny model + WikiMed mini ZIM (needs fixtures)
+make test-e2e       # tiny model + Ray Charles mini ZIM (needs fixtures)
 make lint           # swift-format --lint + design and accessibility rules
 make catalog-check  # validate catalog/catalog.json
 make update-packages # re-resolve Swift packages into Package.resolved
@@ -33,5 +33,5 @@ make release VERSION=0.1.0   # dist/Almanac.dmg — see docs/RELEASING.md
 - Apple Silicon only, 16 GB minimum.
 - Internal disk only: `~/Library/Application Support/Almanac`.
 - UI terms: Library, Update, Ask anything. No model knobs.
-- Do not download full English Wikipedia (50–127 GB) while testing; use `wikipedia_en_100` or WikiMed mini.
+- Do not download full English Wikipedia (50–127 GB) or the big Know-how collections (up to 13 GB) while testing; use `wikipedia_en_100` or a small ZIM such as `sustainability.stackexchange.com_en_all`.
 - Adding a model, Library collection or dependency means crediting it in `THIRD_PARTY_NOTICES.md` (see [docs/MAINTAINING.md](docs/MAINTAINING.md)).

@@ -41,8 +41,9 @@ final class AcknowledgementsTests: XCTestCase {
             XCTAssertTrue(notices.contains(model.hf.repo.lowercased()), "\(model.hf.repo) is missing from THIRD_PARTY_NOTICES.md")
         }
         for item in catalog.library where item.source == "kiwix" {
-            var names = [item.kiwixName, item.testVariant?.kiwixName].compactMap { $0 }
-            names += item.chooseOne?.values.map(\.kiwixName) ?? []
+            // Every file: a Wikipedia's editions, each file of an item made of several, earlier editions.
+            let names = item.editions.map(\.kiwixName)
+            XCTAssertFalse(names.isEmpty, item.id)
             for name in names {
                 let project = name.split(separator: "_").first.map(String.init) ?? name
                 XCTAssertTrue(notices.contains(project.lowercased()), "\(name) is missing from THIRD_PARTY_NOTICES.md")

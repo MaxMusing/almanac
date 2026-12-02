@@ -120,6 +120,54 @@ final class LibraryItemTests: XCTestCase {
         XCTAssertEqual(wiki.installState(existing: present([])), .notInstalled)
     }
 
+    // MARK: The catalog
+
+    func testKnowHowIsItsOwnSectionOutsideOnboarding() {
+        let catalog = CatalogStore.bundled()
+        let kiwix = catalog.library.filter { $0.source == "kiwix" && !$0.isWikipedia }
+        XCTAssertEqual(catalog.libraryGroups, ["know-how"])
+        XCTAssertEqual(kiwix.filter { $0.group == nil }.map(\.id), ["wikimed", "ifixit", "wikivoyage"])
+        let knowHow = kiwix.filter { $0.group == "know-how" }
+        XCTAssertEqual(knowHow.map(\.id), ["appropriate-technology", "practical-qa", "wikibooks", "wikisource", "classic-books"])
+        XCTAssertEqual(
+            knowHow.map(\.name), ["Appropriate technology", "Practical Q&A", "Wikibooks", "Wikisource", "Technology and farming books"])
+        for item in knowHow {
+            XCTAssertEqual(item.onboarding, false, item.id)
+            XCTAssertFalse(item.description?.isEmpty ?? true, item.id)
+            XCTAssertGreaterThan(item.bytes ?? 0, 0, item.id)
+        }
+        // Onboarding's "Add if you like" stays short.
+        XCTAssertEqual(kiwix.filter { !$0.required && $0.onboarding != false }.map(\.id), ["wikimed", "ifixit", "wikivoyage"])
+    }
+
+    func testItemsMadeOfSeveralFilesAddUp() throws {
+        let catalog = CatalogStore.bundled()
+        let bundles = catalog.library.filter { $0.members != nil }
+        XCTAssertEqual(bundles.map(\.id), ["appropriate-technology", "practical-qa", "classic-books"])
+        for item in bundles {
+            let members = try XCTUnwrap(item.members)
+            XCTAssertGreaterThanOrEqual(members.count, 2, item.id)
+            XCTAssertNil(item.kiwixName, item.id)
+            XCTAssertEqual(item.bytes, members.reduce(0) { $0 + $1.bytes }, item.id)
+            XCTAssertEqual(Set(members.map(\.filePrefix)).count, members.count, item.id)
+        }
+        let qa = try XCTUnwrap(catalog.library.first { $0.id == "practical-qa" })
+        XCTAssertEqual(qa.members?.count, 12)
+        XCTAssertTrue(qa.members?.allSatisfy { $0.kiwixName.hasSuffix(".stackexchange.com_en_all") && $0.flavour.isEmpty } == true)
+        let tools = try XCTUnwrap(catalog.library.first { $0.id == "appropriate-technology" })
+        XCTAssertEqual(tools.members?.map(\.kiwixName), ["appropedia_en_all", "energypedia_en_all", "wikiciv_en_all"])
+    }
+
+    func testWikiMedIsTheFullTextEditionAndRemembersTheMini() throws {
+        let med = try XCTUnwrap(CatalogStore.bundled().library.first { $0.id == "wikimed" })
+        XCTAssertEqual(med.kiwixName, "wikipedia_en_medicine")
+        XCTAssertEqual(med.flavour, "nopic")
+        XCTAssertGreaterThan(med.bytes ?? 0, 900_000_000)
+        XCTAssertEqual(med.earlier?.map(\.flavour), ["mini"])
+        XCTAssertEqual(med.description, "Medicine")
+        XCTAssertNotEqual(med.onboarding, false)
+    }
+
     func testLibrarySectionsKeepCatalogOrder() throws {
         var catalog = CatalogStore.bundled()
         catalog.library = [try wikimed(), try bundle(), try bundle()]

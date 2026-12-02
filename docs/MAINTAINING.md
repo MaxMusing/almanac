@@ -102,14 +102,34 @@ Replace a catalog model only when the candidate is clearly better on these quest
 
 Library collections come from Kiwix. The catalog names each one by its Kiwix `kiwixName` and `flavour` (for example `wikipedia_en_all` + `nopic`), not by a dated file. At download time the app asks the [Kiwix OPDS catalog](https://opds.library.kiwix.org/catalog/v2/entries?name=wikipedia_en_all) for the newest file and downloads that, so new editions need no catalog change.
 
+An item is one of three shapes:
+
+- **One file:** `kiwixName` and `flavour` (`""` when Kiwix publishes the name without one, as for Stack Exchange and Project Gutenberg), with its `bytes`.
+- **A choice:** a Wikipedia, with `chooseOne` (text only or with images) and, for English, a `testVariant`.
+- **Several files:** `members`, a list of `kiwixName`, `flavour` and `bytes`, and no `kiwixName` of its own. Settings shows it as one row with one Get, one size and one Remove; the item's `bytes` is the members' sum. Get fetches the members one at a time, each as its own download (`<id>:<kiwixName>_<flavour>`, so pause, resume and a restart carry on with that file), and skips the ones already on the Mac. It counts as installed once every member is; with some of them it shows as partly downloaded, with Get to finish. Practical Q&A (12 Stack Exchange sites) and Appropriate technology (Appropedia, energypedia and WikiCiv, which is too small to offer on its own) are built this way.
+
+Optional fields:
+
+- `group`: the section of Settings › Library it's listed in, e.g. `"know-how"` (its title is in `CatalogLibraryItem.groupTitle`). Items without one are in the main list under Wikipedia.
+- `onboarding: false`: not offered under "Add if you like" in onboarding. Keep that list short; the Know-how items are only in Settings.
+- `earlier`: older editions of a one-file item that still count as installed, for when an item moves to another flavour. WikiMed moved from `mini` (174 MB, only each article's opening) to `nopic`: a Mac with the mini file keeps using it, Settings shows it as a smaller edition with **Get full version**, and nothing downloads by itself. Once the current edition is downloaded and open, the earlier file is deleted, since it would only repeat search results.
+
 When Kiwix publishes new editions:
 
-- Update `bytes` for the item (or the variant under `chooseOne`/`testVariant`) to the new file's size, so the size shown before downloading stays honest. The OPDS entry lists it.
-- Keep `id`, `kiwixName` and `flavour` stable. Installed files are recognized by their `<kiwixName>_<flavour>_` file-name prefix, so changing these makes the app forget what people already have.
+- Update `bytes` for the item (or the variant under `chooseOne`/`testVariant`) to the new file's size, so the size shown before downloading stays honest. The OPDS entry lists it. For an item made of several files, update every member's `bytes` and set the item's `bytes` to their sum.
+- Keep `id`, `kiwixName` and `flavour` stable. Installed files are recognized by their `<kiwixName>_<flavour>_` file-name prefix (`<kiwixName>_` without a flavour), so changing these makes the app forget what people already have. To move an item to another flavour, list the old one under `earlier`.
 - Check the two pinned test files still exist: the tiny fixture in the `Makefile` (`wikipedia_en_ray-charles_mini_…`) and the Top 100 fallback URL in `DownloadManager.resolveKiwixURL`. Kiwix removes old dated files after a while.
-- Run `make catalog-check`, which confirms every Kiwix name still has an OPDS entry.
+- Run `make catalog-check`. It confirms every Kiwix name and member still has an OPDS entry in its flavour, at about the catalog's size, in a file named with the prefix the app looks for, and that a member list adds up to its item's `bytes`. Offline, it also checks that no two items (or an item and its earlier editions) have file names that could be mistaken for each other.
 
-To add a new kind of collection, add an item with a new `id`, check its license on the Kiwix library and the source site, and add it to `THIRD_PARTY_NOTICES.md` (a unit test checks this too). The reader's credit line comes from the file's own metadata, so an unusual license may also need an entry in `ArticleAttribution.knownLicenses`.
+To add a collection:
+
+1. Find it in the [Kiwix library](https://library.kiwix.org) and note its name and flavour (the OPDS entry: `https://opds.library.kiwix.org/catalog/v2/entries?name=<kiwixName>`). Prefer `nopic` for text-heavy collections; pictures rarely help an answer and can double the size.
+2. Add an item with a new `id`, a short `name` and `description`, `group` and `onboarding` as above, and `bytes` from OPDS (for several files, `members` with each one's `bytes`, and their sum).
+3. Check its license on the source site's own license page, and add it to `THIRD_PARTY_NOTICES.md` (a unit test checks every Kiwix name, members included, is credited) and to the README's Library table.
+4. Look at the file's metadata (`Title`, `Creator`, `License`): the reader's credit line is built from it. A collection whose file has no license, or a terse one, needs an entry in `ArticleAttribution.known`, keyed by its `Creator`.
+5. Run `make catalog-check` and `make test`.
+
+Project Gutenberg's subject collections (`gutenberg_en_lcc-*`) keep each book on one HTML page of up to 6 MB. The read tool picks passages from the whole page (`LibraryService.bookText`), so long books work, but very large collections are slow to download: Technology and farming books is 13 GB.
 
 ## Maps
 
@@ -164,7 +184,7 @@ Each entry names the component, version, license and copyright holder, read from
 ## Every quarter
 
 - [ ] Look for better models in each memory tier, and evaluate any promising ones.
-- [ ] Update Library `bytes`, and check the test fixture and Top 100 fallback URLs still resolve.
+- [ ] Update Library `bytes` (every member's, for items made of several files), and check the test fixture and Top 100 fallback URLs still resolve.
 - [ ] Rebuild map packs if Protomaps has a meaningfully newer build.
 - [ ] Bump Swift packages (`make update-packages`, see [Swift packages](#swift-packages)) and CoreKiwix, then run `make test`, `make test-e2e` and a UI tour (`Scripts/ui-tour.sh`).
 - [ ] Re-check licenses for anything that changed and update `THIRD_PARTY_NOTICES.md`.
