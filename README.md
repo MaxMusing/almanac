@@ -129,6 +129,7 @@ Click **Continue**. Downloads run in the background, most useful first, and Alma
 Type into **Ask anything** and press Return. Almanac looks things up in your Library when your question needs it, and simply chats when it doesn't.
 
 - Click a numbered source to read the original passage in the reader beside your chat.
+- Add a photo with the photo button, or paste or drop one. Drop a PDF or document to add it to **My files** and ask about it.
 - **Stop** (⌘.) ends an answer early, and **Regenerate** (⇧⌘R) writes a fresh one.
 - **Copy Last Answer** (⇧⌘C) puts the latest answer on your clipboard.
 - Right-click a chat in the sidebar to rename or delete it.
