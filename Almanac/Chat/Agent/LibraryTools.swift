@@ -138,14 +138,16 @@ struct LibrarySearchTool: AgentTool {
         // Searching an archive from two threads at once throws inside libzim, so only the
         // HTML-to-text conversion runs concurrently.
         let hits = queries.map { reader.find($0, limit: perQueryLimit + 3) }
-        let pages = hits.flatMap { $0 }.map { hit in
-            (hit: hit, html: reader.readHTML(archiveID: hit.archiveID, path: hit.path)?.html)
+        // A hit from My files comes with its passage; an article's page is read here.
+        let pages = hits.flatMap { $0 }.map { hit -> (hit: LibrarySearchHit, own: String?, html: Data?) in
+            if MyFilesIndex.owns(hit.archiveID) { return (hit, reader.ownText(hit) ?? "", nil) }
+            return (hit, nil, reader.readHTML(archiveID: hit.archiveID, path: hit.path)?.html)
         }
         let slots = Slots<String>(count: pages.count, empty: "")
         DispatchQueue.concurrentPerform(iterations: pages.count) { i in
-            let (hit, html) = pages[i]
+            let (hit, own, html) = pages[i]
             slots[i] =
-                html.map { LibraryService.passageText(fromHTML: String(decoding: $0, as: UTF8.self)) } ?? hit.snippet ?? ""
+                own ?? html.map { LibraryService.passageText(fromHTML: String(decoding: $0, as: UTF8.self)) } ?? hit.snippet ?? ""
         }
         var texts = slots.items[...]
         let found = hits.map { list in
@@ -154,9 +156,12 @@ struct LibrarySearchTool: AgentTool {
         return found.indices.map { i in
             let query = Set(TextMatch.terms(queries[i]))
             // A page with next to nothing past its title (a travel guide's stub) answers nothing.
-            // An article the query names is about it, whatever its opening says.
+            // An article the query names is about it, whatever its opening says. A passage from
+            // My files was already checked against the query (`MyFilesIndex.hits`), and a short
+            // note can be the answer.
             let relevant = found[i].filter {
-                PassagePicker.substance($0.text) >= minSubstance
+                if MyFilesIndex.owns($0.hit.archiveID) { return !$0.text.isEmpty }
+                return PassagePicker.substance($0.text) >= minSubstance
                     && ($0.hit.nameWords > 0 || isRelevant($0.hit.title, opening: String($0.text.prefix(400)), to: query))
             }
             let ranked = rank(
@@ -280,8 +285,14 @@ struct LibraryReadTool: AgentTool {
         let reader = reader
         return await Task.detached(priority: .userInitiated) {
             var ledger = ledger
-            let html = reader.readHTML(archiveID: source.archiveID, path: source.path).map { String(decoding: $0.html, as: UTF8.self) }
-            let passage = Self.passage(fromHTML: html ?? "", queries: ledger.queries, title: source.title)
+            let passage: String
+            if MyFilesIndex.owns(source.archiveID) {
+                let text = reader.myFiles?.readText(path: source.path) ?? ""
+                passage = Self.passage(fromText: text, queries: ledger.queries, title: source.title)
+            } else {
+                let html = reader.readHTML(archiveID: source.archiveID, path: source.path).map { String(decoding: $0.html, as: UTF8.self) }
+                passage = Self.passage(fromHTML: html ?? "", queries: ledger.queries, title: source.title)
+            }
             guard !passage.isEmpty else { return ToolOutcome(text: "That article is empty.", ledger: ledger) }
             ledger.add(archiveID: source.archiveID, path: source.path, title: source.title, passage: passage)
             return ToolOutcome(
@@ -295,9 +306,12 @@ struct LibraryReadTool: AgentTool {
     /// Reading is for more of the article, so long paragraphs keep more of their text: the first
     /// aid in a short article's opening ("Cooling with tap water may help pain…").
     static func passage(fromHTML html: String, queries: [String], title: String) -> String {
-        PassagePicker.pick(
-            LibraryService.passageText(fromHTML: html), queries: Array(queries.suffix(3)) + [title], budget: 2000,
-            leadBudget: 400, window: 700)
+        passage(fromText: LibraryService.passageText(fromHTML: html), queries: queries, title: title)
+    }
+
+    /// `passage(fromHTML:)` for text already read: a passage of one of the user's files.
+    static func passage(fromText text: String, queries: [String], title: String) -> String {
+        PassagePicker.pick(text, queries: Array(queries.suffix(3)) + [title], budget: 2000, leadBudget: 400, window: 700)
     }
 }
 

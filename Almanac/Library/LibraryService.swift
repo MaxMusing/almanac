@@ -65,6 +65,7 @@ final class LibraryService: ObservableObject {
 
     /// The name shown for an open file: the catalog's when it's one of the catalog's (`LibraryTitles`).
     func displayName(archiveID: String) -> String {
+        if MyFilesIndex.owns(archiveID) { return MyFilesIndex.name }
         guard let item = openItems.first(where: { $0.id == archiveID }) else { return "Library" }
         return LibraryTitles.bundled.title(fileName: item.path.lastPathComponent, fileTitle: item.title)
     }
@@ -128,7 +129,7 @@ final class LibraryService: ObservableObject {
     }
 
     /// The open archives, for searching and reading off the main thread.
-    var reader: LibraryReader { LibraryReader(zim: zim, archiveIDs: openItems.map(\.id)) }
+    var reader: LibraryReader { LibraryReader(zim: zim, archiveIDs: openItems.map(\.id), myFiles: MyFiles.shared.index) }
 
     func searchAttributed(_ query: String, limit: Int = 8) -> [LibrarySearchHit] {
         reader.search(query, limit: limit)
@@ -212,6 +213,8 @@ struct LibraryReader: Sendable {
     let archiveIDs: [String]
     /// How many archives a query searches at once.
     var fanOut = ArchiveFanOut.standard
+    /// The user's own files, searched after the archives and merged with them (see `MyFilesIndex`).
+    var myFiles: MyFilesIndex?
 
     func search(_ query: String, limit: Int = 8) -> [LibrarySearchHit] {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
@@ -219,7 +222,15 @@ struct LibraryReader: Sendable {
             archive.search(query, limit: limit).filter { LibraryService.isArticle(title: $0.title, path: $0.path) }
                 .map { LibrarySearchHit(archiveID: id, title: $0.title, path: $0.path, snippet: $0.snippet, score: $0.score) }
         }
-        return LibraryQuery.merge(lists, limit: limit)
+        return LibraryQuery.merge(lists + ownHits(query, limit: limit), limit: limit)
+    }
+
+    /// My files' hits as one more list to merge, after the archives' so that without any the
+    /// results are exactly as before.
+    private func ownHits(_ query: String, limit: Int) -> [[LibrarySearchHit]] {
+        guard let myFiles, !Task.isCancelled else { return [] }
+        let hits = myFiles.search(query, limit: limit)
+        return hits.isEmpty ? [] : [hits]
     }
 
     /// `search` off the calling actor. Cancelling the caller skips the archives not yet
@@ -255,7 +266,7 @@ struct LibraryReader: Sendable {
         let terms = FindTerms(
             query: query, tokens: tokens, keyWords: LibraryQuery.keyWords(words), phrases: LibraryQuery.phrases(tokens))
         let lists = eachArchive { id, archive in find(terms, in: archive, archiveID: id, limit: limit) }
-        return LibraryQuery.merge(lists, limit: limit)
+        return LibraryQuery.merge(lists + ownHits(query, limit: limit), limit: limit)
     }
 
     /// What `find` needs from the query, worked out once rather than for every archive.
@@ -298,12 +309,18 @@ struct LibraryReader: Sendable {
         return hits
     }
 
+    /// The text of a hit from My files to pick passages from; nil for an archive's article.
+    func ownText(_ hit: LibrarySearchHit) -> String? {
+        MyFilesIndex.owns(hit.archiveID) ? myFiles?.passage(path: hit.path) : nil
+    }
+
     func readHTML(archiveID: String, path: String) -> (title: String, html: Data, mime: String)? {
         guard let content = zim.archive(withID: archiveID)?.content(atPath: path) else { return nil }
         return (content.title, content.data, content.mimeType)
     }
 
     func readPlain(archiveID: String, path: String, maxChars: Int = 4000) -> String? {
+        if MyFilesIndex.owns(archiveID) { return myFiles?.readText(path: path).map { String($0.prefix(maxChars)) } }
         guard let content = readHTML(archiveID: archiveID, path: path) else { return nil }
         let text = LibraryService.plainText(fromHTML: String(decoding: content.html, as: UTF8.self))
         return String(text.prefix(maxChars))

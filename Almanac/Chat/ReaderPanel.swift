@@ -19,7 +19,13 @@ struct ReaderPanel: View {
             header
             Hairline()
             ZStack(alignment: .bottom) {
-                if let c = chat.readerCitation {
+                if let c = chat.readerCitation, MyFilesIndex.owns(c.archiveID) {
+                    MyFileReaderView(path: c.path, snippet: c.snippet)
+                        .id(c.id)
+                        .accessibilityLabel(c.title)
+                    askButton
+                        .padding(.bottom, 18)
+                } else if let c = chat.readerCitation {
                     ZimWebView(citation: c, state: web)
                         .id(c.id)
                         .accessibilityLabel(web.title ?? c.title)
@@ -49,12 +55,12 @@ struct ReaderPanel: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 4) {
             if chat.readerCitation != nil {
-                IconButton(icon: .caretLeft, help: web.canGoBack ? "Back" : "Library") {
-                    if web.canGoBack { web.goBack() } else { chat.readerCitation = nil }
+                IconButton(icon: .caretLeft, help: web.canGoBack && !showsOwnFile ? "Back" : "Library") {
+                    if web.canGoBack && !showsOwnFile { web.goBack() } else { chat.readerCitation = nil }
                 }
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(chat.readerCitation.map { web.title ?? $0.title } ?? "Library")
+                Text(chat.readerCitation.map { showsOwnFile ? $0.title : web.title ?? $0.title } ?? "Library")
                     .font(DS.Font.headline)
                     .foregroundStyle(DS.Color.textPrimary)
                     .lineLimit(1)
@@ -79,6 +85,11 @@ struct ReaderPanel: View {
         .frame(height: 52)
     }
 
+    /// The citation is one of the user's own files, which the web view never shows.
+    private var showsOwnFile: Bool {
+        chat.readerCitation.map { MyFilesIndex.owns($0.archiveID) } ?? false
+    }
+
     private var libraryLine: String {
         library.openItems.isEmpty ? "Nothing downloaded yet" : "\(library.openItems.count) on this Mac · Offline"
     }
@@ -87,7 +98,7 @@ struct ReaderPanel: View {
     /// brighter than the rest of the line, and nothing louder.
     private var sourceLine: Text {
         guard let c = chat.readerCitation else { return Text(libraryLine) }
-        let source = library.citationSource(archiveID: c.archiveID)
+        let source = library.citationSource(archiveID: c.archiveID, path: c.path)
         guard let hint = source.ageHint() else { return Text("\(source.label) · Offline") }
         return Text("\(source.name) · \(Text(hint).foregroundStyle(DS.Color.textSecondary)) · Offline")
     }
@@ -95,14 +106,14 @@ struct ReaderPanel: View {
     /// "Source: Wikipedia, edition Oct 2026, offline".
     private var spokenSourceLine: String {
         guard let c = chat.readerCitation else { return libraryLine }
-        return "\(library.citationSource(archiveID: c.archiveID).spokenLabel()), offline"
+        return "\(library.citationSource(archiveID: c.archiveID, path: c.path).spokenLabel()), offline"
     }
 
     private var askButton: some View {
         AskAboutArticleButton {
             guard let c = chat.readerCitation else { return }
             // Links inside the reader move away from the cited article; ask about the page on screen.
-            let shown = web.webView?.url.flatMap(ArticleRenderer.article(from:))
+            let shown = showsOwnFile ? nil : web.webView?.url.flatMap(ArticleRenderer.article(from:))
             chat.attach(
                 ArticleRef(
                     archiveID: shown?.archiveID ?? c.archiveID, path: shown?.path ?? c.path,
@@ -253,6 +264,9 @@ struct LibraryBrowseView: View {
             }
             .padding(.horizontal, 8)
             .padding(.top, 4)
+            MyFilesOverview()
+                .padding(.horizontal, 8)
+                .padding(.top, 14)
         }
     }
 

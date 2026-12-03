@@ -24,6 +24,9 @@ enum AgentPrompt {
         without citations.
         """
 
+    /// Added while the user has files of their own in the Library.
+    static let myFiles = "The user's own files are in the Library under \"My files\": prefer them for questions about the user's own things."
+
     /// Sent with each question while the Library tools are available.
     static let turnNote =
         "(Almanac: if answering needs facts, call search before writing anything, even if you know the answer.)"

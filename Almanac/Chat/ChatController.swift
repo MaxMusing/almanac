@@ -527,10 +527,11 @@ final class ChatController: ObservableObject {
     /// Tools the model can call while answering.
     private func agentTools() -> [any AgentTool] {
         var tools: [any AgentTool] = []
-        if !library.openItems.isEmpty {
-            let names = Dictionary(
+        if !library.openItems.isEmpty || MyFiles.shared.hasFiles {
+            var names = Dictionary(
                 library.openItems.map { ($0.id, library.displayName(archiveID: $0.id)) },
                 uniquingKeysWith: { a, _ in a })
+            names[MyFilesIndex.archiveID] = MyFilesIndex.name
             tools.append(
                 LibrarySearchTool(
                     reader: library.reader, libraryName: libraryName, archiveNames: names, languages: library.languages))
@@ -579,8 +580,11 @@ final class ChatController: ObservableObject {
     private func systemMessage() -> EngineMessage {
         let facts = (try? db.memoryFacts()) ?? []
         var system = AgentPrompt.base
-        if !library.openItems.isEmpty {
+        if !library.openItems.isEmpty || MyFiles.shared.hasFiles {
             system += "\n\n" + AgentPrompt.library
+        }
+        if MyFiles.shared.hasFiles {
+            system += "\n" + AgentPrompt.myFiles
         }
         system += "\n\n" + MemoryTools.prompt(facts: facts)
         return EngineMessage(role: .system, content: system)

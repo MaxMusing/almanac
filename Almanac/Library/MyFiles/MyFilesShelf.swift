@@ -209,3 +209,47 @@ struct MyFilesDropTarget: ViewModifier {
 extension View {
     func myFilesDropTarget() -> some View { modifier(MyFilesDropTarget()) }
 }
+
+/// My files in the reader panel's Library overview, under the collections.
+struct MyFilesOverview: View {
+    @EnvironmentObject private var chat: ChatController
+    @ObservedObject private var myFiles = MyFiles.shared
+
+    var body: some View {
+        if myFiles.hasFiles {
+            VStack(alignment: .leading, spacing: 2) {
+                SectionHeader(title: "My files")
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
+                ForEach(myFiles.files) { file in
+                    Button {
+                        let ref = MyFilesIndex.ref(for: file)
+                        chat.openCitation(
+                            Citation(id: UUID().uuidString, index: 0, title: ref.title, path: ref.path, archiveID: ref.archiveID, snippet: nil))
+                    } label: {
+                        HStack(spacing: 10) {
+                            Icon(.fileText, size: DS.IconSize.s)
+                                .foregroundStyle(DS.Color.textTertiary)
+                                .frame(width: 18)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(file.title)
+                                    .font(DS.Font.calloutMedium)
+                                    .foregroundStyle(DS.Color.textPrimary)
+                                    .lineLimit(1)
+                                Text(file.detail(progress: myFiles.progress[file.id]))
+                                    .font(DS.Font.caption)
+                                    .foregroundStyle(DS.Color.textTertiary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(RowButtonStyle(radius: DS.Radius.rowLarge))
+                }
+            }
+        }
+    }
+}

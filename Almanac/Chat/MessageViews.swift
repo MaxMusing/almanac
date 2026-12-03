@@ -334,7 +334,7 @@ struct CitationChip: View {
 
     var body: some View {
         // Where it's from stays out of the chip: its tooltip and VoiceOver say, and the reader shows it.
-        let source = LibraryService.shared.citationSource(archiveID: citation.archiveID)
+        let source = LibraryService.shared.citationSource(archiveID: citation.archiveID, path: citation.path)
         Button(action: action) {
             HStack(spacing: 6) {
                 Text("\(citation.index)")

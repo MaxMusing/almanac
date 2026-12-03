@@ -38,6 +38,7 @@ extension LibraryReader {
                 if seen.insert(hit.id).inserted { out.append(hit) }
             }
         }
+        for hit in myFiles?.suggest(q, limit: limit) ?? [] where seen.insert(hit.id).inserted { out.append(hit) }
         let lower = q.lowercased()
         // Exact titles first, then titles that start with the query, keeping archive order otherwise.
         return Array(

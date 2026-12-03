@@ -5,7 +5,7 @@ struct EditionMonth: Comparable, Hashable, Sendable {
     var year: Int
     var month: Int
 
-    private static let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    static let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     /// "Oct 2026", the same whatever the Mac's language or region.
     var text: String { "\(Self.monthNames[month - 1]) \(year)" }
@@ -103,6 +103,15 @@ struct CitationSource: Equatable, Sendable {
         return "Source: \(name), edition \(edition.text)"
     }
 
+    /// One of the user's own files: no edition to date it or call it old, just when it was
+    /// added ("Your file, added Dec 3, 2026").
+    static func myFile(addedAt: Date?, calendar: Calendar = .current) -> CitationSource {
+        guard let addedAt else { return CitationSource(name: "Your file", edition: nil, timeless: true) }
+        let parts = calendar.dateComponents([.year, .month, .day], from: addedAt)
+        let month = EditionMonth.monthNames[min(max((parts.month ?? 1) - 1, 0), 11)]
+        return CitationSource(name: "Your file, added \(month) \(parts.day ?? 1), \(parts.year ?? 2000)", edition: nil, timeless: true)
+    }
+
     /// The source of articles from `archiveID`.
     /// - `catalog`: the catalog's Library items; a file is theirs when its name starts with one of
     ///   their editions' `filePrefix` (the longest wins).
@@ -164,6 +173,7 @@ extension LibraryService {
     /// Mac (once per file); for a file that's gone, as in a saved conversation, from its name and
     /// the catalog.
     func citationSource(archiveID: String) -> CitationSource {
+        if MyFilesIndex.owns(archiveID) { return .myFile(addedAt: nil) }
         if let cached = Self.citationSources[archiveID] { return cached }
         guard let archive = zim.archive(withID: archiveID) else {
             return CitationSource.resolve(archiveID: archiveID, catalog: Self.citationCatalog, metadata: nil)
@@ -174,5 +184,12 @@ extension LibraryService {
         let source = CitationSource.resolve(archiveID: archiveID, catalog: Self.citationCatalog, metadata: metadata)
         Self.citationSources[archiveID] = source
         return source
+    }
+
+    /// `citationSource(archiveID:)` for one citation: for one of the user's files, when it was added.
+    func citationSource(archiveID: String, path: String) -> CitationSource {
+        guard MyFilesIndex.owns(archiveID) else { return citationSource(archiveID: archiveID) }
+        let file = MyFilePath(path).flatMap { MyFiles.shared.file(id: $0.fileID) }
+        return .myFile(addedAt: file?.addedAt)
     }
 }

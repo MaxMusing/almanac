@@ -153,7 +153,7 @@ struct LibrarySearchResultsView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                if library.openItems.count > 1 {
+                if library.openItems.count > 1 || MyFilesIndex.owns(hit.archiveID) {
                     Text(library.displayName(archiveID: hit.archiveID))
                         .font(DS.Font.caption)
                         .foregroundStyle(DS.Color.textTertiary)
