@@ -77,11 +77,11 @@ final class DriveSessionTests: XCTestCase {
         XCTAssertTrue(made.isComplete)
 
         let paths = try fixture.receiver()
-        var registered: [String] = []
+        let registered = Box<[String]>([])
         let install = DriveInstallSession(
             catalog: fixture.catalog, paths: paths, physicalBytes: DriveFixture.sixteenGB, freeBytes: { 1_000 * RecommendedLibrary.gigabyte },
             source: .folder(fixture.drive), fromOnboarding: true
-        ) { item in registered.append(item.id) }
+        ) { item in registered.value.append(item.id) }
         try await waitUntil { install.step == .review }
         XCTAssertEqual(install.selected, ["tiny-model", "wikimed", "map-world"])
         install.start()
@@ -90,7 +90,7 @@ final class DriveSessionTests: XCTestCase {
             return false
         }
         XCTAssertEqual(install.step, .done(DriveImportResult(installed: ["tiny-model", "wikimed", "map-world"], failed: [])))
-        XCTAssertEqual(registered, ["tiny-model", "wikimed", "map-world"])
+        XCTAssertEqual(registered.value, ["tiny-model", "wikimed", "map-world"])
     }
 
     func testInstallSaysPlainlyWhenAFolderIsNotADrive() {
