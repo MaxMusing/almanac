@@ -33,6 +33,8 @@ Downloads land in:
   library/*.zim
   maps/*.pmtiles
   downloads/          # unfinished Library files and active.json (what to resume)
+  my-files/           # Almanac's copies of the user's own files (My files), 0700
+  cache/my-files-pages/  # pages of those PDFs drawn as JPEGs, 0700
   data/threads.sqlite
 ```
 
@@ -78,9 +80,22 @@ Swift package versions are pinned in `Package.resolved` at the repository root. 
 - **Inference:** `InferenceEngine` protocol → `MLXEngine` (mlx-swift-lm) or `MockEngine`
 - **Library:** libzim via `CoreKiwix.xcframework` + thin ObjC++ bridge; Xapian full-text search inside each ZIM. Any ZIM file can be added from Settings › Library.
   - **Search across archives:** `LibraryReader` searches up to `ArchiveFanOut.maxWidth` (6) archives at once, never more than the Mac's active cores, so a query costs about its slowest archives rather than the sum of all of them. More would only add disk and memory contention while the model runs. Results land in a slot per archive and are merged in `archiveIDs` order, so `LibraryQuery.merge` breaks ties exactly as a one-at-a-time search would (`LibraryFanOutTests` checks this on the fixture opened 12 times). libzim throws when one archive is searched from two threads at once, so the bridge makes each archive's searches take turns. A cancelled search (a query typed over) skips the archives it hasn't started.
+- **My files:** the user's own documents in the Library, searched and cited like an archive. See [My files](#my-files).
 - **Maps:** MapLibre GL with Protomaps PMTiles packs
 - **Storage:** GRDB / SQLite for threads and memory facts
 - **Catalog:** hand-edited `catalog/catalog.json` (models pinned to Hugging Face revisions, including config, tokenizer and chat template files)
+
+## My files
+
+People add their own documents on the Library page (**Add files…**, or drop them on the page); `MyFiles.add(urls:)` does the same for other callers. Everything is in `Almanac/Library/MyFiles/`.
+
+- **Formats:** PDF (PDFKit), plain text (UTF-8, UTF-16 with a byte-order mark, else Latin-1), Markdown (markup stripped lightly), RTF and RTFD, Word `.docx` (the system's reader, with the type always given), HTML (`LibraryService.plainText(fromHTML:)`, never WebKit or the system's HTML importer, which can fetch remote resources) and EPUB (`EpubText`: a small zip reader over the Compression framework, stored and deflated entries, `container.xml` → package → spine → XHTML). A file whose contents don't match its extension (a `.pdf` that is text) is read as text if it looks like text, otherwise refused.
+- **Importing** (`MyFileImporter`): symlinks and Finder aliases are followed to the real file, which is opened with `O_NOFOLLOW` and must be a regular file; its contents are copied to `my-files/<uuid>.<ext>` (0600) while hashing them. Folders, files over 500 MB, empty files and other kinds get one calm line each. The original is never read again and no bookmark to it is kept. A file with the same SHA-256 as one already there isn't added twice; the existing one is highlighted.
+- **Caps:** 5,000 pages and 20 million characters per file, then a note on its row. Zip archives (EPUB, and Word documents before the system reads them) are limited to 10,000 entries, 1 GB declared in all, 64 MB per entry and 200× compression for entries over 1 MB, and entry names may not leave the archive.
+- **Index:** the `my_files` migration adds `my_file` (title, original name, kind, size, SHA-256, pages, added, status, scanned, note) and `my_file_chunk`, FTS5 with Porter over unicode61, holding passages of about 1,500 characters cut on paragraph boundaries (hard-wrapped lines joined first) with their page. Files are read one at a time on a background task; a file left reading when Almanac quit is read again at launch, and copies without a row are deleted.
+- **Scanned pages:** a PDF page with fewer than 20 letters and digits of its own is drawn at 2,000 pixels on its long side and read by Vision (`VNRecognizeTextRequest`, accurate, language correction, automatic language), offline; its passages are marked scanned. `MyFiles.pageImage(fileID:page:maxLongSide:)` draws a page as a JPEG in `cache/my-files-pages/` for the vision model to read a scanned page itself.
+- **Answers:** My files is one more source with the archive id `myfiles`; paths are `<fileID>#p<page>` for PDFs and `<fileID>#s<passage>` otherwise (`MyFilePath`). `LibraryReader` searches it after the archives (the fan-out is unchanged) and merges with `LibraryQuery.merge`: a passage needs half the query's terms in it or the file's title, scores 1 plus that share (above any archive's full-text score), and counts as named when the title has the query's key words. With no files, results are exactly as before. The search tool shows "Apartment lease, page 3 (My files)", `read` gives the page or passage with its neighbours, and the prompt gets one line about My files while there are any.
+- **Reading and citing:** chips show the file's title and page, with "Your file, added Dec 3, 2026" as their source (never an old-edition note). The reader shows a PDF in PDFKit at the page (links open only http, https and mailto) and anything else as plain text in SwiftUI. No web view ever shows a user's file.
 
 ## Citation check
 
