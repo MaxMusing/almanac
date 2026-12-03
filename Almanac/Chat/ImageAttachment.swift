@@ -3,8 +3,8 @@ import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// What was dropped or pasted on the composer: photos for the model, and documents, which "My
-/// files" takes once it's built. Until then documents are ignored.
+/// What was dropped or pasted on the composer: photos for the model, and documents, which go to
+/// My files (`ComposerFiles`).
 enum ComposerDrop {
     enum Pasted: Equatable {
         case files(images: [URL], documents: [URL])
@@ -16,11 +16,12 @@ enum ComposerDrop {
         [.png, .tiff, NSPasteboard.PasteboardType(UTType.jpeg.identifier), NSPasteboard.PasteboardType(UTType.heic.identifier)]
     }
 
-    /// Splits dropped files into images and documents by their type. Folders and web links are neither.
+    /// Splits dropped files into images and documents by their type. Folders and web links are
+    /// neither, but an RTFD (a folder on disk) is a document.
     static func classify(_ urls: [URL]) -> (images: [URL], documents: [URL]) {
         var images: [URL] = []
         var documents: [URL] = []
-        for url in urls where url.isFileURL && !url.hasDirectoryPath {
+        for url in urls where url.isFileURL && (!url.hasDirectoryPath || url.pathExtension.lowercased() == "rtfd") {
             if let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .image) {
                 images.append(url)
             } else {
@@ -62,10 +63,31 @@ extension ChatController {
         attachFiles(panel.urls)
     }
 
-    /// Photos among `urls` go with the next message; anything else is left alone.
+    /// Photos among `urls` go with the next message; documents go to My files.
     func attachFiles(_ urls: [URL]) {
-        for url in ComposerDrop.classify(urls).images {
+        let (images, documents) = ComposerDrop.classify(urls)
+        for url in images {
             attachImage { spec in try ImagePreparer.prepare(url: url, spec: spec) }
+        }
+        if !documents.isEmpty { addToMyFiles(documents) }
+    }
+
+    /// Adds documents to My files, shows a chip for each in the composer, and has the next question
+    /// point the model at them. Kinds My files can't read get one calm line.
+    func addToMyFiles(_ documents: [URL]) {
+        let (readable, unreadable) = ComposerFiles.split(documents)
+        guard !readable.isEmpty else {
+            if let notice = ComposerFiles.notice(unreadable: unreadable, outcomes: []) { showNotice(notice) }
+            return
+        }
+        let composer = composer
+        Task {
+            let outcomes = await MyFiles.add(urls: readable)
+            // The composer says what wasn't added; the Library's shelf needn't repeat it.
+            MyFiles.shared.clearNotices()
+            composer.files = ComposerFiles.added(outcomes, to: composer.files)
+            if let notice = ComposerFiles.notice(unreadable: unreadable, outcomes: outcomes) { showNotice(notice) }
+            composer.focusToken += 1
         }
     }
 
@@ -74,12 +96,12 @@ extension ChatController {
     }
 
     /// ⌘V or a drop on the text field. Returns false to let the text field paste text as usual.
-    /// A dropped document is swallowed rather than typed in as its path.
+    /// Copied or dropped documents go to My files rather than being typed in as their names.
     func attach(from pasteboard: NSPasteboard, dropped: Bool) -> Bool {
         switch ComposerDrop.pasted(from: pasteboard) {
         case .files(let images, let documents):
-            if images.isEmpty { return dropped && !documents.isEmpty }
-            attachFiles(images)
+            if images.isEmpty && documents.isEmpty { return false }
+            attachFiles(images + documents)
             return true
         case .image(let data):
             attachImageData(data)

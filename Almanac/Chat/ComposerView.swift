@@ -66,6 +66,7 @@ private struct ComposerBody: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 ComposerAttachmentBar(composer: composer)
+                ComposerFilesBar(composer: composer)
                 ComposerImageBar(
                     composer: composer, onOpen: { chat.previewImage = $0 }, onRemove: { chat.removeComposerImage($0) })
             }

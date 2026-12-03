@@ -42,6 +42,8 @@ final class ComposerModel: ObservableObject {
     @Published var images: [MessageImage] = []
     /// Photos still being prepared.
     @Published var preparing = 0
+    /// Files just added to My files from the chat (ids); the next question points the model at them.
+    @Published var files: [String] = []
     /// A short, calm line under the attachments ("That image is too small to read.").
     @Published var notice: String?
 }
@@ -106,6 +108,8 @@ final class ChatController: ObservableObject {
     private var pendingFlush: Task<Void, Never>?
     private var copyReset: Task<Void, Never>?
     var noticeReset: Task<Void, Never>?
+    /// The My files each question was sent with (`ComposerFiles.hint`), by message id, while Almanac runs.
+    private var questionFiles: [String: [String]] = [:]
     /// The most recent answer's tool calls and timings.
     private(set) var lastTrace = AnswerTrace()
     private static let monthFormatter = DateFormatter()
@@ -282,12 +286,15 @@ final class ChatController: ObservableObject {
         let attached = composer.attachment.map { [$0] } ?? []
         composer.attachment = nil
         if !pending.isEmpty { composer.images = [] }
+        let files = override == nil ? composer.files : []
+        if !files.isEmpty { composer.files = [] }
         composer.notice = nil
         var user = ChatMessage(
             id: UUID().uuidString, threadID: threadID, role: .user, content: text,
             createdAt: Date(), thinking: nil, thinkingDuration: nil, citations: attached,
             isStreaming: false)
         user.images = pending.compactMap { AttachmentStore.move($0, toThread: threadID) }
+        if !files.isEmpty { questionFiles[user.id] = files }
         messages.append(user)
         try? db.upsertMessage(user)
         // A photo with no question keeps "New chat" until the generated title arrives.
@@ -374,6 +381,7 @@ final class ChatController: ObservableObject {
         threads = (try? db.allThreads()) ?? threads
         draft = question.content
         composer.images = question.images
+        composer.files = questionFiles.removeValue(forKey: question.id) ?? composer.files
         composerFocusToken += 1
     }
 
@@ -598,10 +606,11 @@ final class ChatController: ObservableObject {
                 out.append(.init(role: .assistant, content: AgentPrompt.historyText(m.content)))
             } else {
                 // A photo sent without words is asked about as "What's in this image?".
-                out.append(
-                    .init(
-                        role: .user, content: ImageHistory.question(engineContent(for: m), imageCount: m.images.count),
-                        images: engineImages(for: m)))
+                var content = ImageHistory.question(engineContent(for: m), imageCount: m.images.count)
+                // Files added from the chat with it: search them first.
+                let files = (questionFiles[m.id] ?? []).compactMap { MyFiles.shared.file(id: $0) }
+                if let hint = ComposerFiles.hint(files) { content += "\n\n" + hint }
+                out.append(.init(role: .user, content: content, images: engineImages(for: m)))
             }
         }
         return out
