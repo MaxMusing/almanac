@@ -201,7 +201,8 @@ final class LibraryService: ObservableObject {
 
 }
 
-/// libzim archives are safe to read from any thread, and the bridge locks its archive table.
+/// libzim archives are safe to read from any thread, the bridge locks its archive table, and
+/// each archive's searches take turns inside the bridge.
 extension AlmanacZimLibrary: @unchecked Sendable {}
 
 /// Searches and reads a fixed set of open archives. Safe to use off the main thread, so
@@ -209,16 +210,38 @@ extension AlmanacZimLibrary: @unchecked Sendable {}
 struct LibraryReader: Sendable {
     let zim: AlmanacZimLibrary
     let archiveIDs: [String]
+    /// How many archives a query searches at once.
+    var fanOut = ArchiveFanOut.standard
 
     func search(_ query: String, limit: Int = 8) -> [LibrarySearchHit] {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        let lists = archiveIDs.compactMap { id in
-            zim.archive(withID: id).map { archive in
-                archive.search(query, limit: limit).filter { LibraryService.isArticle(title: $0.title, path: $0.path) }
-                    .map { LibrarySearchHit(archiveID: id, title: $0.title, path: $0.path, snippet: $0.snippet, score: $0.score) }
-            }
+        let lists = eachArchive { id, archive in
+            archive.search(query, limit: limit).filter { LibraryService.isArticle(title: $0.title, path: $0.path) }
+                .map { LibrarySearchHit(archiveID: id, title: $0.title, path: $0.path, snippet: $0.snippet, score: $0.score) }
         }
         return LibraryQuery.merge(lists, limit: limit)
+    }
+
+    /// `search` off the calling actor. Cancelling the caller skips the archives not yet
+    /// searched, so a query typed over doesn't keep the cores busy.
+    func searchInBackground(_ query: String, limit: Int) async -> [LibrarySearchHit] {
+        let task = Task.detached(priority: .userInitiated) { search(query, limit: limit) }
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    /// `work` for each archive still open, `fanOut.width` at a time, in `archiveIDs` order, so
+    /// `LibraryQuery.merge` breaks ties exactly as when they ran one after another.
+    private func eachArchive(
+        _ work: @escaping @Sendable (String, AlmanacZimArchive) -> [LibrarySearchHit]
+    ) -> [[LibrarySearchHit]] {
+        let (zim, ids) = (zim, archiveIDs)
+        let lists = fanOut.map(ids.count) { i -> [LibrarySearchHit]? in zim.archive(withID: ids[i]).map { work(ids[i], $0) } }
+        // nil for an archive closed since, or one skipped once the caller was cancelled.
+        return lists.compactMap { $0 ?? nil }
     }
 
     /// Search for the agent's queries, which read like questions ("how to do CPR on an adult
@@ -228,16 +251,23 @@ struct LibraryReader: Sendable {
     func find(_ query: String, limit: Int) -> [LibrarySearchHit] {
         let words = LibraryQuery.words(query)
         guard !words.isEmpty else { return search(query, limit: limit) }
-        let lists = archiveIDs.compactMap { id in
-            zim.archive(withID: id).map { find(query, words: words, in: $0, archiveID: id, limit: limit) }
-        }
+        let tokens = LibraryQuery.tokens(query)
+        let terms = FindTerms(
+            query: query, tokens: tokens, keyWords: LibraryQuery.keyWords(words), phrases: LibraryQuery.phrases(tokens))
+        let lists = eachArchive { id, archive in find(terms, in: archive, archiveID: id, limit: limit) }
         return LibraryQuery.merge(lists, limit: limit)
     }
 
-    private func find(
-        _ query: String, words: [String], in archive: AlmanacZimArchive, archiveID: String, limit: Int
-    ) -> [LibrarySearchHit] {
-        let (key, counts) = LibraryQuery.counted(LibraryQuery.keyWords(words)) { archive.estimatedMatches($0) }
+    /// What `find` needs from the query, worked out once rather than for every archive.
+    private struct FindTerms: Sendable {
+        let query: String
+        let tokens: [String]
+        let keyWords: [String]
+        let phrases: [String]
+    }
+
+    private func find(_ terms: FindTerms, in archive: AlmanacZimArchive, archiveID: String, limit: Int) -> [LibrarySearchHit] {
+        let (key, counts) = LibraryQuery.counted(terms.keyWords) { archive.estimatedMatches($0) }
         var hits: [LibrarySearchHit] = []
         var seen = Set<String>()
         func add(_ hit: AlmanacZimHit, nameWords: Int = 0) {
@@ -254,15 +284,15 @@ struct LibraryReader: Sendable {
             return true
         }
         var foundPhrase = false
-        for phrase in LibraryQuery.phrases(LibraryQuery.tokens(query)) where lookUp(phrase) { foundPhrase = true }
+        for phrase in terms.phrases where lookUp(phrase) { foundPhrase = true }
         // One word names the topic only when no longer name did ("Heat stroke", not "Stroke"):
         // the rarest key word with an article ("Bleeding" once "cut" has none).
         if !foundPhrase {
             for word in LibraryQuery.topics(key, counts: counts) where lookUp(word) { break }
         }
         let named = hits.count
-        for hit in archive.search(query, limit: limit) { add(hit) }
-        for fallback in LibraryQuery.fallbacks(tokens: LibraryQuery.tokens(query), keyWords: key, counts: counts) where hits.count - named < limit {
+        for hit in archive.search(terms.query, limit: limit) { add(hit) }
+        for fallback in LibraryQuery.fallbacks(tokens: terms.tokens, keyWords: key, counts: counts) where hits.count - named < limit {
             for hit in archive.search(fallback, limit: limit) { add(hit) }
         }
         return hits
