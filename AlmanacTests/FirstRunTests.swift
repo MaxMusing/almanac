@@ -212,9 +212,8 @@ final class FirstRunTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let manager = DownloadManager(recordsURL: dir.appendingPathComponent("active.json"), stagingDirectory: dir)
         var saved: [MeasuredSpeed] = []
-        let activity = DownloadActivity(downloads: manager, catalog: catalog, existing: { _ in false }, speed: nil) {
-            saved.append($0)
-        }
+        let activity = DownloadActivity(
+            downloads: manager, catalog: catalog, existing: { _ in false }, speed: nil, save: { saved.append($0) })
 
         let start = Date(timeIntervalSince1970: 2_000_000)
         var group = DownloadGroup(id: "wikimed", label: "WikiMed", totalBytes: 1_000_000_000)

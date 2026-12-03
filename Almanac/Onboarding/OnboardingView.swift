@@ -326,8 +326,9 @@ struct OnboardingView: View {
             Text(
                 total > 0
                     ? "Almanac will download \(Format.bytes(total))\(time) · \(Format.bytes(freeBytes)) free on this Mac"
-                    : "Nothing new to download · \(Format.bytes(freeBytes)) free on this Mac")
-                .fixedSize(horizontal: false, vertical: true)
+                    : "Nothing new to download · \(Format.bytes(freeBytes)) free on this Mac"
+            )
+            .fixedSize(horizontal: false, vertical: true)
         }
         .font(DS.Font.caption)
         .foregroundStyle(tooBig ? DS.Color.warning : DS.Color.textTertiary)

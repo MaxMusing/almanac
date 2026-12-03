@@ -51,10 +51,8 @@ final class DownloadActivity: ObservableObject {
 
     convenience init(downloads: DownloadManager, preferences: PreferencesStore, catalog: Catalog) {
         self.init(
-            downloads: downloads, catalog: catalog, existing: { AppState.onDisk($0) }, speed: preferences.prefs.downloadSpeed
-        ) { [weak preferences] speed in
-            preferences?.prefs.downloadSpeed = speed
-        }
+            downloads: downloads, catalog: catalog, existing: { AppState.onDisk($0) }, speed: preferences.prefs.downloadSpeed,
+            save: { [weak preferences] speed in preferences?.prefs.downloadSpeed = speed })
     }
 
     /// The download of a model or Library item, by catalog id.

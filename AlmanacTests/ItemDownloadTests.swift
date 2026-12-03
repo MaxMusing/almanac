@@ -191,7 +191,8 @@ final class ItemDownloadTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let manager = DownloadManager(recordsURL: dir.appendingPathComponent("active.json"), stagingDirectory: dir)
         let books = try item("classic-books")
-        let activity = DownloadActivity(downloads: manager, catalog: catalog, existing: { _ in false }, speed: nil) { _ in }
+        let activity = DownloadActivity(
+            downloads: manager, catalog: catalog, existing: { _ in false }, speed: nil, save: { _ in })
         // The smaller second file alone would be done in minutes; the whole item takes far longer.
         var g = try file(books, 1)
         let start = Date(timeIntervalSince1970: 3_000_000)
