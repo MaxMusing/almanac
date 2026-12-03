@@ -186,10 +186,15 @@ enum MarkdownInline {
             out[run.range].font = .system(size: baseSize - 1.5, design: .monospaced)
             out[run.range].backgroundColor = DS.Color.hover
         }
-        // Model output decides where links point: anything but the web and mail stays plain text.
+        // Model output decides where links point: anything but the web, mail and places on the
+        // map stays plain text. A map link is written back in its one exact shape.
         for run in out.runs {
-            guard let link = run.link, !isAllowedLink(link) else { continue }
-            out[run.range].link = nil
+            guard let link = run.link else { continue }
+            if let place = MapLink(url: link) {
+                out[run.range].link = place.url
+            } else if !isAllowedLink(link) {
+                out[run.range].link = nil
+            }
         }
         styleCitationMarkers(&out, baseSize: baseSize)
         return out
@@ -199,6 +204,12 @@ enum MarkdownInline {
     static func isAllowedLink(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased() else { return false }
         return scheme == "http" || scheme == "https" || scheme == "mailto"
+    }
+
+    /// What an answer's link may be: the web and mail (`isAllowedLink`), or a place on the map
+    /// in exactly `MapLink`'s shape, which opens in Almanac and nowhere else.
+    static func isAllowedAnswerLink(_ url: URL) -> Bool {
+        isAllowedLink(url) || MapLink(url: url) != nil
     }
 
     private static let citationPattern = try! NSRegularExpression(pattern: #" ?\[(\d{1,2})\]"#)
@@ -230,8 +241,34 @@ enum MarkdownInline {
 
 // MARK: - Views
 
+/// Opens place links from answers on the Map page (`MapLink`). A class, made once where answers
+/// show, so the environment value keeps its identity and answers don't redraw for it. Without
+/// one, map links do nothing.
+@MainActor
+final class MapLinkOpener {
+    private let open: @MainActor (MapLink) -> Void
+
+    init(_ open: @escaping @MainActor (MapLink) -> Void) {
+        self.open = open
+    }
+
+    func callAsFunction(_ link: MapLink) { open(link) }
+}
+
+private struct OpenMapLinkKey: EnvironmentKey {
+    static let defaultValue: MapLinkOpener? = nil
+}
+
+extension EnvironmentValues {
+    var openMapLink: MapLinkOpener? {
+        get { self[OpenMapLinkKey.self] }
+        set { self[OpenMapLinkKey.self] = newValue }
+    }
+}
+
 struct MarkdownView: View {
     let text: String
+    @Environment(\.openMapLink) private var openMapLink
 
     var body: some View {
         let blocks = MarkdownParser.parse(text)
@@ -244,8 +281,19 @@ struct MarkdownView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Belt and braces for `MarkdownInline.attributed`, which already drops other links.
-        .environment(\.openURL, OpenURLAction { url in MarkdownInline.isAllowedLink(url) ? .systemAction : .discarded })
+        // Belt and braces for `MarkdownInline.attributed`, which already drops other links. Map
+        // links never reach the system: they open here or not at all.
+        .environment(\.openURL, OpenURLAction { [openMapLink] url in Self.open(url, map: openMapLink) })
+    }
+
+    /// Links open on the main thread, where SwiftUI calls this.
+    nonisolated private static func open(_ url: URL, map: MapLinkOpener?) -> OpenURLAction.Result {
+        if let place = MapLink(url: url) {
+            guard let map else { return .discarded }
+            MainActor.assumeIsolated { map(place) }
+            return .handled
+        }
+        return MarkdownInline.isAllowedLink(url) ? .systemAction : .discarded
     }
 
     private func spacing(before block: MarkdownBlock, after previous: MarkdownBlock) -> CGFloat {

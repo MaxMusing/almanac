@@ -80,6 +80,44 @@ final class UILogicTests: XCTestCase {
         XCTAssertFalse(MarkdownInline.isAllowedLink(URL(string: "zim://content/A/Page")!))
     }
 
+    /// Answers may link places on the map in `MapLink`'s exact shape, and nothing else of the app's.
+    func testAnswersKeepOnlyWebMailAndMapPlaceLinks() {
+        let text = """
+            [TGH](almanac://map?lat=43.6586&lon=-79.3882&name=Toronto%20General%20Hospital), \
+            [Settings](almanac://settings), [Tiles](almanac://tiles/1/2/3), [Far](almanac://map?lat=95&lon=0&name=X), \
+            [Exp](almanac://map?lat=1e1&lon=0), [Extra](almanac://map?lat=1&lon=2&zoom=4), [File](file:///etc/hosts), \
+            [JS](javascript:alert(1)), [Zim](zim://content/A/Page), [Map page](almanac-map://app/page/map.html), \
+            [Web](https://example.org), [Mail](mailto:a@example.org)
+            """
+        let links = MarkdownInline.attributed(text).runs.compactMap { $0.link?.absoluteString }
+        XCTAssertEqual(
+            links,
+            [
+                "almanac://map?lat=43.65860&lon=-79.38820&name=Toronto%20General%20Hospital", "https://example.org",
+                "mailto:a@example.org",
+            ])
+        XCTAssertTrue(MarkdownInline.isAllowedAnswerLink(URL(string: "almanac://map?lat=1&lon=2&name=A")!))
+        XCTAssertFalse(MarkdownInline.isAllowedAnswerLink(URL(string: "almanac://map?lat=1")!))
+        XCTAssertFalse(MarkdownInline.isAllowedAnswerLink(URL(string: "almanac://settings")!))
+        XCTAssertFalse(MarkdownInline.isAllowedLink(URL(string: "almanac://map?lat=1&lon=2")!), "never handed to the system")
+    }
+
+    func testMapRowsHaveAnIconAndCategoriesAColour() {
+        let hospital = MapPlace(name: "H", kind: "hospital", lon: 0, lat: 0, rank: 0, group: .poi, category: "hospital")
+        XCTAssertEqual(MapPlaceIcon.icon(for: hospital), .crossCase)
+        XCTAssertEqual(MapPlaceIcon.tint(for: hospital), "medical")
+        XCTAssertEqual(MapPlaceIcon.icon(for: MapPlace(name: "S", kind: "street", lon: 0, lat: 0, rank: 0, group: .street)), .road)
+        XCTAssertEqual(MapPlaceIcon.icon(for: MapPlace(name: "L", kind: "lake", lon: 0, lat: 0, rank: 0, group: .water)), .waves)
+        XCTAssertEqual(MapPlaceIcon.icon(for: MapPlace(name: "T", kind: "locality", lon: 0, lat: 0, rank: 0)), .buildings)
+        XCTAssertEqual(MapPlaceIcon.icon(for: MapPlace(name: "M", kind: "museum", lon: 0, lat: 0, rank: 0, group: .poi)), .mappin)
+        XCTAssertNil(MapPlaceIcon.tint(for: MapPlace(name: "M", kind: "museum", lon: 0, lat: 0, rank: 0, group: .poi)))
+        XCTAssertEqual(Set(PlaceCategory.all.map(\.icon)).count, PlaceCategory.all.count, "each category looks different")
+        for category in PlaceCategory.all {
+            XCTAssertNotNil(MapTint.color(category.tint), category.id)
+        }
+        XCTAssertNil(MapTint.color(nil))
+    }
+
     func testPlainTextSkipsHeadScriptsAndReferences() {
         let html = """
             <html><head><title>T</title><script>RLCONF = {"a":1}</script></head>

@@ -11,6 +11,9 @@ struct ConversationView: View {
     @State private var following = true
     /// Files or a photo are being dragged over the conversation.
     @State private var dropTargeted = false
+    /// A place link in an answer (`MapLink`) opens the Map page there, as a citation chip opens
+    /// the reader.
+    @State private var mapLinks: MapLinkOpener?
 
     private var isEmpty: Bool { chat.messages.isEmpty && !chat.isGenerating }
 
@@ -26,6 +29,7 @@ struct ConversationView: View {
                     .padding(.bottom, 28)
             } else {
                 messageList
+                    .environment(\.openMapLink, mapLinks)
             }
 
             VStack(spacing: 10) {
@@ -63,6 +67,15 @@ struct ConversationView: View {
         .overlay {
             if let image = chat.previewImage {
                 ImagePreviewOverlay(image: image) { chat.previewImage = nil }
+            }
+        }
+        .onAppear {
+            guard mapLinks == nil else { return }
+            let chat = chat
+            let maps = app.maps
+            mapLinks = MapLinkOpener { link in
+                DS.Motion.snap { chat.show(.map) }
+                maps.controller.open(link)
             }
         }
     }
