@@ -185,7 +185,7 @@ enum PlaceIndexBuilder {
 
         init(pass: Int) { self.pass = pass }
 
-        init(_ db: Database) throws {
+        init(_ db: GRDB.Database) throws {
             let rows = try Row.fetchAll(db, sql: "SELECT key, value FROM meta")
             let meta = rows.reduce(into: [String: String]()) { $0[$1[0]] = $1[1] }
             pass = meta["pass"].flatMap(Int.init) ?? 0
@@ -193,7 +193,7 @@ enum PlaceIndexBuilder {
             highWater = meta["high"].flatMap(UInt64.init) ?? 0
         }
 
-        func save(_ db: Database) throws {
+        func save(_ db: GRDB.Database) throws {
             for (key, value) in [("pass", String(pass)), ("cursor", String(cursor)), ("high", String(highWater))] {
                 try db.execute(sql: "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", arguments: [key, value])
             }
@@ -222,7 +222,7 @@ enum PlaceIndexBuilder {
         var items: [Item] = []
         var parts: [Part] = []
 
-        func save(_ db: Database) throws {
+        func save(_ db: GRDB.Database) throws {
             let insertItem = try db.cachedStatement(
                 sql: """
                     INSERT OR IGNORE INTO item
@@ -513,7 +513,7 @@ enum PlaceIndexBuilder {
     }
 
     /// Street pieces, one name at a time, merged into `item`.
-    private static func mergeParts(_ db: Database) throws {
+    private static func mergeParts(_ db: GRDB.Database) throws {
         let insert = try db.cachedStatement(
             sql: """
                 INSERT OR IGNORE INTO item

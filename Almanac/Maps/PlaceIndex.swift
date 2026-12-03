@@ -135,14 +135,14 @@ final class PlaceIndex: Sendable {
     /// Creates the index's tables in `schema` (a database attached to the build's) and fills
     /// them; rows must come best first.
     struct Writer {
-        private let db: Database
+        private let db: GRDB.Database
         private let schema: String
         private let insertPlace: Statement
         private let insertText: Statement
         private var nextID: Int64 = 1
         private var named = 0
 
-        init(_ db: Database, schema: String) throws {
+        init(_ db: GRDB.Database, schema: String) throws {
             self.db = db
             self.schema = schema
             try db.execute(
