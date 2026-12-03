@@ -1875,12 +1875,14 @@
         {
           "kiwixName": "gutenberg_en_lcc-t",
           "flavour": "",
-          "bytes": 9565649920
+          "bytes": 9565649920,
+          "label": "Classic technology books"
         },
         {
           "kiwixName": "gutenberg_en_lcc-s",
           "flavour": "",
-          "bytes": 3422461952
+          "bytes": 3422461952,
+          "label": "Classic farming books"
         }
       ],
       "bytes": 12988111872,

@@ -63,9 +63,10 @@ final class LibraryService: ObservableObject {
         return openItems.first { $0.path.lastPathComponent.hasPrefix(prefix) }
     }
 
+    /// The name shown for an open file: the catalog's when it's one of the catalog's (`LibraryTitles`).
     func displayName(archiveID: String) -> String {
         guard let item = openItems.first(where: { $0.id == archiveID }) else { return "Library" }
-        return Self.isWikipedia(title: item.title, file: item.path) ? "Wikipedia" : item.title
+        return LibraryTitles.bundled.title(fileName: item.path.lastPathComponent, fileTitle: item.title)
     }
 
     /// Wikipedias in other languages have their own titles ("维基百科"); the Kiwix file name says it too.

@@ -269,6 +269,11 @@ def check_library_structure(item: dict) -> list[str]:
             errors.append(f"{ident}: an item made of several files can't also have {', '.join(clash)}")
         if len(members) < 2:
             errors.append(f"{ident}: members needs at least two files (use kiwixName for one)")
+        labels = [v.get("label") for v in item["members"] if isinstance(v, dict) and "label" in v]
+        if any(not isinstance(label, str) or not label.strip() for label in labels):
+            errors.append(f"{ident}: a member's label, when it has one, is the name the app shows for that file")
+        elif len(set(labels)) != len(labels):
+            errors.append(f"{ident}: two members have the same label")
         total = sum(size for _, _, size in members if isinstance(size, int))
         if item.get("bytes") != total:
             errors.append(f"{ident}: bytes is {item.get('bytes')}, its members add up to {total}")
