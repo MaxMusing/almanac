@@ -47,17 +47,28 @@ enum LibraryTour {
                 app.chat.composer.attachment = nil
                 app.chat.show(.map)
             },
-            // ⌘F on the Map page: the caret in the toolbar's place search.
-            .init(name: "35b-map-search-focused", settle: 0.6) { app in
+            // ⌘F on the Map page: the caret in the floating search, with the category shortcuts
+            // the tour's packs have places for.
+            .init(name: "35b-map-search-focused", settle: 0.8) { app in
                 app.maps.controller.focusSearch()
             },
             .init(name: "36-map-search", settle: 1.2) { app in
                 app.maps.controller.search("Toron")
             },
-            .init(name: "37-map-place", settle: 4.0) { app in
+            // A category's nearest places: the list beside the map and their pins on it.
+            .init(name: "36b-map-category", settle: 2.5) { app in
+                let map = app.maps.controller
+                map.clearSearch()
+                map.show(lon: -79.3832, lat: 43.6532, zoom: 14)
+                try? await Task.sleep(for: .milliseconds(600))
+                if let category = map.shortcuts.first ?? PlaceCategory.with(id: "hospital") { map.showNearby(category) }
+            },
+            // The nearest one chosen: its card, with the list still open to go through the others.
+            .init(name: "37-map-place", settle: 3.0) { app in
                 app.maps.controller.chooseResult()
             },
             .init(name: "38-map-pins", settle: 4.0) { app in
+                app.maps.controller.clearSearch()
                 app.maps.controller.clearSelection()
                 app.maps.controller.zoom(by: -5)
             },

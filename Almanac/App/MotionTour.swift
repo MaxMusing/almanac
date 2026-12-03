@@ -192,6 +192,40 @@ enum MotionTour {
                 }
                 app.chat.show(.chat)
             },
+            // Map search with the keyboard: ⌘F, a category word, the arrows through the results,
+            // Return to fly there, then a category shortcut's list and pins. The panel should
+            // grow and shrink in place, never jump, and the camera glide or fly, never cut.
+            Scene(
+                name: "m10-map-search",
+                prepare: { app in
+                    await chatReady(app)
+                    await TourScript.showMap(app, lon: -79.3832, lat: 43.6532, zoom: 13)
+                },
+                play: { app in
+                    await wait(1.0)
+                    await key("f", code: 3, modifiers: .command)
+                    await wait(0.8)
+                    snapshot("m10-suggestions")
+                    await type("pharm")
+                    await wait(0.8)
+                    for code in [125, 125, 126] as [UInt16] {
+                        await key(arrow(code), code: code)
+                        await wait(0.35)
+                    }
+                    await key("\r", code: 36)
+                    await wait(2.2)
+                    snapshot("m10-place")
+                    if let category = app.maps.controller.shortcuts.first {
+                        app.maps.controller.showNearby(category)
+                    }
+                    await wait(2.0)
+                    snapshot("m10-category")
+                    await key("\u{1b}", code: 53)
+                    await wait(0.8)
+                    app.maps.controller.clearSelection()
+                    app.chat.show(.chat)
+                }
+            ),
         ]
         if let question = UITour.e2eQuestion {
             scenes.append(
