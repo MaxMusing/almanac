@@ -103,11 +103,16 @@ struct MyFilesIndex: Sendable {
 
     /// What `read` gets: the page or passage with the passage before and after it.
     func readText(path: String) -> String? {
-        guard let target = MyFilePath(path) else { return nil }
+        let chunks = readChunks(path: path)
+        return chunks.isEmpty ? nil : chunks.map(\.text).joined(separator: "\n")
+    }
+
+    /// The passages `readText` joins, with their pages and whether each was read from a scan.
+    func readChunks(path: String) -> [MyFileChunk] {
+        guard let target = MyFilePath(path) else { return [] }
         let chunks = own(path)
-        guard let first = chunks.first?.ordinal, let last = chunks.last?.ordinal else { return nil }
-        let around = (try? store.chunks(fileID: target.fileID, ordinals: max(0, first - 1)...(last + 1))) ?? chunks
-        return around.map(\.text).joined(separator: "\n")
+        guard let first = chunks.first?.ordinal, let last = chunks.last?.ordinal else { return [] }
+        return (try? store.chunks(fileID: target.fileID, ordinals: max(0, first - 1)...(last + 1))) ?? chunks
     }
 
     private func own(_ path: String) -> [MyFileChunk] {

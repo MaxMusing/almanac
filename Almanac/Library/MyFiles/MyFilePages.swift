@@ -44,7 +44,7 @@ enum MyFilePages {
         guard UUID(uuidString: fileID) != nil else { throw Failure.notFound }
         let side = min(max(maxLongSide, 64), 4096)
         let url = cache.appendingPathComponent(name(fileID: fileID, page: page, maxLongSide: side))
-        if FileManager.default.fileExists(atPath: url.path) { return url }
+        if isPlainFile(url) { return url }
         guard let document = PDFDocument(url: pdf) else { throw Failure.notFound }
         if document.isLocked, !document.unlock(withPassword: "") { throw Failure.unreadable }
         guard page >= 1, page <= document.pageCount, let pdfPage = document.page(at: page - 1) else { throw Failure.badPage }
@@ -58,14 +58,67 @@ enum MyFilePages {
             throw Failure.unreadable
         }
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: partial.path)
+        // Anything else under that name (a link planted there) is replaced, never followed.
+        if !isPlainFile(url) { try? FileManager.default.removeItem(at: url) }
         do {
             try FileManager.default.moveItem(at: partial, to: url)
         } catch {
             try? FileManager.default.removeItem(at: partial)
             // Drawn at the same moment by another caller: theirs is just as good.
-            guard FileManager.default.fileExists(atPath: url.path) else { throw Failure.unreadable }
+            guard isPlainFile(url) else { throw Failure.unreadable }
         }
         return url
+    }
+
+    /// `<fileID>-p<page>-model-<factor>x<maxTokens>.jpg`: a page as `modelImage` prepares it for one model.
+    static func modelName(fileID: String, page: Int, spec: ImageInputSpec) -> String {
+        "\(fileID)-p\(page)-model-\(spec.factor)x\(spec.maxTokens).jpg"
+    }
+
+    /// Page `page` of `pdf` as the model gets a photo: drawn, then put through `ImagePreparer`, so it
+    /// costs at most `spec.maxTokens` vision tokens and is a plain sRGB JPEG. Kept in `cache` and
+    /// reused; only plain files directly in `cache` are ever read back (no symlinks, no other folder).
+    static func modelImage(pdf: URL, fileID: String, page: Int, spec: ImageInputSpec, cache: URL) throws -> EngineImage {
+        guard UUID(uuidString: fileID) != nil else { throw Failure.notFound }
+        let url = cache.appendingPathComponent(modelName(fileID: fileID, page: page, spec: spec))
+        if isPlainFile(url), let size = pixelSize(url), spec.tokens(width: size.width, height: size.height) <= spec.maxTokens {
+            return EngineImage(url: url, width: size.width, height: size.height)
+        }
+        let drawn = try image(pdf: pdf, fileID: fileID, page: page, maxLongSide: MyFilePDF.ocrLongSide, cache: cache)
+        guard isPlainFile(drawn) else { throw Failure.unreadable }
+        let prepared: ImagePreparer.Prepared
+        do {
+            prepared = try ImagePreparer.prepare(url: drawn, spec: spec)
+        } catch {
+            throw Failure.unreadable
+        }
+        let partial = cache.appendingPathComponent(".\(UUID().uuidString).jpg")
+        do {
+            try prepared.data.write(to: partial, options: .withoutOverwriting)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: partial.path)
+            // A stale page, or anything planted under that name, is replaced, never followed.
+            try? FileManager.default.removeItem(at: url)
+            try FileManager.default.moveItem(at: partial, to: url)
+        } catch {
+            try? FileManager.default.removeItem(at: partial)
+            guard isPlainFile(url) else { throw Failure.unreadable }
+        }
+        return EngineImage(url: url, width: prepared.width, height: prepared.height)
+    }
+
+    /// A regular file, not a symlink or a folder (the check doesn't follow links).
+    static func isPlainFile(_ url: URL) -> Bool {
+        let type = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
+        return type == .typeRegular
+    }
+
+    private static func pixelSize(_ url: URL) -> (width: Int, height: Int)? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+            let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue, width > 0, height > 0
+        else { return nil }
+        return (width, height)
     }
 
     /// Deletes every page drawn for a file.
@@ -83,5 +136,12 @@ extension MyFiles {
     nonisolated static func pageImage(fileID: String, page: Int, maxLongSide: Int = MyFilePDF.ocrLongSide) throws -> URL {
         let pdf = AppPaths.myFiles.appendingPathComponent(MyFile.fileName(id: fileID, kind: .pdf))
         return try MyFilePages.image(pdf: pdf, fileID: fileID, page: page, maxLongSide: maxLongSide, cache: AppPaths.myFilesPages)
+    }
+
+    /// A scanned page of a PDF in My files as the loaded model reads a photo (`MyFilePages.modelImage`),
+    /// for the `read` tool. Cached in `AppPaths.myFilesPages`; safe off the main thread.
+    nonisolated static func modelPageImage(fileID: String, page: Int, spec: ImageInputSpec) throws -> EngineImage {
+        let pdf = AppPaths.myFiles.appendingPathComponent(MyFile.fileName(id: fileID, kind: .pdf))
+        return try MyFilePages.modelImage(pdf: pdf, fileID: fileID, page: page, spec: spec, cache: AppPaths.myFilesPages)
     }
 }
