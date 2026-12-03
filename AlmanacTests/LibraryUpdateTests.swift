@@ -201,7 +201,13 @@ final class LibraryUpdateTests: XCTestCase {
     }
 
     func testOlderPreferencesAndDownloadRecordsStillLoad() throws {
-        let prefs = try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"onboardingComplete": true, "autoUpdateLibrary": false}"#.utf8))
+        // What Almanac 0.3.0 wrote: every non-optional key, and the optional ones that were set.
+        let old = Data(
+            """
+            {"onboardingComplete": true, "activeModelID": "qwen3.5-9b", "wikipediaChoice": "text", "autoUpdateLibrary": false,
+             "useTestWikipedia": false, "libraryLanguage": "en"}
+            """.utf8)
+        let prefs = try JSONDecoder().decode(AppPreferences.self, from: old)
         XCTAssertNil(prefs.lastLibraryUpdateCheck)
         XCTAssertNil(prefs.declinedLibraryUpdates)
         XCTAssertFalse(prefs.autoUpdateLibrary)
