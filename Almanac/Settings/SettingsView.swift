@@ -238,7 +238,7 @@ struct LibraryPane: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Update Library automatically",
-                    subtitle: "Get new editions in the background when you're online."
+                    subtitle: "Keeps your Library up to date when you're online."
                 ) {
                     Toggle("Update Library automatically", isOn: $prefs.prefs.autoUpdateLibrary)
                         .toggleStyle(.switch)
@@ -366,18 +366,24 @@ struct LibraryPane: View {
                 }
             }
         } else if item.members != nil, state == .installed {
-            SettingsRow(title: title(item), subtitle: Format.bytes(fileBytes(archives(item)))) {
-                removeMenu(item)
+            SettingsRow(title: title(item), subtitle: withUpdate(Format.bytes(fileBytes(archives(item))), item)) {
+                HStack(spacing: 6) {
+                    updateButton(item)
+                    removeMenu(item)
+                }
             }
         } else if let open = installed(item) {
-            SettingsRow(title: title(item), subtitle: subtitle(for: item, open: open)) {
-                if item.required {
-                    Text("On this Mac")
-                        .font(DS.Font.ui)
-                        .foregroundStyle(DS.Color.textTertiary)
-                        .padding(.horizontal, 10)
-                } else {
-                    removeMenu(id: open.id)
+            SettingsRow(title: title(item), subtitle: withUpdate(subtitle(for: item, open: open), item)) {
+                HStack(spacing: 6) {
+                    updateButton(item)
+                    if item.required {
+                        Text("On this Mac")
+                            .font(DS.Font.ui)
+                            .foregroundStyle(DS.Color.textTertiary)
+                            .padding(.horizontal, 10)
+                    } else {
+                        removeMenu(id: open.id)
+                    }
                 }
             }
         } else {
@@ -397,6 +403,23 @@ struct LibraryPane: View {
 
     private func subtitle(for item: CatalogLibraryItem, open: (id: String, title: String, path: URL)) -> String {
         library.edition(archiveID: open.id)
+    }
+
+    /// "November 2025 edition · 1.1 GB · Update available" when Kiwix has a newer edition.
+    private func withUpdate(_ subtitle: String, _ item: CatalogLibraryItem) -> String {
+        app.availableUpdates(for: item).isEmpty ? subtitle : [subtitle, "Update available"].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// Update, when Kiwix has a newer edition: it downloads beside the one in use, which stays
+    /// until the new one is ready (the same as "Update Library automatically" does by itself).
+    @ViewBuilder private func updateButton(_ item: CatalogLibraryItem) -> some View {
+        if !app.availableUpdates(for: item).isEmpty {
+            let fits = app.canUpdate(item)
+            Button("Update") { app.updateLibraryItem(item) }
+                .buttonStyle(SecondaryButtonStyle())
+                .disabled(!fits)
+                .help(fits ? "Get the new edition. This one stays until it's ready." : "Not enough space for the new edition.")
+        }
     }
 
     /// What the files of an item made of several take up on disk.
