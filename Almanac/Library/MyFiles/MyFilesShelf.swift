@@ -194,7 +194,9 @@ struct MyFilesDropTarget: ViewModifier {
                 guard !files.isEmpty else { return false }
                 Task { await MyFiles.shared.importFiles(files) }
                 return true
-            } isTargeted: { targeted = $0 }
+            } isTargeted: {
+                targeted = $0
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
                     .strokeBorder(DS.Color.accent, lineWidth: 2)
