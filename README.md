@@ -136,7 +136,7 @@ Type into **Ask anything** and press Return. Almanac looks things up in your Lib
 
 ### Browsing the Library and maps
 
-Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. Home (⇧⌘H) returns to the Library front page, and Back and Forward work like a browser (⌘[ and ⌘]). Press ⇧⌘M for maps. Add more collections any time from **Settings › Library**, and maps from **Settings › Maps** (⌘,).
+Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. Home (⇧⌘H) returns to the Library front page, and Back and Forward work like a browser (⌘[ and ⌘]). Click **Map** in the sidebar (⇧⌘M) for the map, and press ⌘F there to search places. With no maps yet, the Map offers the ones for your area. Add more collections any time from **Settings › Library**, and maps from **Settings › Maps** (⌘,).
 
 ### Keyboard shortcuts
 
@@ -152,9 +152,10 @@ Click **Library** in the sidebar, or press ⇧⌘F to jump straight to search. H
 | Search the Library | ⇧⌘F |
 | Library home | ⇧⌘H |
 | Back / Forward | ⌘[ / ⌘] |
-| Maps | ⇧⌘M |
+| Map | ⇧⌘M |
 | Settings | ⌘, |
 | Find in article | ⌘F, then ⌘G / ⇧⌘G |
+| Search the map | ⌘F on the Map |
 
 ## Requirements
 
