@@ -152,6 +152,42 @@ enum PMTiles {
         return acc + d
     }
 
+    /// The first tile ID of a zoom level; a level's IDs run up to the next level's first.
+    static func firstTileID(z: Int) -> UInt64 {
+        (0..<max(z, 0)).reduce(UInt64(0)) { $0 + (UInt64(1) << (2 * UInt64($1))) }
+    }
+
+    /// The zoom, column and row of a tile ID: the inverse of `tileID(z:x:y:)`.
+    static func tile(id: UInt64) -> (z: Int, x: Int, y: Int) {
+        var z = 0
+        var start: UInt64 = 0
+        while z < 31, start + (UInt64(1) << (2 * UInt64(z))) <= id {
+            start += UInt64(1) << (2 * UInt64(z))
+            z += 1
+        }
+        let n = 1 << z
+        var t = id - start
+        var x = 0
+        var y = 0
+        var s = 1
+        while s < n {
+            let rx = Int(1 & (t / 2))
+            let ry = Int(1 & (t ^ UInt64(rx)))
+            if ry == 0 {
+                if rx == 1 {
+                    x = s - 1 - x
+                    y = s - 1 - y
+                }
+                swap(&x, &y)
+            }
+            x += s * rx
+            y += s * ry
+            t /= 4
+            s *= 2
+        }
+        return (z, x, y)
+    }
+
     /// Tile column and row ranges covering a bounding box (west, south, east, north) at a zoom.
     static func tileRange(bbox: [Double], z: Int) -> (x: ClosedRange<Int>, y: ClosedRange<Int>) {
         let n = 1 << z
@@ -395,6 +431,52 @@ final class PMTilesReader: @unchecked Sendable {
     /// The tile, decompressed.
     func tile(z: Int, x: Int, y: Int) -> Data? {
         guard let stored = storedTile(z: z, x: x, y: y) else { return nil }
+        return try? PMTiles.decompress(stored, header.tileCompression)
+    }
+
+    /// The tile runs whose IDs fall in `ids`, in order, at most `limit` of them: only tiles the
+    /// pack has, read from its directories (leaves as needed), so walking a sparse pack costs
+    /// what it holds rather than its bounding box. A run that starts before `ids` but reaches
+    /// into it is included.
+    func entries(in ids: Range<UInt64>, limit: Int) -> [PMTiles.Entry] {
+        var out: [PMTiles.Entry] = []
+        collect(root, ids: ids, limit: limit, into: &out, depth: 0)
+        return out
+    }
+
+    private func collect(_ dir: [PMTiles.Entry], ids: Range<UInt64>, limit: Int, into out: inout [PMTiles.Entry], depth: Int) {
+        guard depth < 4, !dir.isEmpty else { return }
+        // The last entry starting at or before the range may reach into it.
+        var lo = 0
+        var hi = dir.count - 1
+        var i = 0
+        while lo <= hi {
+            let mid = (lo + hi) / 2
+            if dir[mid].tileID <= ids.lowerBound {
+                i = mid
+                lo = mid + 1
+            } else {
+                hi = mid - 1
+            }
+        }
+        while i < dir.count, out.count < limit {
+            let e = dir[i]
+            if e.tileID >= ids.upperBound { break }
+            if e.runLength == 0 {
+                if let leaf = leaf(at: e.offset, length: Int(e.length)) {
+                    collect(leaf, ids: ids, limit: limit, into: &out, depth: depth + 1)
+                }
+            } else if e.tileID + UInt64(e.runLength) > ids.lowerBound {
+                out.append(e)
+            }
+            i += 1
+        }
+    }
+
+    /// A tile's bytes by its directory entry, decompressed.
+    func tile(at entry: PMTiles.Entry) -> Data? {
+        guard entry.runLength > 0, entry.length > 0, entry.offset < header.dataLength else { return nil }
+        let stored = Self.pread(fd, offset: header.dataOffset + entry.offset, length: Int(entry.length))
         return try? PMTiles.decompress(stored, header.tileCompression)
     }
 
