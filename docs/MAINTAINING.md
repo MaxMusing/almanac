@@ -115,6 +115,8 @@ Optional fields:
 - `group`: the section of Settings › Library it's listed in, e.g. `"know-how"` (its title is in `CatalogLibraryItem.groupTitle`). Items without one are in the main list under Wikipedia.
 - `onboarding: false`: not offered under "Add if you like" in onboarding. Keep that list short; the Know-how items are only in Settings.
 - `earlier`: older editions of a one-file item that still count as installed, for when an item moves to another flavour. WikiMed moved from `mini` (174 MB, only each article's opening) to `nopic`: a Mac with the mini file keeps using it, Settings shows it as a smaller edition with **Get full version**, and the full version never downloads by itself (see [Updating editions](#updating-editions)). Once the current edition is downloaded and open, the earlier file is deleted, since it would only repeat search results.
+- `timeless: true`: books and source texts that don't go out of date (Wikisource, the Project Gutenberg books). Citations show every source's name and edition ("Wikipedia · Oct 2026"), and, in the reader, a quiet "Edition from Mar 2024" when the edition is more than 18 months old (`CitationSource.oldAfterMonths`); timeless items never get that note.
+- `label` on a member of an item made of several: what the app (and its citations) calls that file, e.g. "Classic technology books". Without one, a citation reads "<item name>: <the file's title>" ("Practical Q&A: Cooking"), or just the item's name when the file is no longer on the Mac.
 
 When Kiwix publishes new editions:
 

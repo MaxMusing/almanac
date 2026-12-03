@@ -86,6 +86,8 @@ struct CatalogLibraryItem: Codable, Identifiable, Sendable {
     /// Where it ranks in the Library onboarding recommends (`RecommendedLibrary`); nil when it
     /// is never recommended.
     var recommended: CatalogRecommendation?
+    /// Books and source texts that don't go out of date: citations never say their edition is old.
+    var timeless: Bool? = nil
 }
 
 extension CatalogLibraryItem {

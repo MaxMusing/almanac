@@ -251,7 +251,8 @@ def overlapping(prefixes: list[str]) -> list[tuple[str, str]]:
 def check_library_structure(item: dict) -> list[str]:
     """Offline: a Kiwix item names what to fetch and how big it is. An item made of several files
     (`members`) has no file of its own, and its `bytes` is theirs together; `earlier` editions of a
-    single-file item can't be mistaken for the current one; `group` names a Settings section."""
+    single-file item can't be mistaken for the current one; `group` names a Settings section;
+    `timeless` is a bool and a member's `name` (what citations call it) isn't blank."""
     ident = item.get("id")
     errors = [f"{ident}: missing {k}" for k in ("id", "name", "source") if not item.get(k)]
     members, member_errors = zim_list(item, "members")
@@ -288,6 +289,8 @@ def check_library_structure(item: dict) -> list[str]:
         for a, b in overlapping(prefixes):
             errors.append(f"{ident}: files named {a}… and {b}… can't be told apart")
     errors += check_description(item)
+    if "timeless" in item and not isinstance(item["timeless"], bool):
+        errors.append(f"{ident}: timeless must be true or false")
     group = item.get("group")
     if group is not None:
         if not isinstance(group, str) or not GROUP.match(group):
