@@ -70,7 +70,8 @@ final class LibraryFanOutTests: XCTestCase {
             try AlmanacZimLibrary.shared().openPath(fixture.path, archiveID: id)
             ids.append(id)
         }
-        addTeardownBlock { for id in ids { AlmanacZimLibrary.shared().closeArchiveID(id) } }
+        let opened = ids
+        addTeardownBlock { for id in opened { AlmanacZimLibrary.shared().closeArchiveID(id) } }
         ids.insert("fan-out-missing", at: 5)
         return ids
     }
