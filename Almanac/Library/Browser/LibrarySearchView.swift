@@ -45,7 +45,7 @@ final class LibrarySearchModel: ObservableObject {
             if !found.isEmpty { onFreshResults?() }
             try? await Task.sleep(for: .milliseconds(160))
             guard !Task.isCancelled else { return }
-            let full = await Task.detached(priority: .userInitiated) { reader.search(q, limit: 24) }.value
+            let full = await reader.searchInBackground(q, limit: 24)
             guard !Task.isCancelled else { return }
             let shown = Set(found.map(\.id))
             mentions = full.filter { !shown.contains($0.id) }

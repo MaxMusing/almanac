@@ -168,7 +168,8 @@ struct LibraryBrowseView: View {
             }
         }
         .onAppear { focused = true }
-        // Full-text search takes 30–100 ms on the main thread, so it waits for a pause in typing.
+        // Full-text search across the Library takes a moment, so it waits for a pause in typing
+        // and runs off the main thread.
         .task(id: query) {
             guard !query.isEmpty else {
                 hits = []
@@ -177,8 +178,11 @@ struct LibraryBrowseView: View {
             }
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled else { return }
-            hits = library.searchAttributed(query, limit: 30)
-            searched = query
+            let q = query
+            let found = await library.reader.searchInBackground(q, limit: 30)
+            guard !Task.isCancelled else { return }
+            hits = found
+            searched = q
         }
     }
 
