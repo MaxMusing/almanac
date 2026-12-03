@@ -8,6 +8,16 @@ struct EngineMessage: Sendable, Equatable {
     var name: String? = nil
     /// Tool calls the assistant made in this turn (assistant messages only).
     var toolCalls: [EngineToolCall] = []
+    /// Photos the user attached to this turn (user messages only).
+    var images: [EngineImage] = []
+}
+
+/// A photo for the model: a local file Almanac has already downscaled (`ImagePreparer`).
+struct EngineImage: Sendable, Equatable, Hashable {
+    var url: URL
+    /// Its size in pixels, for counting the vision tokens it costs.
+    var width: Int
+    var height: Int
 }
 
 struct EngineToolCall: Sendable, Identifiable, Equatable {
@@ -47,6 +57,8 @@ struct EngineUsage: Codable, Sendable {
 protocol InferenceEngine: AnyObject {
     var isReady: Bool { get }
     var modelName: String? { get }
+    /// How big a photo the loaded model can read; nil when it can't read photos at all.
+    var imageInput: ImageInputSpec? { get }
     func load(modelDirectory: URL, modelID: String) async throws
     func unload() async
     func stream(
@@ -63,6 +75,8 @@ protocol InferenceEngine: AnyObject {
 }
 
 extension InferenceEngine {
+    var imageInput: ImageInputSpec? { nil }
+
     func prewarm(messages: [EngineMessage], tools: [EngineToolSpec]) {}
     nonisolated(nonsending) func idle() async {}
 

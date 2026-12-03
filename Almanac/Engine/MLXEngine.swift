@@ -3,6 +3,7 @@ import MLX
 import MLXLLM
 import MLXLMCommon
 import MLXVLM
+import os
 
 /// MLX-backed engine. Loads a local model directory downloaded by Almanac and streams
 /// answers through the model's own chat template (reasoning and tool calls are parsed by
@@ -11,6 +12,15 @@ import MLXVLM
 /// Every prompt starts with the same system prompt and tool schemas, so their KV cache is
 /// prefilled once and copied for each question (`PromptCache`); a tool round continues the
 /// cache of the pass that asked for it, so only the results are prefilled.
+///
+/// Photos: the catalog's models carry their vision tower in the same files. A text-only
+/// conversation runs on the text load (`LLMModelFactory`, no vision weights) exactly as before;
+/// a conversation with a photo swaps to the vision load (`VLMModelFactory`) of the same folder,
+/// unloading the text one first, and prefills its whole prompt with no cache reuse. It stays on
+/// the vision load while the photo is in the conversation and swaps back on the next text-only
+/// question (`EngineLoadPlan`). The vision model keeps its M-RoPE position offset in
+/// `LMOutput.State`, outside the KV cache, so `PromptCache` snapshots aren't reused with it; see
+/// "Photos and the prompt cache" in docs/MAINTAINING.md.
 final class MLXEngine: InferenceEngine, @unchecked Sendable {
     private(set) var isReady: Bool = false
     private(set) var modelName: String?
@@ -18,14 +28,21 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
     /// Instant beats clever: answers start streaming right away instead of after a long
     /// hidden reasoning pass. Reasoning still renders if a model emits it.
     var enableThinking = false
+    /// Set before `load`, from the catalog: the model reads photos out of the box.
+    var allowsVision = false
 
     private var container: ModelContainer?
+    /// Which load `container` is, or was before memory pressure unloaded it.
+    private var kind: EngineContainerKind = .text
+    private var plan = EngineLoadPlan()
+    private var imageSpec = ImageInputSpec()
     /// Whether snapshots of the cache can be reused. Vision models carry position state
     /// alongside the cache, so they always prefill the whole prompt.
     private var reusesCache = false
     private var loaded: (directory: URL, id: String)?
     private var pressureSource: DispatchSourceMemoryPressure?
     private let cache = PromptCache()
+    private static let log = Logger(subsystem: "io.github.maxmusing.almanac", category: "model")
 
     /// Recovery promotes tool calls written in a neighbouring dialect (Qwen3.5 drifting to
     /// Hermes JSON, a missing closing tag) instead of leaking them into the answer.
@@ -41,30 +58,22 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         return try await WiredMemoryTicket(size: wiredPolicy.bytes, policy: wiredPolicy).withWiredLimit(body)
     }
 
+    var imageInput: ImageInputSpec? {
+        isReady && plan.visionLoads ? imageSpec : nil
+    }
+
     func load(modelDirectory: URL, modelID: String) async throws {
         await unload()
-        let tokenizerLoader = HuggingFaceTokenizerLoader()
-        let container: ModelContainer
-        do {
-            container = try await LLMModelFactory.shared.loadContainer(
-                from: modelDirectory,
-                using: tokenizerLoader
-            )
-            reusesCache = true
-        } catch {
-            container = try await VLMModelFactory.shared.loadContainer(
-                from: modelDirectory,
-                using: tokenizerLoader
-            )
-            reusesCache = false
-        }
-        self.container = container
+        plan = EngineLoadPlan(textLoads: true, visionLoads: allowsVision)
+        imageSpec = ImageInputSpec(modelDirectory: modelDirectory, physicalMemory: ProcessInfo.processInfo.physicalMemory)
+        try await open(.text, directory: modelDirectory)
         loaded = (modelDirectory, modelID)
         modelName = modelID
         isReady = true
         installMemoryPressureHandler()
     }
 
+    /// Unloads whichever load is in memory, text or vision.
     func unload() async {
         removeMemoryPressureHandler()
         cache.clear()
@@ -74,11 +83,56 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         MLX.Memory.clearCache()
     }
 
-    /// The model, loading it again if memory pressure unloaded it since.
-    private func readyContainer() async throws -> ModelContainer? {
-        if let container { return container }
-        guard let loaded else { return nil }
-        try await load(modelDirectory: loaded.directory, modelID: loaded.id)
+    /// Loads `wanted` from `directory` in place of the load in memory, never holding both: the old
+    /// one is dropped (once nothing runs on it) and its buffers freed before the new one loads.
+    /// A text load the text loader can't read falls back to the vision load, as it always has.
+    private func open(_ wanted: EngineContainerKind, directory: URL) async throws {
+        if let old = container {
+            await old.perform { _ in }
+            container = nil
+        }
+        cache.clear()
+        MLX.Memory.clearCache()
+        let tokenizerLoader = HuggingFaceTokenizerLoader()
+        if wanted == .text && plan.textLoads {
+            do {
+                container = try await LLMModelFactory.shared.loadContainer(from: directory, using: tokenizerLoader)
+                kind = .text
+                reusesCache = true
+                return
+            } catch {
+                plan.textLoads = false
+            }
+        }
+        container = try await VLMModelFactory.shared.loadContainer(from: directory, using: tokenizerLoader)
+        kind = .vision
+        reusesCache = false
+    }
+
+    /// The model, loading it again if memory pressure unloaded it since. With `messages`, the load
+    /// that conversation needs (`EngineLoadPlan`), swapping text and vision loads when it differs;
+    /// without, whichever load was last in memory, so prewarming never swaps.
+    private func readyContainer(for messages: [EngineMessage]? = nil) async throws -> ModelContainer? {
+        guard let loaded else { return container }
+        let wanted = messages.map { plan.container(for: $0) } ?? kind
+        if let container, kind == wanted { return container }
+        let reloading = container == nil
+        defer {
+            if reloading && container != nil {
+                modelName = loaded.id
+                isReady = true
+                installMemoryPressureHandler()
+            }
+        }
+        do {
+            try await open(wanted, directory: loaded.directory)
+        } catch let error where wanted == .vision && plan.textLoads {
+            // The model can't be read with its vision tower: answer without photos from now on.
+            Self.log.error("Vision load failed: \(String(describing: error), privacy: .public)")
+            plan.visionLoads = false
+            try await open(.text, directory: loaded.directory)
+            throw MLXEngineError.cantReadImages
+        }
         return container
     }
 
@@ -102,17 +156,20 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         messages: [EngineMessage],
         tools: [EngineToolSpec]
     ) -> AsyncThrowingStream<EngineStreamEvent, Error> {
-        let request = Request(messages: messages, tools: tools, thinking: enableThinking)
+        let thinking = enableThinking
         let cache = self.cache
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    guard let container = try await readyContainer() else {
+                    guard let container = try await readyContainer(for: messages) else {
                         continuation.yield(.init(kind: .error("The model isn't loaded yet.")))
                         continuation.finish()
                         return
                     }
-                    let reuses = reusesCache
+                    let request = Request(
+                        messages: visible(messages), tools: tools, thinking: thinking, imagePixels: imageSpec.maxPixels)
+                    // A pass with photos prefills everything: the vision load never reuses the cache.
+                    let reuses = reusesCache && !request.hasImages
                     try await container.perform(nonSendable: request) { context, request in
                         try await Self.wired {
                             try await Self.generate(
@@ -130,13 +187,22 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         }
     }
 
+    /// The conversation as the loaded model gets it: the newest photos that fit, older ones as a
+    /// note; or, when the load can't read photos, a note in their place.
+    private func visible(_ messages: [EngineMessage]) -> [EngineMessage] {
+        if plan.readsImages(with: kind) { return ImageHistory.fitting(messages, spec: imageSpec) }
+        return ImageHistory.withoutImages(messages, note: ImageHistory.unreadableNote)
+    }
+
     /// One model pass: the longest cached prefix, then the rest of the prompt, then decoding.
+    /// A pass with photos hands the model the whole prepared input (pixels and image grid too).
     private static func generate(
         _ request: Request, context: ModelContext, store: PromptCache?,
         continuation: AsyncThrowingStream<EngineStreamEvent, Error>.Continuation
     ) async throws {
         let started = Date()
-        let prompt = try await request.tokens(context)
+        let prepared = try await request.input(context)
+        let prompt = prepared.text.tokens.flattened().asArray(Int.self)
         var kvCache: [KVCache]
         var cached = 0
         if let store, let hit = store.take(prompt) {
@@ -148,7 +214,7 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         }
         let setup = Date().timeIntervalSince(started)
 
-        let input = LMInput(tokens: MLXArray(Array(prompt[cached...])))
+        let input = request.hasImages ? prepared : LMInput(tokens: MLXArray(Array(prompt[cached...])))
         let iterator = try TokenIterator(input: input, model: context.model, cache: kvCache, parameters: parameters)
         let ledger = TokenLedger()
         let primed = request.thinking && promptEndsInsideReasoning(prompt, context: context)
@@ -244,10 +310,11 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
     }
 
     /// Runs on the same serial model access as answers, so it waits for one in progress
-    /// instead of competing with it.
+    /// instead of competing with it. Text only, on whichever load is in memory: it never loads
+    /// the vision one.
     func complete(messages: [EngineMessage], maxTokens: Int) -> Task<String, Error> {
         let container = self.container
-        let request = Request(messages: messages, tools: [], thinking: false)
+        let request = Request(messages: ImageHistory.withoutImages(messages, note: nil), tools: [], thinking: false)
         return Task.detached(priority: .utility) {
             guard let container else { throw CancellationError() }
             return try await container.perform(nonSendable: request) { context, request in
@@ -283,7 +350,7 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
         case .system:
             return .system(m.content)
         case .user:
-            return .user(m.content)
+            return .user(m.content, images: m.images.map { .url($0.url) })
         case .assistant:
             let calls = m.toolCalls.map { call in
                 ToolCall(
@@ -354,15 +421,36 @@ private struct Request: @unchecked Sendable {
     var messages: [EngineMessage]
     var tools: [EngineToolSpec]
     var thinking: Bool
+    /// The most pixels the processor may give one photo (it resizes anything bigger).
+    var imagePixels: Int? = nil
 
     var toolSpecs: [ToolSpec]? { tools.isEmpty ? nil : tools.map(MLXEngine.toolSpec) }
+    var hasImages: Bool { messages.contains { !$0.images.isEmpty } }
 
-    /// The prompt as the model's chat template renders it, ending with the generation prompt.
-    func tokens(_ context: ModelContext) async throws -> [Int] {
+    /// The prompt as the model's chat template renders it, ending with the generation prompt: the
+    /// same system prompt, tools and thinking switch with or without photos. With photos it also
+    /// carries their pixels and image grid, and each photo's pad tokens.
+    func input(_ context: ModelContext) async throws -> LMInput {
         let input = UserInput(
-            chat: messages.map(MLXEngine.chatMessage), tools: toolSpecs,
+            chat: messages.map(MLXEngine.chatMessage),
+            processing: .init(maxPixels: hasImages ? imagePixels : nil),
+            tools: toolSpecs,
             additionalContext: ["enable_thinking": thinking])
-        return try await context.processor.prepare(input: input).text.tokens.flattened().asArray(Int.self)
+        return try await context.processor.prepare(input: input)
+    }
+
+    func tokens(_ context: ModelContext) async throws -> [Int] {
+        try await input(context).text.tokens.flattened().asArray(Int.self)
+    }
+}
+
+enum MLXEngineError: LocalizedError {
+    case cantReadImages
+
+    var errorDescription: String? {
+        switch self {
+        case .cantReadImages: "This model can't read images."
+        }
     }
 }
 

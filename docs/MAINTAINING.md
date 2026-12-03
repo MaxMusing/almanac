@@ -98,6 +98,26 @@ Replace a catalog model only when the candidate is clearly better on these quest
 4. Test a real install on a fresh data root, never your own: `ALMANAC_DATA_ROOT=/tmp/almanac-fresh build/Build/Products/Debug/Almanac.app/Contents/MacOS/Almanac`. Pick the model in onboarding, let it download, and ask a few questions.
 5. Add the model to [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) (repo, base model, license) and to the README's model table. A unit test fails if a catalog model isn't credited.
 
+### Photos
+
+The catalog's Qwen models read photos with the vision tower that is already in their weights. `MLXEngine` loads each model one of two ways from the same folder, and only one is in memory at a time:
+
+- **Text load** (`LLMModelFactory`, without the vision weights): every conversation without a photo. It keeps the prompt cache (`PromptCache`), so nothing changes for text-only chats.
+- **Vision load** (`VLMModelFactory`, about 0.9 GB more): a conversation with a photo in it. The engine unloads the text load first, frees MLX's buffer cache, loads this one, and prefills the whole prompt on every pass (no cache reuse). It stays loaded while you keep chatting in that thread, and the next question in a text-only thread swaps back. `EngineLoadPlan` makes that choice and has unit tests.
+
+Photos are downscaled on the way in (`ImagePreparer`): at most 1,280 vision tokens each (one token per 32×32 pixels for Qwen3.5), 1,024 on 16 GB Macs, and the same cap goes to mlx-swift-lm as `maxPixels`. A thread keeps its newest photos up to four photos' worth of tokens; older ones become "[image shown earlier]" (`ImageHistory`). Titles and other chores are text only and never load the vision model. If the vision load fails, the engine goes back to the text load, says "This model can't read images." and stops offering photos until the model is loaded again.
+
+#### Photos and the prompt cache
+
+Could the vision load reuse `PromptCache` snapshots for text-only turns, so one load would do for everything? Read in mlx-swift-lm 3.33.0:
+
+- The vision model keeps M-RoPE position state outside the KV cache, in `LMOutput.State`: `qwen35.precomputedPositionIds` and `qwen35.ropeDeltas` (`Libraries/MLXVLM/Models/Qwen35.swift:19-22`, used at 1470-1518).
+- Prefilling into a cache that already holds tokens needs that rope delta. `Qwen35.prepare` resolves it first (`Qwen35.swift:1797-1800`) through `QwenVL.continuationAnchor`, which throws `ContinuationStateError.missingState` when the cache offset is above 0 and the state has no `ropeDeltas` (`Libraries/MLXVLM/Models/QwenVL.swift:25-40`). The text-only decode path, `Qwen35.callAsFunction`, has a `precondition` on the same thing (`Qwen35.swift:1973-1978`): a crash, not an error, if it's ever reached with a warm cache and no delta.
+- 3.33.0 has what reuse would need. `TokenIterator(input:model:cache:state:parameters:)` takes a state, and `TokenIterator.state` holds it after prefill and each decode step (`Libraries/MLXLMCommon/Evaluate.swift:1024-1029`, `1098-1110`, `1213-1217`). `prepareContinuation` anchors a warm prefill at the cache offset plus the carried delta, and runs the vision tower once over a new image in the remainder (`Qwen35.swift:1854-1971`). For a prefix without images, the delta is 0 (`Qwen3VL.swift:1472-1481`). Position state like this is what crashed reused caches in mlx-swift-lm issue #157; `ChatSession` was fixed in #399 and #419 by carrying the state between turns.
+- Almanac's `PromptCache` keeps only `[KVCache]`. Every `TokenIterator` it builds passes no state, so a snapshot reused on the vision load would throw `missingState` at the first warm prefill. To reuse snapshots, each one would have to store the `LMOutput.State` that belongs with it. The answer snapshot (`keepAnswer`) would need it read back from the iterator after decoding, but `generateLoopTask` takes the iterator by value, so that would mean restructuring the generation loop.
+
+So it's feasible but not free, and it's untested on a real model. This release ships the safe design above: text-only threads are exactly as before, and photo threads pay a full prefill. Before changing that, check on a real Mac that a vision-load snapshot, stored with its state, gives the same tokens as a cold prefill, for a text prefix and for a prefix that ends after a photo.
+
 ## Library editions
 
 Library collections come from Kiwix. The catalog names each one by its Kiwix `kiwixName` and `flavour` (for example `wikipedia_en_all` + `nopic`), not by a dated file. At download time the app asks the [Kiwix OPDS catalog](https://opds.library.kiwix.org/catalog/v2/entries?name=wikipedia_en_all) for the newest file and downloads that, so new editions need no catalog change.

@@ -5,6 +5,10 @@ import Foundation
 final class MockEngine: InferenceEngine, @unchecked Sendable {
     private(set) var isReady: Bool = true
     private(set) var modelName: String? = nil
+    /// It can't read photos; tests set a spec to stand in for a model that can.
+    var imageInput: ImageInputSpec? = nil
+    /// The photos each pass was sent, oldest turn first, so tests can check the plumbing.
+    private(set) var receivedImages: [[EngineImage]] = []
 
     func load(modelDirectory: URL, modelID: String) async throws {
         modelName = modelID
@@ -20,7 +24,8 @@ final class MockEngine: InferenceEngine, @unchecked Sendable {
         messages: [EngineMessage],
         tools: [EngineToolSpec]
     ) -> AsyncThrowingStream<EngineStreamEvent, Error> {
-        AsyncThrowingStream { continuation in
+        receivedImages.append(messages.flatMap(\.images))
+        return AsyncThrowingStream { continuation in
             Task {
                 let question = messages.last(where: { $0.role == .user })?.content ?? ""
                 let toolResult = messages.last.flatMap { $0.role == .tool ? $0.content : nil }
