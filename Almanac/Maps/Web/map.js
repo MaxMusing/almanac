@@ -21,9 +21,10 @@
   });
 
   var map = null, config = null, theme = 'light', pins = null, selected = null, reduced = false;
+  var results = null, hovered = null;
 
   function style() {
-    return almanacStyle.build(config.packs, theme, pins, selected);
+    return almanacStyle.build(config.packs, theme, pins, selected, results, hovered);
   }
 
   // The page's own colors (attribution, the backdrop while tiles load) follow the map's theme,
@@ -57,6 +58,8 @@
     // styles are built with them.
     map.once('style.load', function () {
       if (pins) map.getSource('pins').setData(pins);
+      map.getSource('results').setData(almanacStyle.resultsData(results));
+      map.setFilter('result-hover', almanacStyle.hoverFilter(hovered));
       map.getSource('selection').setData(selectionData());
     });
     map.on('styleimagemissing', function (e) {
@@ -71,13 +74,20 @@
       post({ type: 'move', lon: c.lng, lat: c.lat, zoom: map.getZoom() });
     });
     map.on('click', onClick);
-    ['pins', 'pin-clusters'].forEach(function (layer) {
+    ['pins', 'pin-clusters', 'result-pins'].forEach(function (layer) {
       map.on('mouseenter', layer, function () { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', layer, function () { map.getCanvas().style.cursor = ''; });
     });
   }
 
   function onClick(e) {
+    // Search results first: they're drawn over the article pins.
+    var box = [[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]];
+    var found = map.queryRenderedFeatures(box, { layers: ['result-pins'] });
+    if (found.length) {
+      post({ type: 'result', id: String(found[0].properties.id) });
+      return;
+    }
     var hits = map.queryRenderedFeatures(e.point, { layers: ['pin-clusters', 'pins'] });
     if (hits.length) {
       var f = hits[0];
@@ -125,6 +135,31 @@
     scheme.addEventListener('change', function (e) { setTheme(e.matches ? 'dark' : 'light'); });
   }
 
+  function applyHover() {
+    if (map && map.getLayer('result-hover')) map.setFilter('result-hover', almanacStyle.hoverFilter(hovered));
+  }
+
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  // Room the search panel (top left) takes, so fitted results land beside it, not under it.
+  function panelPadding() {
+    var el = map.getContainer(), w = el.clientWidth, h = el.clientHeight;
+    var left = Math.min(380, Math.max(40, w - 260));
+    return { top: Math.min(80, h / 4), bottom: Math.min(60, h / 4), left: left, right: Math.min(60, (w - left) / 4) };
+  }
+
+  // The nearest results and where they were searched from, in view.
+  function fitResults(anchor) {
+    var pts = results.features.slice(0, 10).map(function (f) { return f.geometry.coordinates; });
+    if (anchor) pts.push(anchor);
+    var b = pts.reduce(function (b, c) {
+      return [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])];
+    }, [180, 90, -180, -90]);
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {
+      padding: panelPadding(), maxZoom: 16, duration: reduced ? 0 : 900, easing: easeOut, essential: true
+    });
+  }
+
   // Trackpad pinch arrives as WebKit gesture events, which MapLibre doesn't handle.
   var gesture = null;
   document.addEventListener('gesturestart', function (e) {
@@ -157,10 +192,30 @@
       selected = lonLat;
       if (map && map.getSource('selection')) map.getSource('selection').setData(selectionData());
     },
-    flyTo: function (lon, lat, zoom) {
+    // A place already near the view glides there; a far one flies, zooming out over the way
+    // and back in, like Maps. `offsetX` keeps it clear of a list open on the left.
+    flyTo: function (lon, lat, zoom, offsetX) {
       if (!map) return;
-      var options = { center: [lon, lat], zoom: zoom, essential: true };
-      if (reduced) map.jumpTo(options); else map.flyTo(Object.assign(options, { duration: 900, curve: 1.3 }));
+      var target = { center: [lon, lat], zoom: zoom, offset: [offsetX || 0, 0], essential: true };
+      if (reduced) { map.easeTo(Object.assign(target, { duration: 0 })); return; }
+      var at = map.project([lon, lat]), el = map.getContainer(), w = el.clientWidth, h = el.clientHeight;
+      var near = at.x > -w / 2 && at.x < w * 1.5 && at.y > -h / 2 && at.y < h * 1.5 && Math.abs(map.getZoom() - zoom) < 3;
+      if (near) map.easeTo(Object.assign(target, { duration: 650, easing: easeOut }));
+      else map.flyTo(Object.assign(target, { curve: 1.42, speed: 1.4, maxDuration: 2200 }));
+    },
+    // Category results as pins, the hovered one larger; `fit` frames them with `anchor`.
+    setResults: function (geojson, opts) {
+      opts = opts || {};
+      results = geojson && geojson.features && geojson.features.length ? geojson : null;
+      hovered = opts.hovered || null;
+      if (!map || !map.getSource('results')) return;
+      map.getSource('results').setData(almanacStyle.resultsData(results));
+      applyHover();
+      if (opts.fit && results) fitResults(opts.anchor);
+    },
+    highlight: function (id) {
+      hovered = id || null;
+      applyHover();
     },
     zoomBy: function (d) {
       if (map) map.easeTo({ zoom: map.getZoom() + d, duration: reduced ? 0 : 200 });

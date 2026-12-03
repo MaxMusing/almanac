@@ -38,6 +38,11 @@ const packs = [
 ];
 const pins = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [-79.4, 43.7] }, properties: { title: 'A' } }] };
 
+const results = {
+  type: 'FeatureCollection',
+  features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [-79.39, 43.66] }, properties: { id: 'r1', name: 'B', tint: 'medical' } }],
+};
+
 let failed = false;
 const fail = (msg) => { failed = true; console.log('  ' + msg); };
 
@@ -51,7 +56,7 @@ function strings(value, out = []) {
 
 for (const theme of ['light', 'dark']) {
   console.log(`${theme}:`);
-  const style = JSON.parse(JSON.stringify(almanacStyle.build(packs, theme, pins, [-79.38, 43.65])));
+  const style = JSON.parse(JSON.stringify(almanacStyle.build(packs, theme, pins, [-79.38, 43.65], results, 'r1')));
   for (const e of spec.validateStyleMin(style)) fail(e.message);
 
   for (const layer of style.layers) {

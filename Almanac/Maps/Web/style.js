@@ -323,9 +323,21 @@
     return out;
   }
 
-  // MARK: Overlays: article pins and the selection
+  // MARK: Overlays: article pins, search results and the selection
 
-  function overlays(theme, pins, selected) {
+  // A result pin's colour: its category's badge colour, else the accent.
+  function tintColor(theme) {
+    var m = ['match', ['get', 'tint']], i = theme === 'dark' ? 1 : 0;
+    Object.keys(categories).forEach(function (k) { m.push(k, categories[k][i]); });
+    m.push(accent[theme]);
+    return m;
+  }
+
+  function hoverFilter(id) {
+    return ['==', ['get', 'id'], id || ''];
+  }
+
+  function overlays(theme, pins, selected, results, hovered) {
     var p = palettes[theme], a = accent[theme], dark = theme === 'dark';
     var chip = dark ? '#2c2a27' : '#ffffff';
     var clusterRadius = ['interpolate', ['linear'], ['get', 'point_count'], 3, 9, 20, 11, 100, 13, 500, 15.5];
@@ -334,6 +346,7 @@
         type: 'geojson', data: pins || { type: 'FeatureCollection', features: [] },
         cluster: true, clusterRadius: 52, clusterMaxZoom: 12, clusterMinPoints: 3
       },
+      results: { type: 'geojson', data: resultsData(results) },
       selection: { type: 'geojson', data: selectionData(selected) }
     };
     var layers = [
@@ -377,6 +390,29 @@
         paint: { 'text-color': dark ? mix(a, '#ffffff', 0.15) : mix(a, '#000000', 0.15), 'text-halo-color': p.halo, 'text-halo-width': 1.5 }
       },
       {
+        id: 'result-pins', type: 'circle', source: 'results',
+        paint: {
+          'circle-color': tintColor(theme), 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 15, 6.5],
+          'circle-stroke-color': chip, 'circle-stroke-width': 2
+        }
+      },
+      {
+        id: 'result-hover', type: 'circle', source: 'results', filter: hoverFilter(hovered),
+        paint: {
+          'circle-color': tintColor(theme), 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 7, 15, 9],
+          'circle-stroke-color': chip, 'circle-stroke-width': 2.5
+        }
+      },
+      {
+        id: 'result-labels', type: 'symbol', source: 'results', minzoom: 12,
+        layout: {
+          'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': 11.5,
+          'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.9,
+          'text-justify': 'auto', 'text-max-width': 9, 'text-optional': true, 'text-padding': 2
+        },
+        paint: { 'text-color': p.text, 'text-halo-color': p.halo, 'text-halo-width': 1.5 }
+      },
+      {
         id: 'selection-halo', type: 'circle', source: 'selection',
         paint: { 'circle-color': a, 'circle-opacity': 0.18, 'circle-radius': 17, 'circle-stroke-color': a, 'circle-stroke-opacity': 0.3, 'circle-stroke-width': 1 }
       },
@@ -386,6 +422,10 @@
       }
     ];
     return { sources: sources, layers: layers };
+  }
+
+  function resultsData(results) {
+    return results || { type: 'FeatureCollection', features: [] };
   }
 
   function selectionData(selected) {
@@ -399,7 +439,7 @@
 
   var attribution = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a> · <a href="https://esa-worldcover.org">ESA WorldCover</a>';
 
-  function build(packs, theme, pins, selected) {
+  function build(packs, theme, pins, selected, results, hovered) {
     var sources = {}, layers = [];
     packs.forEach(function (pack, i) {
       var id = 'pack' + i;
@@ -411,7 +451,7 @@
       // Later packs are more detailed: their fills cover the overview inside their bounds.
       layers = layers.concat(baseLayers(id, theme, i === 0));
     });
-    var o = overlays(theme, pins, selected);
+    var o = overlays(theme, pins, selected, results, hovered);
     Object.assign(sources, o.sources);
     return {
       version: 8, sources: sources, layers: layers.concat(o.layers),
@@ -518,6 +558,6 @@
 
   window.almanacStyle = {
     build: build, installImages: installImages, image: image, imageIDs: imageIDs,
-    selectionData: selectionData, accent: accent, palettes: palettes
+    selectionData: selectionData, resultsData: resultsData, hoverFilter: hoverFilter, accent: accent, palettes: palettes
   };
 })();

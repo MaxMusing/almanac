@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import WebKit
 
@@ -7,6 +8,9 @@ struct MapScreen: View {
     @EnvironmentObject private var maps: MapLibrary
     @Environment(\.colorScheme) private var scheme
     @Environment(\.motionReduced) private var reduced
+
+    /// Room the place card takes at the bottom left, kept clear of the search panel's rows.
+    private static let cardReserve: CGFloat = 270
 
     var body: some View {
         if maps.hasPacks {
@@ -21,12 +25,9 @@ struct MapScreen: View {
                     .ignoresSafeArea(.container, edges: .top)
             }
             .overlay(alignment: .topLeading) {
-                if !map.results.isEmpty {
-                    MapResultsPanel(map: map)
-                        .padding(14)
-                        .transition(.nudge(y: -6, reduced: reduced))
-                } else if !map.query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    noMatches
+                GeometryReader { geo in
+                    let room = geo.size.height - 28 - MapSearchCard.fieldHeight - (map.selection != nil ? Self.cardReserve : 0)
+                    MapSearchCard(map: map, maxListHeight: max(MapSearchCard.rowHeight * 2, room))
                         .padding(14)
                 }
             }
@@ -51,19 +52,6 @@ struct MapScreen: View {
             MapEmptyState()
         }
     }
-
-    private var noMatches: some View {
-        Text(maps.places.indexing ? "Indexing places…" : "No places match “\(map.query)”")
-            .font(DS.Font.ui)
-            .foregroundStyle(DS.Color.textSecondary)
-            .padding(.horizontal, 14)
-            .frame(height: 38)
-            .background(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous).fill(DS.Color.composer))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous).strokeBorder(DS.Color.border, lineWidth: 1)
-            )
-            .shadow(color: .black.opacity(0.08), radius: 10, y: 3)
-    }
 }
 
 private struct MapWebView: NSViewRepresentable {
@@ -72,113 +60,135 @@ private struct MapWebView: NSViewRepresentable {
     func updateNSView(_ webView: WKWebView, context: Context) {}
 }
 
-/// A floating panel, styled like the composer, for map overlays.
-private struct FloatingPanel: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .background(RoundedRectangle(cornerRadius: DS.Radius.card + 2, style: .continuous).fill(DS.Color.composer))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.card + 2, style: .continuous)
-                    .strokeBorder(DS.Color.border, lineWidth: 1)
-            )
-            .shadow(color: .black.opacity(0.10), radius: 14, y: 4)
-    }
-}
-
-private struct MapResultsPanel: View {
-    @ObservedObject var map: MapController
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            ForEach(Array(map.results.enumerated()), id: \.element.id) { i, result in
-                Button {
-                    map.chooseResult(result)
-                } label: {
-                    row(result)
-                }
-                .buttonStyle(RowButtonStyle(selected: map.resultIndex == i))
-                .accessibilityAddTraits(map.resultIndex == i ? .isSelected : [])
-            }
-        }
-        .padding(6)
-        .frame(width: 320)
-        .modifier(FloatingPanel())
-    }
-
-    private func row(_ result: MapSearchResult) -> some View {
-        let (icon, title, subtitle): (Icon.Name, String, String) =
-            switch result {
-            case .place(let p): (.pin, p.name, p.kindLabel)
-            case .article(let a): (.fileText, a.title, LibraryService.shared.displayName(archiveID: a.archiveID))
-            }
-        return HStack(spacing: 10) {
-            Icon(icon, size: DS.IconSize.s)
-                .foregroundStyle(DS.Color.textTertiary)
-                .frame(width: 18)
-            Text(title)
-                .font(DS.Font.ui)
-                .foregroundStyle(DS.Color.textPrimary)
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            Text(subtitle)
-                .font(DS.Font.caption)
-                .foregroundStyle(DS.Color.textTertiary)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 32)
-        .contentShape(Rectangle())
-    }
-}
-
+/// The selected place: what and where it is, how far from where it was searched, its Library
+/// article, a question about it, and its nearby categories.
 private struct PlaceCard: View {
     @ObservedObject var map: MapController
     @EnvironmentObject private var browser: LibraryBrowser
     @EnvironmentObject private var chat: ChatController
     let selection: MapSelection
+    @State private var copied = false
+    @State private var copyReset: Task<Void, Never>?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
+        let c = selection.coordinate
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                MapIconBadge(icon: icon.icon, tint: icon.tint, size: 32)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(selection.name)
                         .font(DS.Font.headline)
                         .foregroundStyle(DS.Color.textPrimary)
                         .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle)
-                        .font(DS.Font.caption.monospacedDigit())
-                        .foregroundStyle(DS.Color.textTertiary)
+                        .font(DS.Font.caption)
+                        .foregroundStyle(DS.Color.textSecondary)
+                        .lineLimit(1)
                 }
+                .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
                 IconButton(icon: .x, help: "Close", size: 24, iconSize: DS.IconSize.s) {
                     map.clearSelection()
                 }
             }
-            if let article = map.selectionArticle {
-                HStack(spacing: 8) {
-                    Button("Read article") {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
+                    Text(MapCoordinates.display(lat: c.lat, lon: c.lon))
+                        .font(DS.Font.caption.monospacedDigit())
+                        .foregroundStyle(DS.Color.textTertiary)
+                        .textSelection(.enabled)
+                    IconButton(
+                        icon: copied ? .check : .copy, help: "Copy coordinates", size: 22, iconSize: DS.IconSize.xs,
+                        tint: DS.Color.textTertiary
+                    ) { copy(lat: c.lat, lon: c.lon) }
+                }
+                if let note = distanceNote {
+                    Text(note)
+                        .font(DS.Font.caption)
+                        .foregroundStyle(DS.Color.textTertiary)
+                }
+            }
+            HStack(spacing: 8) {
+                if let article = map.selectionArticle {
+                    Button("Library article") {
                         chat.show(.library)
                         browser.openArticle(article)
                     }
                     .buttonStyle(PrimaryButtonStyle(height: 30))
-                    Button("Ask about it") { chat.askAbout(article) }
-                        .buttonStyle(SecondaryButtonStyle(height: 30))
+                }
+                Button("Ask about this place") { ask() }
+                    .buttonStyle(SecondaryButtonStyle(height: 30))
+            }
+            let nearby = Array(map.shortcuts.prefix(6))
+            if !nearby.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Nearby")
+                        .font(DS.Font.captionMedium)
+                        .foregroundStyle(DS.Color.textTertiary)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 8) {
+                        ForEach(nearby) { category in
+                            Button {
+                                map.showNearby(category, around: MapAnchor(lon: c.lon, lat: c.lat, name: selection.name))
+                            } label: {
+                                MapIconBadge(icon: category.icon, tint: category.tint, size: 30)
+                            }
+                            .buttonStyle(PressableButtonStyle(scale: DS.Motion.iconPressScale))
+                            .help("\(category.title) nearby")
+                            .accessibilityLabel("\(category.title) near \(selection.name)")
+                        }
+                    }
                 }
             }
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
         .modifier(FloatingPanel())
+        .onDisappear { copyReset?.cancel() }
         .tourAnchor("map-place")
     }
 
-    private var subtitle: String {
-        let c = selection.coordinate
-        let coords = String(format: "%.4f°%@, %.4f°%@", abs(c.lat), c.lat >= 0 ? "N" : "S", abs(c.lon), c.lon >= 0 ? "E" : "W")
+    private var icon: (icon: Icon.Name, tint: String?) {
         switch selection {
-        case .place(let p): return "\(p.kindLabel) · \(coords)"
-        case .article(let a): return "\(LibraryService.shared.displayName(archiveID: a.archiveID)) · \(coords)"
+        case .place(let p): MapPlaceIcon.badge(for: .place(p))
+        case .article(let a): MapPlaceIcon.badge(for: .article(a))
         }
+    }
+
+    private var subtitle: String {
+        switch selection {
+        case .place(let p): p.subtitle
+        case .article(let a): LibraryService.shared.displayName(archiveID: a.archiveID)
+        }
+    }
+
+    private var distanceNote: String? {
+        guard let anchor = map.selectionAnchor else { return nil }
+        switch selection {
+        case .place(let p): return anchor.distanceNote(to: p)
+        case .article(let a): return anchor.distanceNote(to: MapPlace(name: a.title, kind: "article", lon: a.lon, lat: a.lat, rank: 0))
+        }
+    }
+
+    private func copy(lat: Double, lon: Double) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(MapCoordinates.copyable(lat: lat, lon: lon), forType: .string)
+        copied = true
+        copyReset?.cancel()
+        copyReset = Task {
+            do { try await ActiveClock.sleep(1.5) } catch { return }
+            copied = false
+        }
+    }
+
+    /// A new chat with the question ready to send (and the place's article along, when it has
+    /// one), as "Ask about it" does for articles.
+    private func ask() {
+        chat.newChat()
+        if let article = map.selectionArticle { chat.attach(article) }
+        chat.draft = MapQuestion.text(for: selection)
+        chat.composerFocusToken += 1
     }
 }
 

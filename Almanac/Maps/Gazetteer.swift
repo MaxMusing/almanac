@@ -112,6 +112,14 @@ final class Gazetteer: ObservableObject {
 
     /// The categories `nearest(category:to:)` takes, for shortcuts like "Pharmacies".
     var categories: [PlaceCategory] { PlaceCategory.all }
+    /// Categories with at least `availableMinimum` places in the packs indexed so far, in
+    /// `PlaceCategory.all` order: the ones worth a shortcut. Drinking water, toilets and clinics
+    /// are only mapped in packs with street detail, so they come and go with the packs.
+    @Published private(set) var available: [PlaceCategory] = []
+    nonisolated static let availableMinimum = 3
+
+    /// The indexes searched now, for work off the main thread (the `places` agent tool).
+    var searchIndexes: [PlaceIndex] { Array(indexes.values) }
 
     private let folderOverride: URL?
     private lazy var folder: URL = folderOverride ?? AppPaths.placeIndexes
@@ -125,6 +133,7 @@ final class Gazetteer: ObservableObject {
     private var sessionDone = 0
     private var tidied = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var availableTask: Task<Void, Never>?
 
     /// `folder` keeps the indexes somewhere else than `AppPaths.placeIndexes` (tests).
     init(folder: URL? = nil) {
@@ -191,6 +200,19 @@ final class Gazetteer: ObservableObject {
         return await Task.detached(priority: .userInitiated) {
             Self.nearest(category: category, to: point, limit: limit, maxKm: maxKm, in: indexes).map(\.place)
         }.value
+    }
+
+    /// Categories with at least `minimum` places across `indexes`.
+    nonisolated static func categories(withAtLeast minimum: Int, in indexes: [PlaceIndex]) -> [PlaceCategory] {
+        let world: [Double] = [-180, -90, 180, 90]
+        return PlaceCategory.all.filter { category in
+            var found = 0
+            for index in indexes {
+                found += index.places(category: category.id, in: world, limit: minimum - found).count
+                if found >= minimum { return true }
+            }
+            return false
+        }
     }
 
     nonisolated static func search(
@@ -271,6 +293,7 @@ final class Gazetteer: ObservableObject {
         } else if let index, wanted[id]?.pack.bytes == bytes {
             indexes[id] = index
             count = indexes.values.reduce(0) { $0 + $1.count }
+            refreshAvailable()
         }
         runNext()
     }
@@ -289,6 +312,18 @@ final class Gazetteer: ObservableObject {
             PlaceIndex.remove(packID: id, in: folder)
         }
         count = indexes.values.reduce(0) { $0 + $1.count }
+        refreshAvailable()
+    }
+
+    private func refreshAvailable() {
+        let indexes = Array(indexes.values)
+        availableTask?.cancel()
+        availableTask = Task {
+            let found = await Task.detached(priority: .utility) {
+                Self.categories(withAtLeast: Self.availableMinimum, in: indexes)
+            }.value
+            if !Task.isCancelled, found != available { available = found }
+        }
     }
 
     /// Once per launch: indexes of packs that are no longer installed, and the JSON place
