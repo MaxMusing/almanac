@@ -169,7 +169,7 @@ struct DriveCopyState: Codable, Equatable, Sendable {
     var diskImage: DriveManifest.DiskImage?
 
     static func load(_ url: URL) -> DriveCopyState? {
-        guard (try? DriveFileCheck.fileMode(url)) == S_IFREG, DriveInventory.size(url) <= DriveManifest.maxBytes,
+        guard (try? DriveFileCheck.fileMode(url)) == S_IFREG, DriveInventory.size(url) <= Int64(DriveManifest.maxBytes),
             let data = try? Data(contentsOf: url)
         else { return nil }
         return try? JSONDecoder().decode(DriveCopyState.self, from: data)

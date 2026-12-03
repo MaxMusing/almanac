@@ -46,7 +46,7 @@ enum DriveImportPlanner {
         } catch {
             throw DriveManifestError.unreadable
         }
-        guard manifestFile.bytes <= DriveManifest.maxBytes else { throw DriveManifestError.tooLarge }
+        guard manifestFile.bytes <= Int64(DriveManifest.maxBytes) else { throw DriveManifestError.tooLarge }
         let manifest = try DriveManifest.decode(try Data(contentsOf: manifestFile.url))
 
         var ignored = 0
