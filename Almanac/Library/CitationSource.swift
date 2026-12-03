@@ -58,7 +58,7 @@ extension EditionMonth {
 }
 
 /// Where a cited article comes from, for its citation chip and the reader: the source's name
-/// from the catalog ("Wikipedia", "Project Gutenberg: Technology") and the edition it was read
+/// from the catalog ("Wikipedia", "Classic technology books") and the edition it was read
 /// from ("Oct 2026").
 ///
 /// Worked out from the citation's archive id, which is the Library file's name without `.zim`
