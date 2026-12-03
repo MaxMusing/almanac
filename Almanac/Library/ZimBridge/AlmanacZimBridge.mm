@@ -11,6 +11,7 @@
 #pragma clang diagnostic pop
 
 #include <cmath>
+#include <mutex>
 #include <unordered_map>
 #include <string>
 #include <vector>
@@ -23,6 +24,10 @@
 
 @interface AlmanacZimArchive () {
     zim::Archive *_archive;
+    // Reading an archive is safe from any thread, but libzim throws when one archive's
+    // full-text or title index is searched from two threads at once. So an archive's searches
+    // take turns; different archives still search in parallel (see LibraryReader).
+    std::mutex _searchMutex;
 }
 @property (nonatomic, copy) NSString *filePath;
 @end
@@ -100,6 +105,7 @@ static BOOL AlmanacIsNonArticleItem(const std::string &title, const std::string 
     NSMutableArray<AlmanacZimHit *> *hits = [NSMutableArray array];
     if (query.length == 0 || limit <= 0) return hits;
     std::string q = query.UTF8String ?: "";
+    std::lock_guard<std::mutex> turn(_searchMutex);
     try {
         if (_archive->hasFulltextIndex()) {
             std::vector<zim::Archive> archives = {*_archive};
@@ -172,6 +178,7 @@ static BOOL AlmanacIsNonArticleItem(const std::string &title, const std::string 
 
 - (NSInteger)estimatedMatches:(NSString *)query {
     if (query.length == 0) return 0;
+    std::lock_guard<std::mutex> turn(_searchMutex);
     try {
         if (!_archive->hasFulltextIndex()) return 0;
         std::vector<zim::Archive> archives = {*_archive};
@@ -235,6 +242,7 @@ static BOOL AlmanacIsNonArticleItem(const std::string &title, const std::string 
 - (NSArray<AlmanacZimHit *> *)suggest:(NSString *)query limit:(NSInteger)limit {
     NSMutableArray<AlmanacZimHit *> *hits = [NSMutableArray array];
     if (query.length == 0 || limit <= 0) return hits;
+    std::lock_guard<std::mutex> turn(_searchMutex);
     try {
         zim::SuggestionSearcher sugg(*_archive);
         auto sres = sugg.suggest(std::string(query.UTF8String ?: "")).getResults(0, (int)MIN(400, limit * 4));
