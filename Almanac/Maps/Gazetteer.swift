@@ -133,6 +133,9 @@ final class Gazetteer: ObservableObject {
 
     /// Indexes packs that aren't yet, and forgets packs that are gone or changed.
     func index(packs: [MapPack], readers: [String: PMTilesReader]) {
+        // The unit-test host app starts with a MapLibrary of its own; only tests that give a
+        // folder of their own build indexes.
+        guard folderOverride != nil || !AppPaths.isTestHost else { return }
         var current: [String: (pack: MapPack, reader: PMTilesReader)] = [:]
         for pack in packs where PlaceIndex.isSafe(packID: pack.id) {
             if let reader = readers[pack.id] { current[pack.id] = (pack, reader) }

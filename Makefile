@@ -82,7 +82,7 @@ run: build
 test: gen
 	@echo "==> Tests"
 	@mkdir -p $(DERIVED)
-	@xcodebuild \
+	@TEST_RUNNER_ALMANAC_DATA_ROOT="$(abspath $(DERIVED))/test-data" xcodebuild \
 		-project $(PROJECT) \
 		-scheme $(SCHEME) \
 		-configuration Debug \

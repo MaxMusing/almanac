@@ -3,10 +3,16 @@ import Foundation
 enum AppPaths {
     /// `ALMANAC_DATA_ROOT` points the app at a separate data folder (used by the UI tour
     /// so screenshots never touch real threads or preferences).
+    /// True inside the XCTest host app.
+    static let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
     static let root: URL = {
         let url: URL
         if let override = ProcessInfo.processInfo.environment["ALMANAC_DATA_ROOT"], !override.isEmpty {
             url = URL(fileURLWithPath: (override as NSString).expandingTildeInPath, isDirectory: true)
+        } else if isTestHost {
+            // Unit tests never touch the real Library, maps or chats.
+            url = FileManager.default.temporaryDirectory.appendingPathComponent("almanac-test-data", isDirectory: true)
         } else {
             let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
                 .first!
