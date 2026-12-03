@@ -174,16 +174,23 @@ final class RecommendedLibraryTests: XCTestCase {
         // 80 GB: 30 GB allowed. Text (50) doesn't fit, the summaries (14) do.
         XCTAssertEqual(ids(recommend(80)), ["kit", "wikimed", "map-world", "map-on", "wikipedia:mini", "qa", "books"])
         XCTAssertEqual(edition(recommend(100)), "mini")
-        // 120 GB: 60 GB allowed, and 8.7 + 50 fits: text, which leaves room only for Wikivoyage.
-        XCTAssertEqual(ids(recommend(120)), ["kit", "wikimed", "map-world", "map-on", "wikipedia:text", "wikivoyage"])
+        // 120 and 130 GB: text (50) would fit where it stands, but not with every guide ranked
+        // before the LARGE tier (20.4 GB with the essentials), so the summaries and all the guides.
+        let all = ["kit", "wikimed", "map-world", "map-on", "wikipedia:mini", "qa", "books", "ifixit", "wikivoyage", "map-ny", "map-mi", "map-qc"]
+        XCTAssertEqual(ids(recommend(120)), all)
+        XCTAssertEqual(ids(recommend(130)), all)
+        XCTAssertEqual(edition(recommend(200)), "text")
         XCTAssertEqual(edition(recommend(260)), "text", "images would need 70 GB more than text")
         XCTAssertEqual(edition(recommend(300)), "images")
     }
 
     func testTextTakesOverFromTheSummariesExactlyWhereItFits() {
-        // Text fits once half the free space holds the essentials and text: 2 × 58.7 = 117.4 GB.
-        XCTAssertEqual(edition(recommend(117.3)), "mini")
-        XCTAssertEqual(edition(recommend(117.4)), "text")
+        // Text comes once half the free space holds it with everything ranked before the LARGE
+        // tier: 2 × (20.4 + 50) = 140.8 GB. Text then leaves room for every guide.
+        XCTAssertEqual(edition(recommend(140.7)), "mini")
+        XCTAssertEqual(edition(recommend(140.8)), "text")
+        XCTAssertEqual(ids(recommend(140.8)), ["kit", "wikimed", "map-world", "map-on", "wikipedia:text", "qa", "books", "ifixit", "wikivoyage"])
+        XCTAssertEqual(recommend(140.8).totalDownloadBytes, bytes(70.4))
         // Images replace text once the extra 70 GB fits on top of the 70.4 GB before them: 2 × 140.4 = 280.8 GB.
         XCTAssertEqual(edition(recommend(280.7)), "text")
         XCTAssertEqual(edition(recommend(280.8)), "images")
@@ -217,7 +224,7 @@ final class RecommendedLibraryTests: XCTestCase {
     }
 
     func testFreeSpaceNeverDropsBelow50GBAndStaysWithinHalf() {
-        for free in [56.0, 60, 75, 80, 100, 117, 120, 130, 200, 300, 1_000, 4_000] {
+        for free in [56.0, 60, 75, 80, 100, 117, 120, 130, 140.8, 160, 200, 300, 1_000, 4_000] {
             for model in ["small", "big"] {
                 let r = recommend(free, model: model)
                 guard !r.insufficientSpace else { continue }
@@ -310,6 +317,16 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertEqual(edition(recommend(70, languages: ["es-MX"])), "mini")
         XCTAssertEqual(edition(recommend(100, languages: ["es-MX"])), "text")
         XCTAssertEqual(edition(recommend(120, languages: ["es-MX"])), "images")
+    }
+
+    func testALanguageWithoutSummariesTakesTextWhereverItFits() {
+        // Chinese has no summaries to fall back to, so text (14 GB) comes as soon as it fits where it
+        // stands (75 GB: 25 GB allowed, 8.7 + 14), even though the guides then don't all fit.
+        let zh = recommend(75, languages: ["zh-Hans-CN"])
+        XCTAssertEqual(edition(zh), "text")
+        XCTAssertFalse(ids(zh).contains("books"))
+        // English at 75 GB has summaries, so it keeps room for the guides.
+        XCTAssertEqual(edition(recommend(75)), "mini")
     }
 
     func testALanguageWithoutSummariesSkipsWikipediaRatherThanUseEnglish() {
@@ -445,13 +462,13 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertTrue(recommendReal(55, catalog: catalog).insufficientSpace)
     }
 
-    /// Prints the picks for the real catalog at 60 GB, 120 GB, 130 GB, 300 GB and 1 TB, for a 16 GB and
+    /// Prints the picks for the real catalog at 60 GB, 120 GB, 130 GB, 160 GB, 300 GB and 1 TB, for a 16 GB and
     /// a 32 GB Mac in Toronto with English: `grep RECOMMENDED-TABLE` in the test log.
     func testPrintsTheTable() {
         let catalog = CatalogStore.bundled()
         for memory in [16, 32] {
             let model = CatalogStore.recommendedModel(forMemoryGB: memory, catalog: catalog)
-            for free in [60.0, 120, 130, 300, 1_000] {
+            for free in [60.0, 120, 130, 160, 300, 1_000] {
                 let r = RecommendedLibrary.choose(
                     catalog: catalog, model: model, modelInstalled: false, freeBytes: bytes(free), preferredLanguages: ["en-CA"],
                     timeZone: "America/Toronto", region: "CA"
@@ -520,22 +537,31 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertLessThanOrEqual(r.totalDownloadBytes, 60 * gb)
     }
 
-    func testRealCatalog130GBGetsText() {
-        let r = recommendReal(130, catalog: CatalogStore.bundled())
-        assertRealOrder(r, "130 GB")
-        XCTAssertEqual(edition(r), "text")
-        XCTAssertLessThanOrEqual(r.totalDownloadBytes, 65 * gb)
+    func testRealCatalogSummariesKeepRoomForEveryGuideUntilTextFitsWithThem() {
+        for free in [120.0, 130, 160] {
+            let r = recommendReal(free, catalog: CatalogStore.bundled())
+            assertRealOrder(r, "\(free) GB")
+            XCTAssertEqual(edition(r), "mini", "\(free) GB")
+            XCTAssertEqual(r.picks.filter { realOrder.contains($0.id) }.map(\.id), realOrder, "every guide, \(free) GB")
+            XCTAssertLessThanOrEqual(r.totalDownloadBytes, RecommendedLibrary.allowance(freeBytes: r.freeBytes))
+        }
     }
 
     func testRealCatalogTextTakesOverFromTheSummariesWhereItFits() throws {
         let catalog = CatalogStore.bundled()
         let text = try XCTUnwrap(catalog.library.first { $0.id == "wikipedia" }?.chooseOne?["text"]).bytes
-        // Text first fits when half the free space holds the essentials and text.
-        let threshold = 2 * (recommendReal(1_000, catalog: catalog).essentialBytes + text)
+        // Text comes when half the free space holds it with everything ranked before the LARGE tier.
+        let guides = catalog.library.filter { item in
+            guard let rank = item.recommended, !item.isWikipedia else { return false }
+            return rank.tier == .small || rank.tier == .medium
+        }
+        let beforeLarge = recommendReal(1_000, catalog: catalog).essentialBytes + guides.reduce(Int64(0)) { $0 + ($1.bytes ?? 0) }
+        let threshold = 2 * (beforeLarge + text)
         for (free, expected) in [(threshold - 5 * gb, "mini"), (threshold - 1, "mini"), (threshold, "text"), (threshold + 5 * gb, "text")] {
             let r = recommendReal(freeBytes: free, catalog: catalog)
             XCTAssertEqual(edition(r), expected, Format.bytes(free))
             assertRealOrder(r, Format.bytes(free))
+            XCTAssertEqual(r.picks.filter { realOrder.contains($0.id) }.map(\.id), realOrder, "every guide, \(Format.bytes(free))")
         }
     }
 

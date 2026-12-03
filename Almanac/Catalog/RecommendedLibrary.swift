@@ -8,8 +8,11 @@ import Foundation
 /// always comes first. The suggested map region and the packs around it rank through
 /// `Catalog.recommendedMaps`. A Wikipedia ranks only in the Mac's language (English when the
 /// catalog has none of its languages), and only ever as one copy. At its rank it's the `default`
-/// edition (text only) when that fits, else the largest smaller one that does (the summaries,
-/// "mini", where the language has them), else it's skipped. At its `upgrade` rank the pick moves
+/// edition (text only) when that fits without crowding out anything else ranked before the LARGE
+/// tier (the model, the essentials and every SMALL and MEDIUM item, with text, within `allowed`),
+/// else the summaries ("mini") if they fit where they stand, else it's skipped. A language
+/// without summaries has nothing to fall back to, so there text is picked whenever it fits where
+/// it stands, as for any item. At its `upgrade` rank the pick moves
 /// up to the largest bigger edition whose extra bytes fit (summaries → text only → with images).
 /// An edition already on this Mac costs nothing and is kept, and can still be upgraded.
 ///
@@ -134,6 +137,11 @@ struct RecommendedLibrary {
         }
 
         let allowed = allowance(freeBytes: freeBytes)
+        // Everything ranked before the LARGE tier except Wikipedia: the model, the essentials, and
+        // every guide and book in the SMALL and MEDIUM tiers.
+        let beforeLarge =
+            result.essentialBytes
+            + order.filter { $0.tier != .always && $0.tier < .large && !$0.isUpgrade && !$0.item.isWikipedia }.reduce(Int64(0)) { $0 + cost($1) }
         var total = result.essentialBytes
         result.picks = essentials.map { Pick(item: $0.item, variant: $0.variant, tier: $0.tier, bytes: cost($0)) }
         for entry in order where entry.tier != .always {
@@ -153,10 +161,16 @@ struct RecommendedLibrary {
                 continue
             }
             if entry.item.isWikipedia, cost(entry) > 0 {
-                // The default edition, else the largest smaller one that fits, else none.
+                // The default edition, else the largest smaller one that fits, else none. An edition
+                // with a smaller one to fall back on must leave room for everything ranked before the
+                // LARGE tier, so text never crowds out the guides while the summaries would not.
                 let size = bytes(of: entry.item, variant: entry.variant)
-                let fallbacks = editions(of: entry.item).reversed().filter { bytes(of: entry.item, variant: $0) <= size }
-                if let key = fallbacks.first(where: { total + max(0, toDownload(entry.item, $0)) <= allowed }) {
+                let fallbacks = Array(editions(of: entry.item).reversed().filter { bytes(of: entry.item, variant: $0) <= size })
+                let pick = fallbacks.first { key in
+                    let full = max(0, toDownload(entry.item, key))
+                    return key == fallbacks.last ? total + full <= allowed : beforeLarge + full <= allowed
+                }
+                if let key = pick {
                     let full = max(0, toDownload(entry.item, key))
                     result.picks.append(Pick(item: entry.item, variant: key, tier: entry.tier, bytes: full))
                     total += full
