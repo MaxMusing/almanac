@@ -8,7 +8,6 @@ enum ShowMoreList {
     static let onboardingMaps = "onboarding-maps"
     static let settingsLanguages = "settings-languages"
     static let settingsMaps = "settings-maps"
-    static let mapScreen = "map-screen-regions"
 }
 
 @MainActor
@@ -491,6 +490,13 @@ final class AppState: ObservableObject {
     }
 
     // MARK: Onboarding's download queue
+
+    /// Library items asked for together (the Map page's "Get maps for your area"), one at a time
+    /// through the same queue, ahead of what onboarding hasn't started yet.
+    func getLibraryItemsInTurn(_ items: [CatalogLibraryItem]) {
+        libraryQueue.putFirst(items.map { LibraryQueue.Entry(id: $0.id) })
+        advanceLibraryQueue()
+    }
 
     /// Starts the next of onboarding's downloads when nothing ahead of it is still going.
     private func advanceLibraryQueue() {

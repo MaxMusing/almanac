@@ -39,6 +39,15 @@ struct LibraryQueue: Equatable, Sendable {
 
     func contains(_ id: String) -> Bool { entries.contains { $0.id == id } }
 
+    /// Asked for now (the Map page's "Get maps for your area"): these go first, in this order, ahead
+    /// of anything not started yet. One already in the queue moves up rather than appearing twice.
+    /// A head that's already downloading keeps going beside them.
+    mutating func putFirst(_ more: [Entry]) {
+        var seen: Set<String> = []
+        let first = more.filter { seen.insert($0.id).inserted }
+        entries = first + entries.filter { !seen.contains($0.id) }
+    }
+
     /// A download ended, finished or failed, or was cancelled: it leaves the queue.
     mutating func remove(_ id: String) {
         entries.removeAll { $0.id == id }

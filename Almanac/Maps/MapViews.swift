@@ -198,7 +198,7 @@ private struct MapZoomControls: View {
 
 // MARK: - Getting maps
 
-/// Catalog map packs with their state, shared by the Map screen and Settings.
+/// Catalog map packs with their state, for Settings › Maps.
 @MainActor
 struct MapPackStatus {
     let item: CatalogLibraryItem
@@ -224,32 +224,7 @@ struct MapPackStatus {
     }
 }
 
-private struct MapEmptyState: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Maps")
-                        .font(DS.Font.display)
-                        .foregroundStyle(DS.Color.textPrimary)
-                    Text("Download a map once and pan, zoom and search places without the internet.")
-                        .font(DS.Font.callout)
-                        .foregroundStyle(DS.Color.textSecondary)
-                }
-                MapPackList(list: ShowMoreList.mapScreen)
-                Text("Map data © OpenStreetMap contributors, from Protomaps.")
-                    .font(DS.Font.caption)
-                    .foregroundStyle(DS.Color.textTertiary)
-            }
-            .frame(maxWidth: 620, alignment: .leading)
-            .padding(.horizontal, DS.Space.xxxl)
-            .padding(.top, 40)
-            .frame(maxWidth: .infinity)
-        }
-    }
-}
-
-/// A map pack in Settings or on the Map screen: Get, progress, Retry, or Remove.
+/// A map pack in Settings › Maps: Get, progress, Retry, or Remove.
 struct MapPackRow: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var maps: MapLibrary
