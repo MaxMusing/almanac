@@ -77,6 +77,7 @@ Swift package versions are pinned in `Package.resolved` at the repository root. 
 - **UI:** SwiftUI + AppKit where needed; native SF Symbols. One window: Settings, About and Acknowledgements are a dialog inside it (`Almanac/Settings/SettingsDialog.swift`), not windows of their own.
 - **Inference:** `InferenceEngine` protocol → `MLXEngine` (mlx-swift-lm) or `MockEngine`
 - **Library:** libzim via `CoreKiwix.xcframework` + thin ObjC++ bridge; Xapian full-text search inside each ZIM. Any ZIM file can be added from Settings › Library.
+  - **Search across archives:** `LibraryReader` searches up to `ArchiveFanOut.maxWidth` (6) archives at once, never more than the Mac's active cores, so a query costs about its slowest archives rather than the sum of all of them. More would only add disk and memory contention while the model runs. Results land in a slot per archive and are merged in `archiveIDs` order, so `LibraryQuery.merge` breaks ties exactly as a one-at-a-time search would (`LibraryFanOutTests` checks this on the fixture opened 12 times). libzim throws when one archive is searched from two threads at once, so the bridge makes each archive's searches take turns. A cancelled search (a query typed over) skips the archives it hasn't started.
 - **Maps:** MapLibre GL with Protomaps PMTiles packs
 - **Storage:** GRDB / SQLite for threads and memory facts
 - **Catalog:** hand-edited `catalog/catalog.json` (models pinned to Hugging Face revisions, including config, tokenizer and chat template files)
