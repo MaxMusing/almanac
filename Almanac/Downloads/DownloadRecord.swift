@@ -25,6 +25,8 @@ struct DownloadRecord: Codable, Equatable, Sendable {
     var sourceURL: URL?
     var sourceBytes: Int64?
     var sourceSHA256: String?
+    /// For a newer edition of an installed Library file (`LibraryUpdate`): the file it replaces.
+    var replaces: String?
 
     /// Partial files, sidecars and staging copies that Cancel deletes. Finished files outside
     /// `staging` (a model's completed shards, shared map fonts) are left to the caller.

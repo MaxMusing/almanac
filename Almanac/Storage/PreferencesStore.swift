@@ -15,6 +15,10 @@ struct AppPreferences: Codable, Sendable {
     /// The download speed this Mac usually gets, learned from real downloads (`DownloadActivity`);
     /// nil until something has downloaded for a while.
     var downloadSpeed: MeasuredSpeed? = nil
+    /// When Almanac last asked Kiwix for newer Library editions (`LibraryUpdatePlanner`).
+    var lastLibraryUpdateCheck: Date? = nil
+    /// New editions whose update the user cancelled (file names): never started automatically again.
+    var declinedLibraryUpdates: [String]? = nil
 }
 
 @MainActor

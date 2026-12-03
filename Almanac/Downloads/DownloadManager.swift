@@ -581,10 +581,13 @@ final class DownloadManager: ObservableObject {
         var remembered: Bool
     }
 
-    func downloadKiwix(name: String, flavour: String, label: String, bytes: Int64, itemID: String)
+    /// The newest edition of a Library file, verified, in the Library folder. With `update`, it
+    /// downloads even when an edition is already there and returns the verified file still in
+    /// staging (`<file>.zim.new`), for `LibraryEditionFiles.replace` to check and swap in.
+    func downloadKiwix(name: String, flavour: String, label: String, bytes: Int64, itemID: String, update: Bool = false)
         async throws -> URL
     {
-        if let existing = Self.existingZim(named: name, flavour: flavour) {
+        if !update, let existing = Self.existingZim(named: name, flavour: flavour) {
             return existing
         }
         beginGroup(id: itemID, label: label, totalBytes: bytes)
@@ -598,6 +601,10 @@ final class DownloadManager: ObservableObject {
                 RangeDownloader.removePartial(for: kiwixStaging(source.url))
                 source = try await kiwixSource(itemID: itemID, name: name, flavour: flavour, fresh: true)
                 downloaded = try await downloadKiwixFile(source, itemID: itemID, label: label, fallbackBytes: bytes)
+            }
+            if update {
+                finishGroup(id: itemID, error: nil)
+                return downloaded
             }
             let finalURL = AppPaths.library.appendingPathComponent(source.url.lastPathComponent)
             if FileManager.default.fileExists(atPath: finalURL.path) {
@@ -689,7 +696,7 @@ final class DownloadManager: ObservableObject {
         return info
     }
 
-    private nonisolated static func resolveKiwixURL(name: String, flavour: String, session: URLSession) async throws
+    nonisolated static func resolveKiwixURL(name: String, flavour: String, session: URLSession) async throws
         -> ResolvedKiwixFile
     {
         let query = "https://opds.library.kiwix.org/catalog/v2/entries?count=5&name=\(name)"

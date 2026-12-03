@@ -8,16 +8,22 @@ final class NetworkMonitor: @unchecked Sendable {
 
     private let monitor = NWPathMonitor()
     private let online = OSAllocatedUnfairLock(initialState: true)
+    private let metered = OSAllocatedUnfairLock(initialState: false)
 
     init() {
         let state = online
+        let cost = metered
         monitor.pathUpdateHandler = { path in
             state.withLock { $0 = path.status == .satisfied }
+            cost.withLock { $0 = path.isExpensive || path.isConstrained }
         }
         monitor.start(queue: DispatchQueue(label: "io.github.maxmusing.almanac.network", qos: .utility))
     }
 
     var isOnline: Bool { online.withLock { $0 } }
+
+    /// A personal hotspot, a cellular connection or Low Data Mode: Library updates wait for another.
+    var isMetered: Bool { metered.withLock { $0 } }
 
     /// Waits `seconds` of online time before a retry, or less when the connection comes back after
     /// being lost. Throws when the task is cancelled (paused).
