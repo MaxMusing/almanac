@@ -164,7 +164,7 @@ final class LibraryItemTests: XCTestCase {
         XCTAssertEqual(med.flavour, "nopic")
         XCTAssertGreaterThan(med.bytes ?? 0, 900_000_000)
         XCTAssertEqual(med.earlier?.map(\.flavour), ["mini"])
-        XCTAssertEqual(med.description, "Medicine")
+        XCTAssertEqual(med.description, "Medical reference for emergencies and everyday health")
         XCTAssertNotEqual(med.onboarding, false)
     }
 

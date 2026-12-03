@@ -341,7 +341,7 @@ final class RecommendedLibraryTests: XCTestCase {
         for id in ["kit", "wikimed", "qa", "books", "ifixit", "wikivoyage"] {
             XCTAssertTrue(ids(r).contains(id), id)
         }
-        XCTAssertEqual(r.caption?.contains("German Wikipedia (with images)"), true, r.caption ?? "")
+        XCTAssertTrue(r.contents.map(\.title).contains("German Wikipedia (with images)"), "\(r.contents)")
     }
 
     // MARK: Maps
@@ -425,17 +425,23 @@ final class RecommendedLibraryTests: XCTestCase {
         XCTAssertFalse(RecommendedLibrary.downloads(for: custom, catalog: fake, region: r.region).contains { $0.id == "wikipedia" })
     }
 
-    func testCaptionNamesWhatsIncluded() {
+    func testContentsNameWhatsIncludedWithWhatItsFor() {
+        let r = recommend(200)
         XCTAssertEqual(
-            recommend(200).caption,
-            "Includes your model, Appropriate technology, WikiMed, Wikipedia, Practical Q&A, Wikibooks, iFixit repair guides, "
-                + "Wikivoyage, and maps of map-on and nearby regions.")
+            r.contents.map(\.title),
+            [
+                "small", "Appropriate technology", "WikiMed", "Wikipedia", "Practical Q&A", "Wikibooks", "iFixit repair guides",
+                "Wikivoyage", "Maps",
+            ])
+        XCTAssertEqual(r.contents.first?.detail, RecommendedLibrary.modelDetail)
+        XCTAssertEqual(r.contents.last?.detail, "The world, plus map-on and nearby regions")
         XCTAssertEqual(
-            recommend(60, modelInstalled: true, installed: ["kit", "wikimed", "qa", "ifixit", "wikivoyage", "map-ny"]).caption?
-                .hasPrefix("Includes Appropriate technology"), true)
-        XCTAssertEqual(recommend(20).caption, "Includes your model.")
-        XCTAssertEqual(recommend(80).caption?.contains("WikiMed, Wikipedia (summaries), Practical Q&A"), true, recommend(80).caption ?? "")
-        XCTAssertEqual(recommend(300).caption?.contains("Wikipedia (with images)"), true)
+            recommend(60, modelInstalled: true, installed: ["kit", "wikimed", "qa", "ifixit", "wikivoyage", "map-ny"]).contents.first?
+                .title, "Appropriate technology")
+        XCTAssertEqual(recommend(20).contents, [.init(title: "small", detail: RecommendedLibrary.modelDetail)])
+        let titles80 = recommend(80).contents.map(\.title)
+        XCTAssertEqual(Array(titles80.drop { $0 != "WikiMed" }.prefix(3)), ["WikiMed", "Wikipedia (summaries)", "Practical Q&A"], "\(titles80)")
+        XCTAssertTrue(recommend(300).contents.map(\.title).contains("Wikipedia (with images)"))
         XCTAssertEqual(RecommendedLibrary.list(["a", "b"]), "a and b")
         XCTAssertEqual(RecommendedLibrary.about(bytes(52.69)), "53 GB")
         XCTAssertEqual(RecommendedLibrary.about(bytes(7.36)), "7.4 GB")

@@ -126,7 +126,8 @@ When Kiwix publishes new editions:
 To add a collection:
 
 1. Find it in the [Kiwix library](https://library.kiwix.org) and note its name and flavour (the OPDS entry: `https://opds.library.kiwix.org/catalog/v2/entries?name=<kiwixName>`). Prefer `nopic` for text-heavy collections; pictures rarely help an answer and can double the size.
-2. Add an item with a new `id`, a short `name` and `description`, `group` and `onboarding` as above, and `bytes` from OPDS (for several files, `members` with each one's `bytes`, and their sum). Decide whether and where it ranks in the [recommended Library](#recommended-library).
+2. Add an item with a new `id`, a short `name` and its one-line `description`, `group` and `onboarding` as above, and `bytes` from OPDS (for several files, `members` with each one's `bytes`, and their sum). Decide whether and where it ranks in the [recommended Library](#recommended-library).
+   When you add an item, write its one-line description: what it's for, in plain words and about 6 to 12 words, without a final period ("Medical reference for emergencies and everyday health"). Onboarding shows it under the item's name in the recommended Library and in Customize, and Settings › Library before it's downloaded. Every Library collection needs one; `make catalog-check` fails without it.
 3. Check its license on the source site's own license page, and add it to `THIRD_PARTY_NOTICES.md` (a unit test checks every Kiwix name, members included, is credited) and to the README's Library table.
 4. Look at the file's metadata (`Title`, `Creator`, `License`): the reader's credit line is built from it. A collection whose file has no license, or a terse one, needs an entry in `ArticleAttribution.known`, keyed by its `Creator`.
 5. Run `make catalog-check` and `make test`.
@@ -135,7 +136,7 @@ Project Gutenberg's subject collections (`gutenberg_en_lcc-*`) keep each book on
 
 ## Recommended Library
 
-Onboarding opens on one recommended Library picked for the free space on the Mac ("Almanac will download 38.2 GB · Customize"), so nobody has to think about what to install. `RecommendedLibrary` does the picking; the ranking is in the catalog.
+Onboarding opens on one recommended Library picked for the free space on the Mac ("Almanac will download 38.2 GB · Customize"), so nobody has to think about what to install. Under that line it lists what's included, each item with its one-line `description`, and, once Almanac has measured this Mac's download speed, about how long it takes. `RecommendedLibrary` does the picking; the ranking is in the catalog.
 
 ### Ranking
 

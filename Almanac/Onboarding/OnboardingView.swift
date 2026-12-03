@@ -243,7 +243,8 @@ struct OnboardingView: View {
         }
     }
 
-    /// "Almanac will download 38.2 GB · Customize", what's in it, and whether Wikipedia fits.
+    /// "Almanac will download 38.2 GB · Customize", how long that takes at the speed this Mac has
+    /// measured (nothing before it has one), what's in it, and whether Wikipedia fits.
     private func recommendedSummary(_ recommendation: RecommendedLibrary) -> some View {
         VStack(spacing: 6) {
             if recommendation.insufficientSpace {
@@ -274,11 +275,17 @@ struct OnboardingView: View {
                         .buttonStyle(GhostButtonStyle(foreground: DS.Color.textPrimary))
                         .tourAnchor("onboarding-customize")
                 }
-                if let caption = recommendation.caption {
-                    Text(caption)
+                if let estimate = DownloadTime.sentence(bytes: recommendation.totalDownloadBytes, at: app.prefs.prefs.downloadSpeed) {
+                    Text(estimate)
                         .font(DS.Font.caption)
-                        .foregroundStyle(DS.Color.textSecondary)
+                        .foregroundStyle(DS.Color.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                let contents = recommendation.contents
+                if !contents.isEmpty {
+                    Hairline()
+                        .padding(.vertical, 8)
+                    LibraryContentsList(lines: contents)
                 }
                 if let note = recommendation.wikipediaNote {
                     Text(note)
@@ -306,18 +313,21 @@ struct OnboardingView: View {
             extras: selectedExtras, maps: selectedMaps.subtracting(installedMaps))
     }
 
-    /// The pickers' total, worked out as the recommendation's is, so the two always agree.
+    /// The pickers' total, worked out as the recommendation's is, so the two always agree, with
+    /// how long it takes once this Mac has a measured speed.
     private var customizedTotal: some View {
         let total = RecommendedLibrary.downloadBytes(of: pickerSelection, catalog: app.catalog, modelBytes: modelBytes) { item, variant in
             app.bytesToDownload(item, variant: variant)
         }
         let tooBig = total > freeBytes
+        let time = DownloadTime.estimate(bytes: total, at: app.prefs.prefs.downloadSpeed).map { ", \($0)" } ?? ""
         return HStack(spacing: 6) {
             Icon(tooBig ? .warning : .hardDrive, size: DS.IconSize.s)
             Text(
                 total > 0
-                    ? "Almanac will download \(Format.bytes(total)) · \(Format.bytes(freeBytes)) free on this Mac"
+                    ? "Almanac will download \(Format.bytes(total))\(time) · \(Format.bytes(freeBytes)) free on this Mac"
                     : "Nothing new to download · \(Format.bytes(freeBytes)) free on this Mac")
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(DS.Font.caption)
         .foregroundStyle(tooBig ? DS.Color.warning : DS.Color.textTertiary)

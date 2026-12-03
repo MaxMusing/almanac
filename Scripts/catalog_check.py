@@ -282,6 +282,7 @@ def check_library_structure(item: dict) -> list[str]:
     if item.get("chooseOne") is None:
         for a, b in overlapping(prefixes):
             errors.append(f"{ident}: files named {a}… and {b}… can't be told apart")
+    errors += check_description(item)
     group = item.get("group")
     if group is not None:
         if not isinstance(group, str) or not GROUP.match(group):
@@ -298,6 +299,26 @@ def check_library_structure(item: dict) -> list[str]:
             if not v.get("label"):
                 errors.append(f"{ident}: chooseOne.{key} needs a label")
         errors += check_wikipedia_editions(ident, choose)
+    return errors
+
+
+# What onboarding and Settings show under a Library item's name: one plain line, a few words.
+DESCRIPTION_MAX_CHARS = 80
+
+
+def check_description(item: dict) -> list[str]:
+    """Offline: every Library collection says what it's for in one short line, without a final period."""
+    ident = item.get("id")
+    text = item.get("description")
+    if not isinstance(text, str) or not text.strip():
+        return [f"{ident}: needs a description, one plain line on what it's for"]
+    errors = []
+    if text != text.strip() or "\n" in text:
+        errors.append(f"{ident}: description must be one line without surrounding spaces")
+    if text.endswith("."):
+        errors.append(f"{ident}: description should not end with a period")
+    if len(text) > DESCRIPTION_MAX_CHARS:
+        errors.append(f"{ident}: description is {len(text)} characters; keep it under {DESCRIPTION_MAX_CHARS}")
     return errors
 
 

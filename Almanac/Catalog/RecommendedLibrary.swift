@@ -346,25 +346,39 @@ struct RecommendedLibrary {
 
     // MARK: Words
 
-    /// "Includes your model, Wikipedia, WikiMed, iFixit repair guides, and maps of Southern
-    /// Ontario and nearby regions."
-    var caption: String? {
-        var parts: [String] = modelBytes > 0 ? ["your model"] : []
+    /// One line of what the recommended Library holds: a name, and what it's for.
+    struct Line: Equatable, Sendable {
+        var title: String
+        var detail: String?
+    }
+
+    /// What's in it, in download order: the model (when it isn't on this Mac yet), each Library
+    /// item with its one-line description, then the maps as one line.
+    var contents: [Line] {
+        var lines: [Line] = modelBytes > 0 ? [Line(title: model.name, detail: Self.modelDetail)] : []
         for pick in picks where pick.item.source != "pmtiles" {
-            parts.append(pick.item.isWikipedia ? Self.wikipediaName(pick.item, variant: pick.variant) : pick.item.name)
+            let title = pick.item.isWikipedia ? Self.wikipediaName(pick.item, variant: pick.variant) : pick.item.name
+            lines.append(Line(title: title, detail: pick.item.description))
         }
+        if let maps = mapsLine { lines.append(maps) }
+        return lines
+    }
+
+    static let modelDetail = "Your model, which answers right on this Mac"
+
+    /// "Maps: the world, plus Southern Ontario and nearby regions".
+    private var mapsLine: Line? {
         let maps = picks.filter { $0.item.source == "pmtiles" }
+        guard !maps.isEmpty else { return nil }
+        let world = maps.first { $0.item.map?.overview == true }
         let place = maps.first { $0.id == region?.id && $0.item.map?.overview != true }
         if let place {
             let nearby = maps.contains { $0.id != place.id && $0.item.map?.overview != true }
-            parts.append("maps of \(place.item.name)\(nearby ? " and nearby regions" : "")")
-        } else if maps.contains(where: { $0.item.map?.overview == true }) {
-            parts.append("a world map")
-        } else if !maps.isEmpty {
-            parts.append("maps")
+            let area = "\(place.item.name)\(nearby ? " and nearby regions" : "")"
+            return Line(title: "Maps", detail: world != nil ? "The world, plus \(area)" : area)
         }
-        guard !parts.isEmpty else { return nil }
-        return "Includes \(Self.list(parts))."
+        if let world, maps.count == 1 { return Line(title: world.item.name, detail: world.item.description) }
+        return Line(title: "Maps", detail: Self.list(maps.map(\.item.name)))
     }
 
     /// "Wikipedia needs about 14 GB. Add it in Customize." when not even its smallest edition fit.

@@ -345,17 +345,23 @@ enum TourScript {
         app.chat.modelStatus = .ready(name: "Qwen3.5 9B")
     }
 
-    /// Onboarding's Library step as a Mac with this much free space sees it.
+    /// Onboarding's Library step as a 16 GB Mac with this much free space sees it (the steps'
+    /// notes assume the 16 GB model), with a measured speed of 100 Mbit/s so the time estimate
+    /// always reads the same.
     static func onboardingLibrary(_ app: AppState, freeGB: Int64) {
         closeSettings(app)
         app.downloads.groups = []
-        SystemMemory.simulatedGB = nil
+        SystemMemory.simulatedGB = 16
         SystemMemory.simulatedFreeDiskBytes = freeGB * RecommendedLibrary.gigabyte
+        app.prefs.prefs.downloadSpeed = tourSpeed
         app.customizingLibrary = false
         app.setExpanded([])
         app.prefs.prefs.onboardingComplete = false
         app.onboardingStep = 2
     }
+
+    /// 100 Mbit/s, measured over an hour.
+    static let tourSpeed = MeasuredSpeed(bytesPerSecond: 12_500_000, seconds: 3600)
 
     // MARK: Map
 

@@ -431,6 +431,7 @@
       "required": true,
       "source": "kiwix",
       "language": "en",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_en_all",
@@ -473,6 +474,7 @@
       "required": false,
       "source": "kiwix",
       "language": "es",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_es_all",
@@ -509,6 +511,7 @@
       "required": false,
       "source": "kiwix",
       "language": "fr",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_fr_all",
@@ -545,6 +548,7 @@
       "required": false,
       "source": "kiwix",
       "language": "de",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_de_all",
@@ -581,6 +585,7 @@
       "required": false,
       "source": "kiwix",
       "language": "it",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_it_all",
@@ -617,6 +622,7 @@
       "required": false,
       "source": "kiwix",
       "language": "pt",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_pt_all",
@@ -653,6 +659,7 @@
       "required": false,
       "source": "kiwix",
       "language": "nl",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_nl_all",
@@ -689,6 +696,7 @@
       "required": false,
       "source": "kiwix",
       "language": "pl",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_pl_all",
@@ -725,6 +733,7 @@
       "required": false,
       "source": "kiwix",
       "language": "ru",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_ru_all",
@@ -761,6 +770,7 @@
       "required": false,
       "source": "kiwix",
       "language": "uk",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_uk_all",
@@ -797,6 +807,7 @@
       "required": false,
       "source": "kiwix",
       "language": "ja",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_ja_all",
@@ -833,6 +844,7 @@
       "required": false,
       "source": "kiwix",
       "language": "zh",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_zh_all",
@@ -869,6 +881,7 @@
       "required": false,
       "source": "kiwix",
       "language": "ko",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_ko_all",
@@ -905,6 +918,7 @@
       "required": false,
       "source": "kiwix",
       "language": "ar",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_ar_all",
@@ -941,6 +955,7 @@
       "required": false,
       "source": "kiwix",
       "language": "he",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_he_all",
@@ -977,6 +992,7 @@
       "required": false,
       "source": "kiwix",
       "language": "fa",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_fa_all",
@@ -1013,6 +1029,7 @@
       "required": false,
       "source": "kiwix",
       "language": "tr",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_tr_all",
@@ -1049,6 +1066,7 @@
       "required": false,
       "source": "kiwix",
       "language": "hi",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_hi_all",
@@ -1085,6 +1103,7 @@
       "required": false,
       "source": "kiwix",
       "language": "bn",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "text": {
           "kiwixName": "wikipedia_bn_all",
@@ -1115,6 +1134,7 @@
       "required": false,
       "source": "kiwix",
       "language": "id",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_id_all",
@@ -1151,6 +1171,7 @@
       "required": false,
       "source": "kiwix",
       "language": "vi",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_vi_all",
@@ -1187,6 +1208,7 @@
       "required": false,
       "source": "kiwix",
       "language": "th",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_th_all",
@@ -1223,6 +1245,7 @@
       "required": false,
       "source": "kiwix",
       "language": "sv",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_sv_all",
@@ -1259,6 +1282,7 @@
       "required": false,
       "source": "kiwix",
       "language": "nb",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_nb_all",
@@ -1295,6 +1319,7 @@
       "required": false,
       "source": "kiwix",
       "language": "da",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_da_all",
@@ -1331,6 +1356,7 @@
       "required": false,
       "source": "kiwix",
       "language": "fi",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_fi_all",
@@ -1367,6 +1393,7 @@
       "required": false,
       "source": "kiwix",
       "language": "cs",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_cs_all",
@@ -1403,6 +1430,7 @@
       "required": false,
       "source": "kiwix",
       "language": "el",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_el_all",
@@ -1439,6 +1467,7 @@
       "required": false,
       "source": "kiwix",
       "language": "hu",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_hu_all",
@@ -1475,6 +1504,7 @@
       "required": false,
       "source": "kiwix",
       "language": "ro",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_ro_all",
@@ -1511,6 +1541,7 @@
       "required": false,
       "source": "kiwix",
       "language": "ca",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_ca_all",
@@ -1547,6 +1578,7 @@
       "required": false,
       "source": "kiwix",
       "language": "ms",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_ms_all",
@@ -1583,6 +1615,7 @@
       "required": false,
       "source": "kiwix",
       "language": "bg",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "mini": {
           "kiwixName": "wikipedia_bg_all",
@@ -1619,6 +1652,7 @@
       "required": false,
       "source": "kiwix",
       "language": "sw",
+      "description": "General knowledge on almost any subject",
       "chooseOne": {
         "text": {
           "kiwixName": "wikipedia_sw_all",
@@ -1651,7 +1685,7 @@
       "kiwixName": "wikipedia_en_medicine",
       "flavour": "nopic",
       "bytes": 1047708672,
-      "description": "Medicine",
+      "description": "Medical reference for emergencies and everyday health",
       "earlier": [
         {
           "kiwixName": "wikipedia_en_medicine",
@@ -1672,7 +1706,7 @@
       "kiwixName": "ifixit_en_all",
       "flavour": "",
       "bytes": 3570696192,
-      "description": "Repair guides",
+      "description": "Repair guides for electronics, appliances, cars and more",
       "recommended": {
         "tier": "medium",
         "order": 20
@@ -1686,7 +1720,7 @@
       "kiwixName": "wikivoyage_en_all",
       "flavour": "maxi",
       "bytes": 1071168673,
-      "description": "Travel guide",
+      "description": "Travel guides to countries, cities and places to visit",
       "recommended": {
         "tier": "medium",
         "order": 30
@@ -1716,7 +1750,7 @@
         }
       ],
       "bytes": 1308865536,
-      "description": "Low-tech building, water and power",
+      "description": "Low-tech ways to build, get clean water and make power",
       "onboarding": false,
       "recommended": {
         "tier": "always",
@@ -1792,7 +1826,7 @@
         }
       ],
       "bytes": 4800970752,
-      "description": "Repair, building, gardening, cooking and radio answers",
+      "description": "Answers on home repair, gardening, cooking, radio and more",
       "onboarding": false,
       "recommended": {
         "tier": "small",
@@ -1808,7 +1842,7 @@
       "kiwixName": "wikibooks_en_all",
       "flavour": "nopic",
       "bytes": 3544612864,
-      "description": "Open textbooks and manuals",
+      "description": "Open textbooks and how-to manuals on many subjects",
       "onboarding": false,
       "recommended": {
         "tier": "medium",

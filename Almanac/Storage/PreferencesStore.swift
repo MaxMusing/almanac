@@ -12,6 +12,9 @@ struct AppPreferences: Codable, Sendable {
     /// Onboarding's downloads not yet finished, in the order they run (`LibraryQueue`); nil when
     /// there are none.
     var pendingLibrary: [LibraryQueue.Entry]? = nil
+    /// The download speed this Mac usually gets, learned from real downloads (`DownloadActivity`);
+    /// nil until something has downloaded for a while.
+    var downloadSpeed: MeasuredSpeed? = nil
 }
 
 @MainActor

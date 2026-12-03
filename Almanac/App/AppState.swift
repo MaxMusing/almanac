@@ -19,6 +19,8 @@ final class AppState: ObservableObject {
     static let repairOfflineMessage = "It needs a few more files. Connect to the internet and try again."
     let prefs = PreferencesStore.shared
     let downloads = DownloadManager.shared
+    /// Learns the usual download speed from every download, for onboarding's estimates.
+    let downloadActivity = DownloadActivity(downloads: .shared, preferences: .shared)
     let library = LibraryService.shared
     let maps = MapLibrary.shared
     let browser = LibraryBrowser()

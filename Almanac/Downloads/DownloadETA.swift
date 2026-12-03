@@ -18,11 +18,19 @@ struct DownloadETA {
     private var firstSample: (date: Date, bytes: Int64)?
     private var lastSample: (date: Date, bytes: Int64)?
     private var shown: (seconds: Double, at: Date)?
+    private var warm = false
+
+    /// The smoothed speed once past the warm-up, for learning this Mac's usual speed
+    /// (`MeasuredSpeed`); nil before then and after `restartSampling` until it's warm again.
+    var measuredBytesPerSecond: Double? {
+        warm && bytesPerSecond.isFinite && bytesPerSecond > 0 ? bytesPerSecond : nil
+    }
 
     /// Starts measuring speed afresh, e.g. when the set of downloads changes. Keeps the label.
     mutating func restartSampling() {
         firstSample = nil
         lastSample = nil
+        warm = false
     }
 
     /// Feeds the bytes downloaded so far. Call it on every progress update.
@@ -42,6 +50,7 @@ struct DownloadETA {
             bytesPerSecond = Double(downloaded - first.bytes) / elapsed
             return
         }
+        warm = true
         let speed = Double(delta) / dt
         let weight = 1 - exp(-dt / Self.smoothing)
         bytesPerSecond = bytesPerSecond == 0 ? speed : bytesPerSecond + weight * (speed - bytesPerSecond)
