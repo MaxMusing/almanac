@@ -37,6 +37,8 @@ struct LibraryDestinationView: View {
             LibrarySearchResultsView(search: browser.results)
         case .article:
             EmptyView()
+        case .myFile(let ref):
+            MyFileReaderView(path: ref.path)
         case .map:
             MapScreen(map: maps.controller)
         }
@@ -46,6 +48,7 @@ struct LibraryDestinationView: View {
         switch browser.route {
         case .home, .search: "Library"
         case .article(let ref): browser.page.title ?? ref.title
+        case .myFile(let ref): ref.title
         case .map: "Map"
         }
     }

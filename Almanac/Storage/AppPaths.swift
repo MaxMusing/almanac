@@ -32,6 +32,10 @@ enum AppPaths {
         _ = attachmentsRestricted
         return url
     }
+    /// Almanac's copies of the user's own files (My files), readable only by this user.
+    static var myFiles: URL { ownerOnlyDir(root.appendingPathComponent("my-files", isDirectory: true)) }
+    /// Pages of My files drawn as pictures, for the model to look at.
+    static var myFilesPages: URL { ownerOnlyDir(cache.appendingPathComponent("my-files-pages", isDirectory: true)) }
 
     static var database: URL { data.appendingPathComponent("threads.sqlite") }
     static var preferences: URL { data.appendingPathComponent("preferences.json") }
@@ -46,6 +50,12 @@ enum AppPaths {
     @discardableResult
     static func restrictToOwner(_ url: URL) -> Bool {
         (try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)) != nil
+    }
+
+    private static func ownerOnlyDir(_ url: URL) -> URL {
+        let made = dir(url)
+        restrictToOwner(made)
+        return made
     }
 
     private static func dir(_ url: URL) -> URL {

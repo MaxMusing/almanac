@@ -23,6 +23,7 @@ struct LibraryHomeView: View {
                     }
                     collections
                 }
+                MyFilesShelf()
             }
             .frame(maxWidth: Self.width, alignment: .leading)
             .padding(.horizontal, DS.Space.xxxl)
@@ -30,6 +31,7 @@ struct LibraryHomeView: View {
             .padding(.bottom, 56)
             .frame(maxWidth: .infinity)
         }
+        .myFilesDropTarget()
         .onAppear {
             refresh()
             browser.loadFeatured()

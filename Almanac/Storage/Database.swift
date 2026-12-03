@@ -12,6 +12,9 @@ final class Database: Sendable {
 
     private let dbQueue: DatabaseQueue
 
+    /// For stores that keep their own tables here (`MyFilesStore`).
+    var writer: any DatabaseWriter { dbQueue }
+
     /// The app uses `shared`; tests open their own file.
     init(path: String) throws {
         var config = Configuration()
@@ -79,6 +82,7 @@ final class Database: Sendable {
                 t.add(column: "images_json", .text)
             }
         }
+        MyFilesStore.registerMigrations(in: &migrator)
         return migrator
     }
 

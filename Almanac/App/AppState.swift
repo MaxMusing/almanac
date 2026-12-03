@@ -70,6 +70,7 @@ final class AppState: ObservableObject {
         restoreDownloads(resume: !UITour.isActive && !isTestHost)
         if !UITour.isActive && !isTestHost {
             removeOrphanedStaging()
+            MyFiles.shared.resumeIndexing()
             Task { await warmEngine() }
             // After the restore, so the download that was going is waited for, not started twice.
             libraryQueue = LibraryQueue(entries: prefs.prefs.pendingLibrary ?? [])

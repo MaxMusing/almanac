@@ -7,6 +7,8 @@ enum LibraryRoute: Hashable {
     case home
     case search(String)
     case article(ArticleRef)
+    /// One of the user's own files (My files), shown natively rather than as a web page.
+    case myFile(ArticleRef)
     case map
 }
 
@@ -84,7 +86,7 @@ final class LibraryBrowser: ObservableObject {
         routeChanged()
     }
 
-    func openArticle(_ ref: ArticleRef) { open(.article(ref)) }
+    func openArticle(_ ref: ArticleRef) { open(MyFilesIndex.owns(ref.archiveID) ? .myFile(ref) : .article(ref)) }
 
     /// A page that forwards to another article stands in for it in the history, so back
     /// doesn't land on the forwarding page and get sent straight forward again.
