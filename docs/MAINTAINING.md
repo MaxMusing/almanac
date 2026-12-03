@@ -114,7 +114,7 @@ Optional fields:
 
 - `group`: the section of Settings › Library it's listed in, e.g. `"know-how"` (its title is in `CatalogLibraryItem.groupTitle`). Items without one are in the main list under Wikipedia.
 - `onboarding: false`: not offered under "Add if you like" in onboarding. Keep that list short; the Know-how items are only in Settings.
-- `earlier`: older editions of a one-file item that still count as installed, for when an item moves to another flavour. WikiMed moved from `mini` (174 MB, only each article's opening) to `nopic`: a Mac with the mini file keeps using it, Settings shows it as a smaller edition with **Get full version**, and nothing downloads by itself. Once the current edition is downloaded and open, the earlier file is deleted, since it would only repeat search results.
+- `earlier`: older editions of a one-file item that still count as installed, for when an item moves to another flavour. WikiMed moved from `mini` (174 MB, only each article's opening) to `nopic`: a Mac with the mini file keeps using it, Settings shows it as a smaller edition with **Get full version**, and the full version never downloads by itself (see [Updating editions](#updating-editions)). Once the current edition is downloaded and open, the earlier file is deleted, since it would only repeat search results.
 
 When Kiwix publishes new editions:
 
@@ -133,6 +133,23 @@ To add a collection:
 5. Run `make catalog-check` and `make test`.
 
 Project Gutenberg's subject collections (`gutenberg_en_lcc-*`) keep each book on one HTML page of up to 6 MB. The read tool picks passages from the whole page (`LibraryService.bookText`), so long books work, but very large collections are slow to download: Technology and farming books is 13 GB.
+
+### Updating editions
+
+Settings › Library has **Update Library automatically** (on by default). It covers Library files only: not models (pinned to a revision in the catalog, changed by a release) and not map packs (pinned to a `maps-*` release; a new pack reaches people when they Get it, so installed packs are left as they are).
+
+**Where new editions come from.** The source of truth is Kiwix's OPDS catalog, not `catalog.json`: the catalog names each file by `kiwixName` and `flavour`, and once a day (at launch, then at most every 24 hours, `preferences.json` keeps `lastLibraryUpdateCheck`) the app asks OPDS for the newest file of each catalog Library file on the Mac, the same lookup Get uses. A file dated later than the one installed (`…_2026-10.zim` after `…_2026-04.zim`) is an update. So publishing a newer edition needs no catalog change and no release: Kiwix publishing it is enough. Releasing the app is only needed when the catalog itself changes (a new item, a flavour moving, sizes).
+
+What is and isn't an update (`LibraryUpdatePlanner`):
+
+- Same Kiwix name and flavour, later date only. Text only stays text only and Summaries stay Summaries; a Wikipedia never switches edition by itself.
+- An `earlier` edition of an item (WikiMed's mini) gets newer minis like any other file. Moving it to the current flavour is **Get full version**, never automatic: when OPDS no longer lists the old flavour, the lookup's answer is another flavour, and that's not an update.
+- Each file of an item made of several is updated on its own.
+- Only files on the Mac count, so an item the user removed is never brought back. Files that aren't catalog editions (added with **Add a file…**, or named otherwise) are left alone, and so are items with a download of their own going, paused or failed.
+
+With the setting on, an update starts by itself when the Mac is online on a network that isn't metered (no hotspot, cellular or Low Data Mode), no answer is being written, nothing else is downloading and onboarding and its downloads are done; the app looks every hour. It starts only if the new file leaves 50 GB free (the recommended Library's floor), counting the old file, which stays until the new one is in; otherwise it's skipped quietly and tried again later. An update the user cancels doesn't start by itself again. With the setting off nothing downloads by itself, but the daily check still runs, and the item's row shows "Update available" with **Update**, which uses the same download (it needs room for the file, not the 50 GB).
+
+How an update runs: it downloads like any Library file (SHA-256 from Kiwix required, kiwix.org only, safe file name, resumable; in the sidebar and Settings it's a download of that item), staged as `downloads/<file>.zim.new` and recorded in `active.json` with the file it `replaces`. Once verified, `LibraryEditionFiles.replace` moves it into `library/` beside the old file, opens it (a file that doesn't open is deleted and the old one kept), then closes and deletes the old file, last. If the old file was removed meanwhile, the new one is dropped. After a crash, launch keeps the newest edition of each file that opens and deletes the others before the Library opens (search never sees two), and deletes staged `.zim.new` files no unfinished download lists.
 
 ## Recommended Library
 

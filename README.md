@@ -174,7 +174,7 @@ Almanac answers from your Library and links the articles it used, so you can che
 **Top 100 articles** to try Almanac. **Text only** if you want all of Wikipedia and care about disk space. **With images** if you have plenty of room.
 
 **When does Almanac go online?**
-Only when you choose. Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps (from GitHub: map packs from release-assets.githubusercontent.com, map fonts from raw.githubusercontent.com), and to check for updates. Almanac looks for a new version once a day at github.com, and updates download from GitHub's file server (release-assets.githubusercontent.com). If you leave **Update Library automatically** on, it also fetches new editions in the background when you're online. You can turn these off in **Settings › Library** and **Settings › Updates**.
+Only when you choose. Almanac uses the internet only to download models (from Hugging Face), Library collections (from Kiwix) and maps (from GitHub: map packs from release-assets.githubusercontent.com, map fonts from raw.githubusercontent.com), and to check for updates. Almanac looks for a new version once a day at github.com, and updates download from GitHub's file server (release-assets.githubusercontent.com). Once a day it also asks Kiwix (opds.library.kiwix.org) whether your Library has newer editions. If you leave **Update Library automatically** on, it downloads them in the background when you're online; turned off, it only offers **Update** in **Settings › Library**. You can turn these off in **Settings › Library** and **Settings › Updates**.
 
 **Can I use an Intel Mac?**
 No. Almanac needs Apple silicon to run the AI model at a usable speed.
