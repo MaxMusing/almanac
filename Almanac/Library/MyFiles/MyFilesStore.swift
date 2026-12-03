@@ -25,7 +25,10 @@ struct MyFile: Identifiable, Hashable, Sendable {
 
     /// "Apartment lease" for `Apartment lease.pdf`.
     static func title(fromFileName name: String) -> String {
-        let base = (name as NSString).deletingPathExtension.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Foundation reads ".pdf" as a hidden name with no extension; a name that is only an extension has no title.
+        let onlyExtension = trimmed.hasPrefix(".") && !trimmed.dropFirst().contains(".")
+        let base = onlyExtension ? "" : (trimmed as NSString).deletingPathExtension.trimmingCharacters(in: .whitespacesAndNewlines)
         return base.isEmpty ? "Untitled" : base
     }
 }
