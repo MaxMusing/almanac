@@ -12,7 +12,8 @@ struct MyFileProgress: Equatable, Sendable {
 @MainActor
 final class MyFiles: ObservableObject {
     static let shared = MyFiles(
-        store: MyFilesStore(writer: Database.shared.writer), directory: AppPaths.myFiles, recognizer: nil)
+        store: MyFilesStore(writer: Database.shared.writer), directory: AppPaths.myFiles, pages: AppPaths.myFilesPages,
+        recognizer: MyFilePDF.recognizeText)
 
     enum AddOutcome: Equatable, Sendable {
         case added(String)
@@ -31,15 +32,18 @@ final class MyFiles: ObservableObject {
 
     let store: MyFilesStore
     let directory: URL
+    /// Pictures of pages (see `MyFiles.pageImage`).
+    let pages: URL
     /// Reads pages that are only pictures (scans).
     let recognizer: MyFileExtractor.Recognizer?
     private var queue: [String] = []
     private var worker: Task<Void, Never>?
     private var running: (id: String, task: Task<Void, Never>)?
 
-    init(store: MyFilesStore, directory: URL, recognizer: MyFileExtractor.Recognizer?) {
+    init(store: MyFilesStore, directory: URL, pages: URL, recognizer: MyFileExtractor.Recognizer?) {
         self.store = store
         self.directory = directory
+        self.pages = pages
         self.recognizer = recognizer
         files = (try? store.files()) ?? []
     }
@@ -100,12 +104,13 @@ final class MyFiles: ObservableObject {
         return .added(file.id)
     }
 
-    /// Deletes Almanac's copy of a file and everything read from it.
+    /// Deletes Almanac's copy of a file, its pictures of pages and everything read from it.
     func remove(id: String) {
         queue.removeAll { $0 == id }
         if running?.id == id { running?.task.cancel() }
         try? store.delete(id: id)
         if let file = file(id: id) { try? FileManager.default.removeItem(at: url(for: file)) }
+        MyFilePages.removeCached(fileID: id, in: pages)
         files.removeAll { $0.id == id }
         progress[id] = nil
         if highlighted == id { highlighted = nil }

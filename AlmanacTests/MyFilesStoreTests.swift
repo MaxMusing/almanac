@@ -31,7 +31,7 @@ final class MyFilesStoreTests: XCTestCase {
     }
 
     private func makeLibrary() throws -> MyFiles {
-        MyFiles(store: try MyFilesStore.inMemory(), directory: dir, recognizer: nil)
+        MyFiles(store: try MyFilesStore.inMemory(), directory: dir, pages: source, recognizer: nil)
     }
 
     /// Waits for every file to finish being read.
@@ -237,7 +237,7 @@ final class MyFilesStoreTests: XCTestCase {
                 pageCount: nil, addedAt: Date(), status: .indexing))
         let stray = dir.appendingPathComponent("\(UUID().uuidString).pdf")
         try Data("left over".utf8).write(to: stray)
-        let files = MyFiles(store: store, directory: dir, recognizer: nil)
+        let files = MyFiles(store: store, directory: dir, pages: source, recognizer: nil)
         files.resumeIndexing()
         XCTAssertFalse(FileManager.default.fileExists(atPath: stray.path))
         try await settle(files)

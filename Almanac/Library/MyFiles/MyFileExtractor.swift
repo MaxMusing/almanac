@@ -141,8 +141,8 @@ enum MyFilePDF {
         let long = max(size.width, size.height)
         guard long > 0, maxLongSide > 0 else { return nil }
         let scale = min(CGFloat(maxLongSide) / long, 4)
-        let width = max(1, min(maxLongSide, Int((size.width * scale).rounded(.down))))
-        let height = max(1, min(maxLongSide, Int((size.height * scale).rounded(.down))))
+        let width = max(1, min(maxLongSide, Int((size.width * scale).rounded())))
+        let height = max(1, min(maxLongSide, Int((size.height * scale).rounded())))
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
             let context = CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
