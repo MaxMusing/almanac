@@ -139,10 +139,38 @@ final class FirstRunTests: XCTestCase {
         prefs.downloadSpeed = MeasuredSpeed(bytesPerSecond: 12_500_000, seconds: 600)
         let decoded = try JSONDecoder().decode(AppPreferences.self, from: JSONEncoder().encode(prefs))
         XCTAssertEqual(decoded.downloadSpeed, prefs.downloadSpeed)
-        // Preferences from before there was a speed still load.
-        let old = try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"onboardingComplete": true}"#.utf8))
+        // Nothing measured yet: the key is left out and reads back as nil.
+        let fresh = try JSONEncoder().encode(AppPreferences())
+        let freshKeys = try XCTUnwrap(JSONSerialization.jsonObject(with: fresh) as? [String: Any])
+        XCTAssertNil(freshKeys["downloadSpeed"])
+        XCTAssertNil(try JSONDecoder().decode(AppPreferences.self, from: fresh).downloadSpeed)
+    }
+
+    /// A preferences.json written before `downloadSpeed` existed: today's keys without it.
+    func testPreferencesFromBeforeTheSpeedStillLoad() throws {
+        var prefs = AppPreferences()
+        prefs.onboardingComplete = true
+        prefs.activeModelID = "qwen3.5-9b"
+        prefs.wikipediaChoice = "mini"
+        prefs.libraryLanguage = "de"
+        prefs.downloadSpeed = MeasuredSpeed(bytesPerSecond: 12_500_000, seconds: 600)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(prefs)) as? [String: Any])
+        let removed = json.removeValue(forKey: "downloadSpeed")
+        XCTAssertNotNil(removed, "a measured speed is written out")
+        let old = try JSONDecoder().decode(AppPreferences.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertNil(old.downloadSpeed)
         XCTAssertTrue(old.onboardingComplete)
+        XCTAssertEqual(old.activeModelID, "qwen3.5-9b")
+        XCTAssertEqual(old.wikipediaChoice, "mini")
+        XCTAssertEqual(old.libraryLanguage, "de")
+
+        // As Almanac 0.3.0 wrote it.
+        let v030 = Data(
+            #"{"onboardingComplete":true,"wikipediaChoice":"text","autoUpdateLibrary":true,"useTestWikipedia":false,"libraryLanguage":"en"}"#
+                .utf8)
+        let released = try JSONDecoder().decode(AppPreferences.self, from: v030)
+        XCTAssertNil(released.downloadSpeed)
+        XCTAssertNil(DownloadTime.estimate(bytes: 1_000_000_000, at: released.downloadSpeed), "no speed, no estimate")
     }
 
     func testRecorderFeedsTheLiveSpeedEveryFewSeconds() {
