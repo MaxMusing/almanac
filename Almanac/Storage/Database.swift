@@ -235,7 +235,7 @@ final class Database: Sendable {
     func upsertMessage(_ message: ChatMessage) throws {
         let citations = try JSONEncoder().encode(message.citations)
         let citationsJSON = String(data: citations, encoding: .utf8)
-        let imagesJSON = message.images.isEmpty ? nil : String(data: try JSONEncoder().encode(message.images), encoding: .utf8)
+        let imagesJSON = try message.images.isEmpty ? nil : String(data: JSONEncoder().encode(message.images), encoding: .utf8)
         try dbQueue.write { db in
             try db.execute(
                 sql: """
