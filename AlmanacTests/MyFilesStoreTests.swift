@@ -5,7 +5,6 @@ import XCTest
 
 /// Adding the user's own files: Almanac's copy and its permissions, what is turned away, the
 /// database, duplicates, removing, and reading files again after a relaunch.
-@MainActor
 final class MyFilesStoreTests: XCTestCase {
     private var dir: URL!
     private var source: URL!
@@ -30,11 +29,13 @@ final class MyFilesStoreTests: XCTestCase {
         try XCTUnwrap(FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int)
     }
 
+    @MainActor
     private func makeLibrary() throws -> MyFiles {
         MyFiles(store: try MyFilesStore.inMemory(), directory: dir, pages: source, recognizer: nil)
     }
 
     /// Waits for every file to finish being read.
+    @MainActor
     private func settle(_ files: MyFiles) async throws {
         for _ in 0..<500 where files.files.contains(where: { $0.status == .indexing }) {
             try await Task.sleep(for: .milliseconds(10))
@@ -179,6 +180,7 @@ final class MyFilesStoreTests: XCTestCase {
 
     // MARK: My files
 
+    @MainActor
     func testAddReadsTheFileAndADuplicateHighlightsTheFirst() async throws {
         let files = try makeLibrary()
         let notes = try write("Garden notes.md", "# Garden\nSow the **peas** in March.")
@@ -199,6 +201,7 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path).count, 1, "the duplicate copy is deleted")
     }
 
+    @MainActor
     func testRefusalsLeaveOneCalmLineEach() async throws {
         let files = try makeLibrary()
         let outcomes = await files.importFiles([try write("clip.mov", "x"), try write("empty.txt", "")])
@@ -207,6 +210,7 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertTrue(files.files.isEmpty)
     }
 
+    @MainActor
     func testFilesWithoutTextFail() async throws {
         let files = try makeLibrary()
         let blank = try write("blank.txt", "   \n\n   ")
@@ -216,6 +220,7 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertEqual(files.file(id: id)?.note, MyFileRefusal.noText.rowNote)
     }
 
+    @MainActor
     func testRemoveDeletesTheCopyAndItsText() async throws {
         let files = try makeLibrary()
         guard case .added(let id) = await files.importFiles([try write("a.txt", "Alpha bravo charlie delta.")]).first
@@ -228,6 +233,7 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertNil(try files.store.file(id: id))
     }
 
+    @MainActor
     func testRelaunchReadsUnfinishedFilesAgainAndTidiesStrayCopies() async throws {
         let store = try MyFilesStore.inMemory()
         let copy = try MyFileImporter(directory: dir).copy(try write("Trip.txt", "Train at nine, ferry at noon."))
