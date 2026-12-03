@@ -602,6 +602,12 @@ final class DownloadManager: ObservableObject {
                 source = try await kiwixSource(itemID: itemID, name: name, flavour: flavour, fresh: true)
                 downloaded = try await downloadKiwixFile(source, itemID: itemID, label: label, fallbackBytes: bytes)
             }
+            // Kept past this download's record, so a drive made from this Mac can carry it.
+            if let hash = KiwixChecksum.validSHA256(source.sha256) {
+                LibrarySourceStore.remember(
+                    LibrarySource(url: source.url, sha256: hash, bytes: source.bytes), forFile: source.url.lastPathComponent,
+                    library: AppPaths.library)
+            }
             if update {
                 finishGroup(id: itemID, error: nil)
                 return downloaded
