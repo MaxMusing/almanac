@@ -23,8 +23,9 @@ Say what you found, the Almanac version, and how to reproduce it if you can.
 
 ## Scope
 
-In scope: the Almanac app, and how it's built, released and updated (this repository, its GitHub
-Actions workflows, the release DMG, the Sparkle appcast and updates).
+In scope: the Almanac app (including how it reads and installs from an Almanac drive), and how
+it's built, released and updated (this repository, its GitHub Actions workflows, the release DMG,
+the Sparkle appcast and updates).
 
 Out of scope: what Almanac downloads, as published by others: Wikipedia and other Kiwix collections,
 models on Hugging Face, and OpenStreetMap data. Report problems in those to their publishers. A bug
@@ -38,6 +39,12 @@ in how Almanac reads or checks them is in scope.
   used.
 - **Updates are signed.** Each update is signed with an EdDSA key, and the installed app checks the
   signature against the public key built into it before installing anything.
+- **Drives are untrusted.** An Almanac drive (Settings › Library › Drives) is read as if anyone
+  could have made it: its list of files is capped and checked, files go only where the catalog says
+  their kind belongs, symbolic links are refused, nothing on it is ever run or opened by another app,
+  and every file is checked as it's copied. Models and map packs must match the hashes pinned in the
+  catalog, whatever the drive says. Library files can only be checked against the drive's own list,
+  which catches damage but not deliberate tampering, so install only from drives you trust.
 - **Library pages stay offline.** Articles and maps can't load anything from the network, even if a
   page tries to.
 - **Nothing about you leaves your Mac.** No accounts, no analytics. Almanac goes online only for the

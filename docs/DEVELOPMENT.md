@@ -135,6 +135,59 @@ What the user adds in the chat, where it's kept, and what the model gets. The en
 - **Scanned pages as pictures:** when `read` shows a passage of a scanned PDF page and the loaded model reads images, the page also goes to the model as a picture, so it reads stamps, handwriting and tables itself (`ScannedPages`). At most two per read, the page asked for first; each is drawn at 2,000 pixels, then put through `ImagePreparer` to the same token cap as a photo, and cached in `cache/my-files-pages/` (0700, files 0600; only plain files in that folder are read back, never a symlink). The pictures ride on the tool result: Qwen3.5's chat template renders a tool message's content like a user turn's, vision pads included, and mlx-swift-lm's Qwen3VL message generator gives every role its images. They count toward the same budget as photos, and that turn runs on the vision load (the next text-only question swaps back). They're never saved with the thread. Without a model that reads images, `read` gives the OCR text only; if the vision load fails, the answer is retried once without the pictures.
 - Nothing here touches the network, runs anything from a file, or shows a user's document in a web view.
 
+## Almanac drives
+
+**Copy Almanac to a drive** (Settings › Library › Drives) puts Almanac and a Library on an external drive for a Mac without internet; **Install from a drive** (the same place, and onboarding) installs from one. The code is in `Almanac/Drive/`: `DriveManifest` (format and guards), `DriveVolumes` (formats, free space, finding drives), `DriveCopier` (`VerifiedCopy`, used both ways), `DriveDiskImage` (`hdiutil`), `DriveExport`, `DriveImport`, `DriveSessions` and `DriveViews` (the sheets), with the app wiring in `App/AppState+Drive.swift`. Nothing touches the network.
+
+On the drive:
+
+```text
+Almanac Drive/
+  Install Almanac.dmg       # fresh image of the running app: ditto --noqtn, then hdiutil create (UDZO, HFS+)
+  READ ME.txt               # plain text: requirements, steps, the image's SHA-256
+  Almanac Library/
+    manifest.json           # written last; a drive without it is never offered
+    .copy-state.json        # progress while copying; removed when done
+    models/<model id>/<catalog file path>
+    library/<file>.zim
+    maps/<map id>.pmtiles
+    maps/assets/<catalog asset path>   # the fonts and sprites the packs need
+```
+
+- **Which drives:** `statfs`'s `f_fstypename`. `apfs`, `hfs` and `exfat` are fine; `msdos` (FAT32: nothing of 4 GB or more) and anything else are refused in plain words, and so are the startup volume, the volume the data folder is on and read-only volumes. The app goes in a disk image so exFAT (no symlinks) doesn't break its frameworks.
+- **What goes:** installed, complete items only (`DriveInventory`): models with `.ready` and every catalog file at its size, catalog Library files (any edition), map packs and the assets they need. Never My files, chats, memory, preferences or anything in `downloads/`. The Kiwix source and hash of each Library file come from `library/.sources.json` (`LibrarySourceStore`, written when a download or a drive install finishes).
+- **Copying:** `VerifiedCopy` reads in 8 MB chunks, hashes while writing `<file>.partial`, flushes it and renames it only when its size and every expected hash match (the catalog's pin when there is one; on install also the manifest's). After a cancel or a pulled drive the next run proves a partial file by hashing it and the same bytes of the source, then carries on, or starts that file over. Making a drive saves `.copy-state.json` after every file; a second run skips files already there at the recorded size and hash, removes files of an earlier run that weren't chosen, and reuses the disk image if the same version made it. A failed `hdiutil` doesn't stop the copy: the manifest is written without `diskImage` and the sheet says the installer is missing. The Mac is kept awake (`.idleSystemSleepDisabled`) while either direction runs.
+- **Installing:** files are staged in `downloads/from-drive/` and renamed into place; a model gets `.ready` once all its files are in, a Library file is opened like a finished download (smaller or earlier editions go), and maps refresh. The default selection is this Mac's recommended model if the drive has it (else the largest that fits), then everything else in the catalog's recommended order that fits in the recommended Library's room (half the free space, leaving 50 GB); nothing may be chosen past leaving 5 GB free. From onboarding, installing from a drive skips the recommended download step and queues nothing.
+- **Finding drives:** `DriveWatcher` listens for `NSWorkspace` mount notifications while onboarding or Settings › Library is shown and looks at exactly two places on each `/Volumes/<name>`: `Almanac Drive/Almanac Library/manifest.json` and `Almanac Library/manifest.json`. **Have an Almanac drive?** and **Choose a Drive…** use the open panel instead, which needs no permission prompt.
+
+### The manifest
+
+```json
+{
+  "schema": 1, "appVersion": "0.3.0", "appBuild": "1", "minimumMacOS": "14.0", "architecture": "arm64",
+  "created": "2026-12-03T10:00:00Z",
+  "diskImage": {"path": "Install Almanac.dmg", "bytes": 21000000, "sha256": "…"},
+  "files": [
+    {"path": "library/wikimed_en_all_nopic_2026-10.zim", "bytes": 1234, "sha256": "…", "kind": "library", "itemID": "wikimed",
+     "source": {"url": "https://download.kiwix.org/zim/other/wikimed_en_all_nopic_2026-10.zim", "sha256": "…", "bytes": 1234}}
+  ]
+}
+```
+
+Kinds: `model`, `library`, `map`, `map-asset` (item id `map-assets`). Every `sha256` is the hash of the file as copied to the drive.
+
+**Schema versions.** `DriveManifest.currentSchema` is 1. Bump it for anything an older Almanac would misread: a new kind, a new required field, or a field whose meaning changes. An older app refuses a newer schema with "This drive was made by a newer version of Almanac." Unknown keys are ignored, so a new optional field an older app can safely skip doesn't need a bump.
+
+**What the receiving Mac checks** (the drive is untrusted; each has a test in `DriveManifestTests`, `DriveImportTests` or `VerifiedCopyTests`):
+
+- the manifest: at most 16 MB and 5,000 files, typed decoding with every field required, schema not newer, every kind known, sizes from 0 to 256 GB, no path listed twice ignoring case and Unicode normalization;
+- each path: relative, no `..`, `.` or empty components, no backslash, NUL or other control characters, at most 1,024 bytes, and exactly where its kind and catalog item put it (`DriveLayout`): `models/<catalog model id>/<catalog file path>`, `library/<name>` with a safe `.zim` name (`KiwixURLPolicy.isAllowedFileName`) that starts with one of the item's edition prefixes, `maps/<catalog map id>.pmtiles`, `maps/assets/<catalog asset path>`. Unknown model, item or map ids are ignored. The destination is worked out from the kind and the catalog, never taken from the manifest;
+- each file: no symbolic link anywhere from the Library folder down (`lstat`, and `O_NOFOLLOW` when it's opened), a regular file inside the Library folder after resolving, exactly the listed size, and copied only if it hashes to the manifest's SHA-256 and, for models, map packs and map assets, to the catalog's pin. A file that disagrees with the catalog is refused even if the manifest agrees. Library files have only the manifest's hash, so the check finds damage, not tampering; the sheet says so;
+- the space: what's chosen must leave 5 GB free;
+- files the manifest doesn't list (`._*`, `.DS_Store`, `.Spotlight-V100`, `.fseventsd`, `.Trashes`, `.copy-state.json`, anything else) are never read. Nothing from the drive is executed, loaded as code or handed to another app; the disk image is only named in the READ ME, never opened. Library files, maps and models are opened later by the same code as downloaded ones.
+
+**Adding a kind:** add a case to `DriveManifest.Kind`, give it a drive path and a rule in `DriveLayout.target` that derives its destination from the catalog (with the catalog's hash if it pins one), list installed ones in `DriveInventory`, group them in `DriveImportPlanner.offer`, finish them in `DriveImporter.finish` and register them in `AppState.driveItemInstalled`. Bump `DriveManifest.currentSchema`, and add guard tests for the new layout.
+
 ## Citation check
 
 Practical questions (burn first aid, CPR, choking, safe drinking water, when World War II ended, a sprained ankle, heat stroke, hypothermia, bleeding) must be answered from the Library, with inline `[n]` markers and source chips. `Scripts/agent_eval_citations.json` runs them through the real app and installed model, and `Scripts/agent_eval_cited.py` checks each answer: whether it searched, how many chips it got, and PASS when it has at least one chip and one inline marker. It exits 1 if any question fails. Its `article` column says whether a chip is one of the articles the question lists under `expect`; that column is for information only, because what a Library holds varies.
@@ -158,5 +211,5 @@ GitHub Actions (`.github/workflows/ci.yml`) builds, tests and lints on every pus
 
 ## Notes
 
-- External drives are out of scope for v1; storage is internal disk only.
+- Almanac's data folder is on the internal disk only. The one exception is an Almanac drive: making one writes to a drive the user chooses, and installing reads from one (see [Almanac drives](#almanac-drives)).
 - Contributor and agent rules live in [AGENTS.md](../AGENTS.md).
