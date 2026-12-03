@@ -144,12 +144,12 @@ final class MyFiles: ObservableObject {
         while !queue.isEmpty {
             let id = queue.removeFirst()
             guard let file = file(id: id) else { continue }
-            let (store, recognizer, url) = (store, recognizer, url(for: file))
+            let (store, recognizer, copy) = (self.store, self.recognizer, url(for: file))
             let report: MyFileExtractor.Progress = { [weak self] done, total in
                 Task { @MainActor in self?.report(id, done: done, total: total) }
             }
             let task = Task.detached(priority: .utility) {
-                MyFileIndexer.index(file, at: url, store: store, recognizer: recognizer, progress: report)
+                MyFileIndexer.index(file, at: copy, store: store, recognizer: recognizer, progress: report)
             }
             running = (id, task)
             await task.value
