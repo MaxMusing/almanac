@@ -145,8 +145,11 @@ final class FakeVolumes: DriveVolumeInspecting, @unchecked Sendable {
     }
 
     func volume(containing url: URL) throws -> DriveVolume {
-        mounted.first { url.standardizedFileURL.path.hasPrefix($0.mountPoint.standardizedFileURL.path) } ?? DriveVolume(
-            mountPoint: URL(fileURLWithPath: "/"), name: "Macintosh HD", fileSystem: .apfs, freeBytes: 0, isReadOnly: false, isRootFileSystem: true)
+        let path = url.standardizedFileURL.path
+        if let found = mounted.first(where: { path.hasPrefix($0.mountPoint.standardizedFileURL.path) }) { return found }
+        return DriveVolume(
+            mountPoint: URL(fileURLWithPath: "/"), name: "Macintosh HD", fileSystem: .apfs, freeBytes: 0, isReadOnly: false,
+            isRootFileSystem: true)
     }
 
     func mountedVolumes() -> [DriveVolume] { mounted }

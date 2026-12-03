@@ -80,8 +80,9 @@ final class DriveSessionTests: XCTestCase {
         let registered = Box<[String]>([])
         let install = DriveInstallSession(
             catalog: fixture.catalog, paths: paths, physicalBytes: DriveFixture.sixteenGB, freeBytes: { 1_000 * RecommendedLibrary.gigabyte },
-            source: .folder(fixture.drive), fromOnboarding: true
-        ) { item in registered.value.append(item.id) }
+            source: .folder(fixture.drive), fromOnboarding: true,
+            register: { item in registered.value.append(item.id) }
+        )
         try await waitUntil { install.step == .review }
         XCTAssertEqual(install.selected, ["tiny-model", "wikimed", "map-world"])
         install.start()
