@@ -18,7 +18,7 @@ final class DriveImportTests: XCTestCase {
         fixture = nil
     }
 
-    private func offer(_ paths: DriveImportPaths, memory: UInt64 = DriveFixture.sixteenGB) throws -> DriveOffer {
+    private func makeOffer(_ paths: DriveImportPaths, memory: UInt64 = DriveFixture.sixteenGB) throws -> DriveOffer {
         try DriveImportPlanner.offer(libraryFolder: fixture.libraryFolder, catalog: fixture.catalog, paths: paths, physicalBytes: memory)
     }
 
@@ -29,7 +29,7 @@ final class DriveImportTests: XCTestCase {
 
     func testInstallsEverythingLikeADownloadWould() async throws {
         let paths = try fixture.receiver()
-        let offer = try offer(paths)
+        let offer = try makeOffer(paths)
         XCTAssertEqual(offer.items.map(\.id), ["tiny-model", "wikimed", "map-world"])
         XCTAssertEqual(offer.preferredModelID, "tiny-model")
         XCTAssertEqual(offer.ignoredFiles, 0)
@@ -56,7 +56,7 @@ final class DriveImportTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: paths.staging.path))
 
         // Asked again, everything is already on this Mac.
-        let again = try offer(paths)
+        let again = try makeOffer(paths)
         XCTAssertTrue(again.items.allSatisfy(\.installed))
         XCTAssertTrue(DriveImportPlanner.defaultSelection(again, freeBytes: lots).isEmpty)
     }
@@ -67,7 +67,7 @@ final class DriveImportTests: XCTestCase {
         damaged[1_234] ^= 0x01
         try damaged.write(to: zim)
         let paths = try fixture.receiver()
-        let result = try await install(try offer(paths).items, into: paths)
+        let result = try await install(try makeOffer(paths).items, into: paths)
         XCTAssertEqual(result.installed, ["tiny-model", "map-world"])
         XCTAssertEqual(result.failed.map(\.title), ["WikiMed"])
         XCTAssertTrue(result.failed[0].reason.contains("damaged"))
@@ -87,13 +87,13 @@ final class DriveImportTests: XCTestCase {
         }
         try fixture.writeManifest(manifest)
         let paths = try fixture.receiver()
-        let offer = try offer(paths)
+        let offer = try makeOffer(paths)
         XCTAssertFalse(offer.items.contains { $0.id == "tiny-model" })
         XCTAssertGreaterThan(offer.ignoredFiles, 0)
 
         // And a file whose pin disagrees at copy time is refused there too.
         let clean = try fixture.receiver()
-        var items = try self.offer(clean).items
+        var items = try self.makeOffer(clean).items
         items[0].files = items[0].files.map { file in
             var file = file
             file.expectedSHA256.append(String(repeating: "e", count: 64))
@@ -117,7 +117,7 @@ final class DriveImportTests: XCTestCase {
         try fixture.writeManifest(manifest)
 
         let paths = try fixture.receiver()
-        let offer = try offer(paths)
+        let offer = try makeOffer(paths)
         XCTAssertEqual(offer.ignoredFiles, 3)
         XCTAssertEqual(offer.items.map(\.id), ["tiny-model", "wikimed", "map-world"])
         _ = try await install(offer.items, into: paths)
@@ -130,33 +130,33 @@ final class DriveImportTests: XCTestCase {
         let elsewhere = fixture.base.appendingPathComponent("elsewhere.zim")
         try FileManager.default.moveItem(at: zim, to: elsewhere)
         try FileManager.default.createSymbolicLink(at: zim, withDestinationURL: elsewhere)
-        let offer = try offer(try fixture.receiver())
+        let offer = try makeOffer(try fixture.receiver())
         XCTAssertEqual(offer.items.map(\.id), ["tiny-model", "map-world"])
         XCTAssertEqual(offer.ignoredFiles, 1)
     }
 
     func testAFileOfTheWrongSizeIsRefused() throws {
         try (DriveFixture.zim + Data([0])).write(to: fixture.libraryFolder.appendingPathComponent("library/\(DriveFixture.zimName)"))
-        let offer = try offer(try fixture.receiver())
+        let offer = try makeOffer(try fixture.receiver())
         XCTAssertFalse(offer.items.contains { $0.id == "wikimed" })
     }
 
     func testAManifestTooBigOrNewerIsRefusedPlainly() throws {
         let url = fixture.libraryFolder.appendingPathComponent("manifest.json")
         try Data(repeating: 0x20, count: DriveManifest.maxBytes + 1).write(to: url)
-        XCTAssertThrowsError(try offer(try fixture.receiver())) { XCTAssertEqual($0 as? DriveManifestError, .tooLarge) }
+        XCTAssertThrowsError(try makeOffer(try fixture.receiver())) { XCTAssertEqual($0 as? DriveManifestError, .tooLarge) }
         var manifest = DriveManifest(
             schema: DriveManifest.currentSchema + 1, appVersion: "99", appBuild: "1", minimumMacOS: "14.0", architecture: "arm64", created: Date(),
             diskImage: nil, files: [])
         try fixture.writeManifest(manifest)
-        XCTAssertThrowsError(try offer(try fixture.receiver())) { XCTAssertEqual($0 as? DriveManifestError, .newerSchema) }
+        XCTAssertThrowsError(try makeOffer(try fixture.receiver())) { XCTAssertEqual($0 as? DriveManifestError, .newerSchema) }
         manifest.schema = DriveManifest.currentSchema
         try fixture.writeManifest(manifest)
-        XCTAssertNoThrow(try offer(try fixture.receiver()))
+        XCTAssertNoThrow(try makeOffer(try fixture.receiver()))
     }
 
     func testAModelTooBigForThisMacIsShownButNotChosen() throws {
-        let offer = try offer(try fixture.receiver(), memory: 1 << 20)
+        let offer = try makeOffer(try fixture.receiver(), memory: 1 << 20)
         let model = try XCTUnwrap(offer.items.first { $0.id == "tiny-model" })
         XCTAssertNotNil(model.unavailable)
         XCTAssertFalse(model.selectable)
@@ -165,7 +165,7 @@ final class DriveImportTests: XCTestCase {
     }
 
     func testDefaultsToWhatFitsAndRefusesToFillTheDisk() throws {
-        let offer = try offer(try fixture.receiver())
+        let offer = try makeOffer(try fixture.receiver())
         // With almost no room past the 50 GB the recommended Library keeps free, only the model is picked.
         let tight = RecommendedLibrary.keepFree + 4_000
         XCTAssertEqual(DriveImportPlanner.defaultSelection(offer, freeBytes: tight), ["tiny-model"])
@@ -178,7 +178,7 @@ final class DriveImportTests: XCTestCase {
         let paths = try fixture.receiver()
         try FileManager.default.createDirectory(at: paths.library, withIntermediateDirectories: true)
         try Data("older".utf8).write(to: paths.library.appendingPathComponent("wikimed_en_all_nopic_2024-01.zim"))
-        let offer = try offer(paths)
+        let offer = try makeOffer(paths)
         XCTAssertEqual(offer.items.first { $0.id == "wikimed" }?.installed, true)
     }
 
@@ -188,7 +188,7 @@ final class DriveImportTests: XCTestCase {
         try FileManager.default.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
         try DriveFixture.zim.prefix(2_000).write(to: staged)
         let checked = Box(false)
-        let items = try offer(paths).items.filter { $0.id == "wikimed" }
+        let items = try makeOffer(paths).items.filter { $0.id == "wikimed" }
         let importer = DriveImporter(paths: paths, catalog: fixture.catalog, libraryFolder: fixture.libraryFolder)
         let result = try await importer.run(
             items: items,
