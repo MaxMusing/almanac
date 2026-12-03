@@ -384,7 +384,7 @@ final class PlaceIndexTests: XCTestCase {
         try FileManager.default.createDirectory(at: fresh, withIntermediateDirectories: true)
         let whole = try XCTUnwrap(PlaceIndexBuilder.openOrBuild(pack: pack, reader: reader, folder: fresh))
 
-        let checks = Counter()
+        let checks = PlaceTestCounter()
         var options = PlaceIndexBuilder.Options()
         options.batch = 1
         options.shouldStop = { checks.next() > 3 }
@@ -392,7 +392,7 @@ final class PlaceIndexTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("\(pack.id).building.sqlite").path))
         XCTAssertNil(PlaceIndex.open(packID: pack.id, bytes: pack.bytes, in: folder))
 
-        let progress = Counter()
+        let progress = PlaceTestCounter()
         options.shouldStop = { false }
         options.progress = { _ in _ = progress.next() }
         let resumed = try XCTUnwrap(PlaceIndexBuilder.openOrBuild(pack: pack, reader: reader, folder: folder, options: options))
@@ -515,7 +515,7 @@ final class PlaceIndexTests: XCTestCase {
 }
 
 /// Counts calls from any thread.
-private final class Counter: @unchecked Sendable {
+private final class PlaceTestCounter: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
 
