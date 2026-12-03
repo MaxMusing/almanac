@@ -27,6 +27,9 @@ enum AgentPrompt {
     /// Added while the user has files of their own in the Library.
     static let myFiles = "The user's own files are in the Library under \"My files\": prefer them for questions about the user's own things."
 
+    /// Added while map packs are installed (the `places` tool).
+    static let places = "For where things are (the nearest pharmacy, hospitals near a town), call places: it searches the offline map."
+
     /// Sent with each question while the Library tools are available.
     static let turnNote =
         "(Almanac: if answering needs facts, call search before writing anything, even if you know the answer.)"

@@ -552,7 +552,16 @@ final class ChatController: ObservableObject {
                     reader: library.reader, libraryName: libraryName, archiveNames: names, languages: library.languages))
             tools.append(LibraryReadTool(reader: library.reader, pageImages: imageInput))
         }
+        if let places = placesTool() { tools.append(places) }
         return tools + MemoryAgentTool.all(db: db)
+    }
+
+    /// `places`, while map packs are installed: around the map's centre, or where the map will
+    /// open when it hasn't been yet.
+    private func placesTool() -> PlacesTool? {
+        let maps = MapLibrary.shared
+        guard maps.hasPacks, let centre = maps.controller.centre else { return nil }
+        return PlacesTool(indexes: maps.places.searchIndexes, centre: centre, indexing: maps.places.indexing)
     }
 
     /// "Wikipedia" when a Wikipedia archive is open, otherwise "your Library".
@@ -600,6 +609,9 @@ final class ChatController: ObservableObject {
         }
         if MyFiles.shared.hasFiles {
             system += "\n" + AgentPrompt.myFiles
+        }
+        if MapLibrary.shared.hasPacks {
+            system += "\n\n" + AgentPrompt.places
         }
         system += "\n\n" + MemoryTools.prompt(facts: facts)
         return EngineMessage(role: .system, content: system)
