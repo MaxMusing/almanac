@@ -8,7 +8,8 @@ struct EngineMessage: Sendable, Equatable {
     var name: String? = nil
     /// Tool calls the assistant made in this turn (assistant messages only).
     var toolCalls: [EngineToolCall] = []
-    /// Photos the user attached to this turn (user messages only).
+    /// Photos the user attached to this turn (user messages), or pictures of scanned pages a
+    /// tool showed the model (tool messages, `ScannedPages`).
     var images: [EngineImage] = []
 }
 

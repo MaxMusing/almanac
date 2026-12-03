@@ -359,7 +359,11 @@ final class MLXEngine: InferenceEngine, @unchecked Sendable {
             }
             return .assistant(m.content, toolCalls: calls.isEmpty ? nil : calls)
         case .tool:
-            return .tool(m.content, id: m.toolCallID, name: m.name)
+            // Pictures of scanned pages ride on the tool result itself: Qwen3.5's template renders
+            // a tool message's content like a user turn's, vision pads included (see `ScannedPages`).
+            var message = Chat.Message.tool(m.content, id: m.toolCallID, name: m.name)
+            message.images = m.images.map { .url($0.url) }
+            return message
         }
     }
 

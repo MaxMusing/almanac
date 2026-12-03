@@ -535,7 +535,7 @@ final class ChatController: ObservableObject {
             tools.append(
                 LibrarySearchTool(
                     reader: library.reader, libraryName: libraryName, archiveNames: names, languages: library.languages))
-            tools.append(LibraryReadTool(reader: library.reader))
+            tools.append(LibraryReadTool(reader: library.reader, pageImages: imageInput))
         }
         return tools + MemoryAgentTool.all(db: db)
     }

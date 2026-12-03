@@ -48,6 +48,7 @@ final class AnswerAgent {
         var freeRounds = 0
         var retriedRejected = false
         var retriedUnsearched = false
+        var retriedWithoutPictures = false
 
         while true {
             var text = ""
@@ -84,7 +85,18 @@ final class AnswerAgent {
                     failure = e
                 }
             }
-            if Task.isCancelled || failure != nil { return text }
+            if Task.isCancelled { return text }
+            // The vision load failed on a read with scanned pages: their text is in the results.
+            if failure == ImageHistory.cantReadMessage, !retriedWithoutPictures,
+                conversation.contains(where: { $0.role == .tool && !$0.images.isEmpty })
+            {
+                retriedWithoutPictures = true
+                failure = nil
+                conversation = conversation.map(ScannedPages.withoutPictures)
+                if !text.isEmpty { discard(onEvent) }
+                continue
+            }
+            if failure != nil { return text }
 
             if citedUnsearched {
                 retriedUnsearched = true
@@ -132,7 +144,8 @@ final class AnswerAgent {
             for call in calls {
                 let result = await execute(call, overLimit: toolRounds > Self.maxToolRounds, onEvent: onEvent)
                 if Task.isCancelled { return "" }
-                conversation.append(EngineMessage(role: .tool, content: result, toolCallID: call.id, name: call.name))
+                conversation.append(
+                    EngineMessage(role: .tool, content: result.text, toolCallID: call.id, name: call.name, images: result.images))
             }
             if toolRounds > Self.maxToolRounds + 1 {
                 trace.rawText = text
@@ -148,10 +161,13 @@ final class AnswerAgent {
         onEvent(.discardText)
     }
 
-    private func execute(_ call: EngineToolCall, overLimit: Bool, onEvent: (Event) -> Void) async -> String {
+    private func execute(
+        _ call: EngineToolCall, overLimit: Bool, onEvent: (Event) -> Void
+    ) async -> (text: String, images: [EngineImage]) {
         let at = trace.elapsed
         let arguments = ToolArguments(json: call.argumentsJSON)
         let result: String
+        var images: [EngineImage] = []
         if overLimit {
             result = "That's enough research. Answer now with the results you already have."
         } else if let tool = tools.first(where: { $0.spec.name == call.name }) {
@@ -159,6 +175,7 @@ final class AnswerAgent {
             let outcome = await tool.run(arguments, ledger: ledger)
             ledger = outcome.ledger
             result = outcome.text
+            images = outcome.images
             if let effect = outcome.effect { onEvent(.effect(effect)) }
         } else {
             let names = tools.map(\.spec.name).joined(separator: ", ")
@@ -166,7 +183,7 @@ final class AnswerAgent {
         }
         trace.steps.append(
             .init(name: call.name, arguments: call.argumentsJSON, at: at, result: result, seconds: trace.elapsed - at))
-        return result
+        return (result, images)
     }
 
     private func stream(_ messages: [EngineMessage], tools: [EngineToolSpec]) -> AsyncStream<EngineStreamEvent> {

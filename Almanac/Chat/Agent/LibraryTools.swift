@@ -245,6 +245,13 @@ private final class Slots<T>: @unchecked Sendable {
 /// `read`: more of an article the model has already seen in search results, by its id.
 struct LibraryReadTool: AgentTool {
     let reader: LibraryReader
+    /// How big a picture the loaded model reads, or nil when it reads no images. With it, scanned
+    /// pages of My files go to the model as pictures too (`ScannedPages`).
+    var pageImages: ImageInputSpec? = nil
+    /// Draws a page of a PDF in My files for the model; nil when it can't. Tests stand in for it.
+    var drawPage: @Sendable (_ fileID: String, _ page: Int, _ spec: ImageInputSpec) -> EngineImage? = { fileID, page, spec in
+        try? MyFiles.modelPageImage(fileID: fileID, page: page, spec: spec)
+    }
 
     var spec: EngineToolSpec {
         EngineToolSpec(
@@ -282,23 +289,41 @@ struct LibraryReadTool: AgentTool {
                     : "There's no such result. Read one of \(ids), or search again.",
                 ledger: ledger)
         }
-        let reader = reader
+        let (reader, pageImages, drawPage) = (reader, pageImages, drawPage)
         return await Task.detached(priority: .userInitiated) {
             var ledger = ledger
             let passage: String
+            var pictures: (pages: [Int], images: [EngineImage]) = ([], [])
             if MyFilesIndex.owns(source.archiveID) {
-                let text = reader.myFiles?.readText(path: source.path) ?? ""
-                passage = Self.passage(fromText: text, queries: ledger.queries, title: source.title)
+                let chunks = reader.myFiles?.readChunks(path: source.path) ?? []
+                passage = Self.passage(fromText: chunks.map(\.text).joined(separator: "\n"), queries: ledger.queries, title: source.title)
+                if let pageImages, let target = MyFilePath(source.path) {
+                    pictures = Self.pictures(target: target, chunks: chunks, spec: pageImages, draw: drawPage)
+                }
             } else {
                 let html = reader.readHTML(archiveID: source.archiveID, path: source.path).map { String(decoding: $0.html, as: UTF8.self) }
                 passage = Self.passage(fromHTML: html ?? "", queries: ledger.queries, title: source.title)
             }
             guard !passage.isEmpty else { return ToolOutcome(text: "That article is empty.", ledger: ledger) }
             ledger.add(archiveID: source.archiveID, path: source.path, title: source.title, passage: passage)
-            return ToolOutcome(
-                text: "[\(source.id)] \(source.title)\n\(passage)\n\nCite these by number, like [\(source.id)], right after the sentence they support.",
-                ledger: ledger)
+            let note = pictures.images.isEmpty ? "" : ScannedPages.note(pages: pictures.pages) + "\n"
+            let text = "[\(source.id)] \(source.title)\n\(passage)\n\nCite these by number, like [\(source.id)], right after the sentence they support."
+            return ToolOutcome(text: note + text, ledger: ledger, images: pictures.images)
         }.value
+    }
+
+    /// Pictures of the scanned pages of a read, as many as could be drawn, with their page numbers.
+    nonisolated static func pictures(
+        target: MyFilePath, chunks: [MyFileChunk], spec: ImageInputSpec,
+        draw: (_ fileID: String, _ page: Int, _ spec: ImageInputSpec) -> EngineImage?
+    ) -> (pages: [Int], images: [EngineImage]) {
+        var drawn: (pages: [Int], images: [EngineImage]) = ([], [])
+        for page in ScannedPages.pages(target: target, chunks: chunks, readsImages: true) {
+            guard let image = draw(target.fileID, page, spec) else { continue }
+            drawn.pages.append(page)
+            drawn.images.append(image)
+        }
+        return drawn
     }
 
     /// What `read` shows of a page: its opening and the paragraphs that best match the latest

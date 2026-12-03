@@ -9,6 +9,8 @@ final class MockEngine: InferenceEngine, @unchecked Sendable {
     var imageInput: ImageInputSpec? = nil
     /// The photos each pass was sent, oldest turn first, so tests can check the plumbing.
     private(set) var receivedImages: [[EngineImage]] = []
+    /// The conversation each pass was sent.
+    private(set) var receivedMessages: [[EngineMessage]] = []
 
     func load(modelDirectory: URL, modelID: String) async throws {
         modelName = modelID
@@ -25,6 +27,7 @@ final class MockEngine: InferenceEngine, @unchecked Sendable {
         tools: [EngineToolSpec]
     ) -> AsyncThrowingStream<EngineStreamEvent, Error> {
         receivedImages.append(messages.flatMap(\.images))
+        receivedMessages.append(messages)
         return AsyncThrowingStream { continuation in
             Task {
                 let question = messages.last(where: { $0.role == .user })?.content ?? ""

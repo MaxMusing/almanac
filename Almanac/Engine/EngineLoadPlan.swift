@@ -148,12 +148,13 @@ enum ImageHistory {
         return out
     }
 
-    /// The conversation with every photo replaced by `note` (nil: dropped silently).
+    /// The conversation with every photo replaced by `note` (nil: dropped silently). Pictures a
+    /// tool showed go silently: their text is in the tool's result.
     static func withoutImages(_ messages: [EngineMessage], note make: ((Int) -> String)?) -> [EngineMessage] {
         messages.map { message in
             guard !message.images.isEmpty else { return message }
             var message = message
-            if let make { message.content = note(make(message.images.count), before: message.content) }
+            if let make, message.role == .user { message.content = note(make(message.images.count), before: message.content) }
             message.images = []
             return message
         }

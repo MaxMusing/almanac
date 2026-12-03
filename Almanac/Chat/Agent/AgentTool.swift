@@ -23,6 +23,8 @@ struct ToolOutcome: Sendable {
     var ledger: SourceLedger
     /// Something the app shows about the call, beyond its text for the model.
     var effect: ToolEffect? = nil
+    /// Pictures that go to the model with the text (scanned pages, `ScannedPages`).
+    var images: [EngineImage] = []
 }
 
 enum ToolEffect: Sendable, Equatable {
