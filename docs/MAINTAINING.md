@@ -45,10 +45,12 @@ In `catalog/catalog.json`, each model says where it belongs:
 - `recommendedFor`: memory sizes in GB where it's the recommended model. A Mac gets the model recommended for the highest tier at or below its memory that fits it, so 48 GB Macs get the 32 GB pick.
 - `alternativeFor`: tiers where it's listed second under **Other models**, as the other choice. It must name a tier some other model is recommended for.
 - `blurb`: the one line onboarding shows under its name. Alternates show "Faster answers, a little less capable." instead.
+- `vision`: whether Almanac offers photos with it. Every model that isn't retired must say `true`. The retired Gemma 4 entries say `false`: their weights could read images, but Almanac keeps retired models text-only and never tried Gemma 4's vision path.
 - `retired: true`: no longer offered. It's never recommended, and onboarding and Settings list it only on Macs that already have it, where it keeps working (use, repair, remove).
 
 The rules, which `make catalog-check` enforces:
 
+- Every model on offer reads images: `"vision": true` and a pinned processor config (offline), and a `vision_config` in its `config.json` (online). `Scripts/test_catalog_check.py` tests the rule and runs with `make test`.
 - One recommended model per tier (16, 24, 32, 48, 64, 96 and 128 GB), and it must fit that tier.
 - At most two alternates in the whole catalog.
 - Retire a model instead of deleting it, so installs keep working. Installs live at `models/<id>@<revision>`, so keep its `id`, revision and files unchanged. A retired model has no `recommendedFor` or `alternativeFor`.
@@ -65,6 +67,7 @@ A model is worth evaluating when it:
 - **Has a license that allows redistribution and use**, such as Apache-2.0 or MIT. Read the license on the base model's card, not only the conversion's. Avoid licenses with usage caps or acceptance gates, because Almanac downloads without a Hugging Face login.
 - **Supports tool calling in its chat template.** Almanac searches the Library through tool calls. The repo must ship `chat_template.jinja` (or a template in `tokenizer_config.json`) that renders tools. Models without one can't search.
 - **Loads in mlx-swift-lm.** The architecture must be supported by the `MLXLLM`/`MLXVLM` version Almanac pins in `Package.resolved`. Check the mlx-swift-lm release notes if the architecture is new.
+- **Reads images out of the box.** Every model in the catalog must have a vision tower in the same weights, loadable by mlx-swift-lm's `VLMModelFactory`; no separate vision model or projector download. To check: the repo's `config.json` has a `vision_config` (and an `image_token_id`), `model.safetensors.index.json` lists `vision_tower.*` (or `visual.*`) tensors, the repo ships `preprocessor_config.json` or `processor_config.json`, and its `model_type` is registered in `VLMModelFactory` (`Libraries/MLXVLM/VLMModelFactory.swift`) at the pinned version. See [Photos](#photos).
 
 ### Evaluating
 
@@ -92,7 +95,8 @@ Replace a catalog model only when the candidate is clearly better on these quest
    - `id` (stable forever, since installs are stored as `models/<id>@<revision>`), `name`, `engine: "mlx"`;
    - `recommendedFor`, `alternativeFor` and `blurb` (see [Tiers, alternates and retired models](#tiers-alternates-and-retired-models)). Retire the model it replaces. `minMemoryGB` at the top of the catalog is the app's overall floor;
    - `hf.repo` and `hf.revision`;
-   - `files`: every file a load reads, each with `bytes` and `sha256`. That's `config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, the `.safetensors` shards with `model.safetensors.index.json` when sharded, and any `*processor_config.json` or `vocab.json` the repo ships. Hugging Face shows each file's SHA-256 on its page; the tree API (`/api/models/<repo>/tree/<revision>`) lists sizes and LFS hashes;
+   - `vision: true`: it reads images (see [Finding candidates](#finding-candidates)). `make catalog-check` fails for a model on offer without it;
+   - `files`: every file a load reads, each with `bytes` and `sha256`. That's `config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, the `.safetensors` shards with `model.safetensors.index.json` when sharded, and any `*processor_config.json` or `vocab.json` the repo ships (a model that reads images must list its `preprocessor_config.json` or `processor_config.json`). Hugging Face shows each file's SHA-256 on its page; the tree API (`/api/models/<repo>/tree/<revision>`) lists sizes and LFS hashes;
    - `bytes`: the sum of the files.
 3. Run `make catalog-check`. It checks the structure offline, then confirms every file, size and hash against Hugging Face at the pinned revision.
 4. Test a real install on a fresh data root, never your own: `ALMANAC_DATA_ROOT=/tmp/almanac-fresh build/Build/Products/Debug/Almanac.app/Contents/MacOS/Almanac`. Pick the model in onboarding, let it download, and ask a few questions.

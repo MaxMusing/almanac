@@ -65,7 +65,7 @@ A model can be picked only if its weights fit in three quarters of the Mac's mem
 | `make test-e2e` | End-to-end run with fixtures (optional) |
 | `make lint` | `swift-format` (strict) + design and accessibility rules |
 | `make format` | `swift-format` in place |
-| `make catalog-check` | Validate `catalog/catalog.json` (`--offline` in `make test`) |
+| `make catalog-check` | Validate `catalog/catalog.json` (`--offline` in `make test`, with the checker's own tests in `Scripts/test_catalog_check.py`) |
 | `make update-packages` | Resolve Swift packages to the newest versions `project.yml` allows and write them to `Package.resolved` (see [MAINTAINING.md](MAINTAINING.md#swift-packages)) |
 | `make update-maps` | Build the map packs with go-pmtiles, host them on the `maps-*` release and pin them in the catalog (`ARGS="--dry-run"`; see `Scripts/update-maps.sh`) |
 | `make release VERSION=0.1.0` | `dist/Almanac.dmg` (see [RELEASING.md](RELEASING.md)) |

@@ -95,6 +95,7 @@ test: gen
 		test
 	@echo "==> Catalog structure"
 	@python3 Scripts/catalog_check.py --offline catalog/catalog.json
+	@python3 -B -m unittest discover -s Scripts -p 'test_*.py'
 
 test-e2e:
 	@echo "==> E2E (requires downloaded model + ZIM — see Scripts/e2e.sh)"

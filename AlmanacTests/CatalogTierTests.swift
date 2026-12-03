@@ -92,4 +92,27 @@ final class CatalogTierTests: XCTestCase {
             XCTAssertFalse(model.blurb?.isEmpty ?? true, model.id)
         }
     }
+
+    /// Every model on offer reads photos with the vision tower in its own weights, and pins the
+    /// processor config the vision loader reads. Retired Gemma 4 stays text-only.
+    func testEveryOfferedModelReadsImages() {
+        for model in catalog.models where !model.isRetired {
+            XCTAssertTrue(model.readsImages, model.id)
+            let paths = Set(model.files.map(\.path))
+            XCTAssertFalse(paths.isDisjoint(with: ["preprocessor_config.json", "processor_config.json"]), model.id)
+        }
+        for id in ["gemma-4-12b", "gemma-4-26b-a4b"] {
+            XCTAssertEqual(catalog.models.first { $0.id == id }?.readsImages, false, id)
+        }
+    }
+
+    func testVisionDecodesAsTextOnlyWhenMissing() throws {
+        let json = """
+            {"id": "m", "name": "M", "engine": "mlx", "recommendedFor": [16], "bytes": 1,
+             "hf": {"repo": "r", "revision": "abc"}, "files": []}
+            """
+        XCTAssertFalse(try JSONDecoder().decode(CatalogModel.self, from: Data(json.utf8)).readsImages)
+        let marked = json.replacingOccurrences(of: "\"files\"", with: "\"vision\": true, \"files\"")
+        XCTAssertTrue(try JSONDecoder().decode(CatalogModel.self, from: Data(marked.utf8)).readsImages)
+    }
 }

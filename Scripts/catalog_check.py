@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Validate catalog/catalog.json: structure, Kiwix and map sources, and every model file
 (MLX entries must list the config, tokenizer and chat template, not just the weights),
-each pinned by size and sha256 at the model's Hugging Face revision.
+each pinned by size and sha256 at the model's Hugging Face revision. Every model on offer must
+read images ("vision": true, a vision_config in its config.json).
 
     Scripts/catalog_check.py [catalog.json] [--offline]
 
@@ -37,6 +38,25 @@ MLX_IGNORED = {"README.md", ".gitattributes", "configuration.json"}
 # prompt ("This tokenizer does not have a chat template").
 MLX_REQUIRED = ["config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja"]
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
+# How a repo ships its image processor settings; a model that reads images pins one of them.
+PROCESSOR_CONFIGS = ["preprocessor_config.json", "processor_config.json"]
+
+
+def check_vision(model: dict) -> list[str]:
+    """Offline: every model on offer reads images out of the box (its vision tower in the same
+    weights, loaded by mlx-swift-lm's VLMModelFactory), so it says `"vision": true` and pins the
+    processor config the vision loader reads. Retired models may be text-only."""
+    ident = model.get("id")
+    vision = model.get("vision")
+    if vision is not None and not isinstance(vision, bool):
+        return [f"{ident}: vision must be true or false"]
+    errors = []
+    if not model.get("retired") and vision is not True:
+        errors.append(f'{ident}: every model on offer must read images ("vision": true); no separate vision model')
+    paths = [f.get("path") for f in model.get("files") or []]
+    if vision and model.get("engine") == "mlx" and not any(p in paths for p in PROCESSOR_CONFIGS):
+        errors.append(f"{ident}: a model that reads images must list {' or '.join(PROCESSOR_CONFIGS)}")
+    return errors
 
 
 def check_model_files(model: dict) -> list[str]:
@@ -60,6 +80,7 @@ def check_model_files(model: dict) -> list[str]:
     total = sum(f.get("bytes") or 0 for f in files)
     if model.get("bytes") != total:
         errors.append(f"{ident}: bytes {model.get('bytes')} != sum of files {total}")
+    errors += check_vision(model)
     return errors
 
 
@@ -170,6 +191,14 @@ def check_model(model: dict) -> list[str]:
     if model.get("engine") == "mlx":
         for path in sorted(set(by_path) - listed - MLX_IGNORED):
             errors.append(f"{model['id']}: repo file {path} is not in the catalog")
+    if model.get("vision") and "config.json" in by_path:
+        # The vision tower is in the same weights: its config sits beside the language model's.
+        url = f"https://huggingface.co/{repo}/resolve/{revision}/config.json"
+        try:
+            if "vision_config" not in fetch_json(url):
+                errors.append(f"{model['id']}: config.json has no vision_config, so it can't read images")
+        except Exception as e:
+            errors.append(f"{model['id']}: cannot read config.json: {e}")
     for entry in model.get("files") or []:
         path = entry["path"]
         remote = by_path.get(path)

@@ -7,6 +7,7 @@
       "name": "Qwen3.5 9B",
       "blurb": "Fast, and good for everyday questions.",
       "engine": "mlx",
+      "vision": true,
       "recommendedFor": [
         16
       ],
@@ -78,6 +79,7 @@
       "name": "Gemma 4 12B",
       "blurb": "Fast, and good for everyday questions.",
       "engine": "mlx",
+      "vision": false,
       "retired": true,
       "recommendedFor": [],
       "bytes": 6773371194,
@@ -139,6 +141,7 @@
       "blurb": "Smarter answers, still quick.",
       "retired": true,
       "engine": "mlx",
+      "vision": false,
       "recommendedFor": [],
       "bytes": 15373586252,
       "hf": {
@@ -203,6 +206,7 @@
       "name": "Qwen3.6 35B-A3B",
       "blurb": "Sharper answers on longer questions.",
       "engine": "mlx",
+      "vision": true,
       "recommendedFor": [
         32
       ],
@@ -292,6 +296,7 @@
       "name": "Qwen3.5 122B-A10B",
       "blurb": "The most capable. Slower, and needs a big Mac.",
       "engine": "mlx",
+      "vision": true,
       "recommendedFor": [
         96
       ],

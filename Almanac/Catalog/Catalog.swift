@@ -26,8 +26,12 @@ struct CatalogModel: Codable, Identifiable, Sendable {
     /// No longer offered: never recommended, and listed only where it's already installed, where
     /// it keeps working. Retire a model instead of deleting it so installs stay recognised.
     var retired: Bool? = nil
+    /// Reads photos out of the box: a vision tower in the same weights, loaded by mlx-swift-lm's
+    /// `VLMModelFactory`. Every model on offer must (`make catalog-check`); retired ones may not.
+    var vision: Bool? = nil
 
     var isRetired: Bool { retired ?? false }
+    var readsImages: Bool { vision ?? false }
 
     struct HFRef: Codable, Sendable {
         var repo: String
