@@ -223,6 +223,36 @@ Map packs are regional extracts of Protomaps' daily OpenStreetMap builds, hosted
 
 Keep older `maps-*` releases while shipped versions of Almanac still point at them.
 
+### Place search
+
+Search on the map reads each installed pack once, in the background, into a place index (`PlaceIndexBuilder`, see [DEVELOPMENT.md](DEVELOPMENT.md#map-place-index)). What it reads follows what Protomaps builds hold (surveyed on build 20261130; basemap schema 4):
+
+| Layer | What becomes searchable | Complete at |
+|---|---|---|
+| `places` | countries, regions, towns, villages, hamlets, neighbourhoods (with `population`) | z12 |
+| `earth` | island names | z14 |
+| `water` | lake, bay and strait labels (points); rivers, streams and canals (lines, merged like streets) | z14 |
+| `roads` | named streets, highways and trails (not rail, ferries or runways); one street is many pieces across tiles, merged by name within about 1 km | z14 |
+| `pois` | named points of interest, plus unnamed ones in a category (drinking water, toilets…); street furniture (bus stops, entrances, benches) is left out | z15 (z14 has only a thin subset) |
+
+Points of interest carry only `kind` (and `kind_detail`) as their category; there are no `amenity` or `shop` tags and no addresses with street names. The categories (`PlaceCategory.all`) and how well packs cover them:
+
+| Category | Kinds | z15 packs (downtown Toronto) | z14 packs |
+|---|---|---|---|
+| Hospitals | hospital, emergency_room | 24 | most hospitals |
+| Clinics | clinic, doctors | 283 | almost none |
+| Pharmacies | pharmacy, chemist | 304 | about 3% |
+| Fuel | fuel | 53 | about 1 in 10 |
+| Drinking water | drinking_water, water_point | 320 | none |
+| Toilets | toilets | 239 | none |
+| Shelters | shelter, homeless_shelter, wilderness_hut, alpine_hut | 45 | a few |
+| Groceries | supermarket, grocery, greengrocer, convenience, general, marketplace | 816 | supermarkets |
+| Restaurants | restaurant, fast_food, cafe, food_court | 4,461 | about 1% |
+| Police and fire | police, fire_station, ems_station, ambulance_station | 45 | most |
+| Places to stay | hotel, motel, hostel, guest_house, camp_site, caravan_site, chalet | 92 | about 40% |
+
+When a new Protomaps basemap version renames layers, kinds or properties, check these against a small extract (`pmtiles extract … --bbox=… --maxzoom=15`), update `PlaceCategory`, `PlaceKinds` and `PlaceIndexBuilder`, and **bump `PlaceIndex.schemaVersion`** so every index is built again. Bump it too for any change to what a build writes (tables, ranks, zooms, merging). The test fixtures in `fixtures/maps/` say how they were cut.
+
 ## Swift packages
 
 `project.yml` says which packages Almanac uses and the lowest version of each (`from:`).
