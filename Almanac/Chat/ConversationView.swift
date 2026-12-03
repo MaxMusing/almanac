@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Sending, switching threads and ⌘N all snap: they happen all day, so the empty state and
 /// the conversation swap in one frame.
@@ -8,6 +9,8 @@ struct ConversationView: View {
     @Environment(\.motionReduced) private var reduced
     /// Auto-scroll follows the answer only while the reader is at the bottom.
     @State private var following = true
+    /// Files or a photo are being dragged over the conversation.
+    @State private var dropTargeted = false
 
     private var isEmpty: Bool { chat.messages.isEmpty && !chat.isGenerating }
 
@@ -48,6 +51,20 @@ struct ConversationView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(DS.Color.surface)
+        .onDrop(of: [.fileURL, .image], isTargeted: $dropTargeted) { chat.acceptDrop($0) }
+        .overlay {
+            if dropTargeted {
+                RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                    .strokeBorder(DS.Color.accent.opacity(0.5), lineWidth: 2)
+                    .padding(DS.Space.s)
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay {
+            if let image = chat.previewImage {
+                ImagePreviewOverlay(image: image) { chat.previewImage = nil }
+            }
+        }
     }
 
     private var greeting: String {
@@ -68,7 +85,8 @@ struct ConversationView: View {
             copy: { chat.copy($0) }, regenerate: { chat.regenerate() }, openCitation: { chat.openCitation($0) },
             edit: { chat.editMessage($0.id, to: $1) },
             setEditing: { chat.editingMessageID = $0 },
-            openMemory: { app.openSettings(.memory) })
+            openMemory: { app.openSettings(.memory) },
+            openImage: { chat.previewImage = $0 })
     }
 
     private var messageList: some View {

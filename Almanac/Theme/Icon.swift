@@ -62,6 +62,7 @@ struct Icon: View {
         case notePencil = "square.and.pencil"
         case pause = "pause"
         case pencil = "pencil"
+        case photo = "photo"
         case plus = "plus"
         case pin = "pin"
         case play = "play"

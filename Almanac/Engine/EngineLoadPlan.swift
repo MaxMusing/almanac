@@ -100,6 +100,15 @@ extension ImageInputSpec {
 enum ImageHistory {
     /// Photos one message can carry.
     static let maxImagesPerMessage = 4
+    /// What Almanac says when photos reach a model that can't read them.
+    static let cantReadMessage = "This model can't read images."
+
+    /// What the model is asked for a question: a photo sent without words means "what's this?".
+    /// The bubble shows only the photo; this is for the prompt.
+    static func question(_ content: String, imageCount: Int) -> String {
+        guard imageCount > 0, content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return content }
+        return imageCount == 1 ? "What's in this image?" : "What's in these images?"
+    }
 
     /// Text that stands in for a photo the model no longer gets.
     static func earlierNote(count: Int) -> String {

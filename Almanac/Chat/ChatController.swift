@@ -38,6 +38,12 @@ final class ComposerModel: ObservableObject {
     @Published var focusToken = 0
     /// A Library article sent along with the next message.
     @Published var attachment: Citation?
+    /// Photos sent along with the next message, already downscaled and saved.
+    @Published var images: [MessageImage] = []
+    /// Photos still being prepared.
+    @Published var preparing = 0
+    /// A short, calm line under the attachments ("That image is too small to read.").
+    @Published var notice: String?
 }
 
 @MainActor
@@ -64,6 +70,8 @@ final class ChatController: ObservableObject {
     /// The suggestions under an empty chat: picked again for each new chat or thread switch, and
     /// held while it shows, so typing, resizing or a model status change never reshuffles them.
     @Published var starters = StarterPrompts.classic
+    /// The photo shown large over the conversation.
+    @Published var previewImage: MessageImage?
 
     let live = LiveAnswer()
     let composer = ComposerModel()
@@ -97,6 +105,7 @@ final class ChatController: ObservableObject {
     private var lastFlush = Date.distantPast
     private var pendingFlush: Task<Void, Never>?
     private var copyReset: Task<Void, Never>?
+    var noticeReset: Task<Void, Never>?
     /// The most recent answer's tool calls and timings.
     private(set) var lastTrace = AnswerTrace()
     private static let monthFormatter = DateFormatter()
@@ -125,6 +134,11 @@ final class ChatController: ObservableObject {
 
     func setEngine(_ engine: InferenceEngine) {
         self.engine = engine
+    }
+
+    /// How big a photo the model can read, or nil when it can't read photos (or isn't ready).
+    var imageInput: ImageInputSpec? {
+        modelStatus.isReady ? engine.imageInput : nil
     }
 
     /// Drops queued titles and waits for background generations (prewarming) to finish.
@@ -235,7 +249,13 @@ final class ChatController: ObservableObject {
     }
 
     func deleteThread(_ id: String) {
+        // The pinned chat is never deleted, so its photos stay.
+        let pinned = threads.first { $0.id == id }?.isPinned ?? true
         try? db.deleteThread(id: id)
+        if !pinned {
+            AttachmentStore.removeThread(id)
+            composer.images.removeAll { $0.threadID == id }
+        }
         if selectedThreadID == id { selectedThreadID = nil }
         reloadThreads()
     }
@@ -250,18 +270,28 @@ final class ChatController: ObservableObject {
 
     func send(_ override: String? = nil) {
         let text = (override ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let threadID = selectedThreadID, !isGenerating else { return }
+        // A suggestion sends just its text; the photos wait for the next message.
+        let pending = override == nil ? composer.images : []
+        guard !text.isEmpty || !pending.isEmpty, let threadID = selectedThreadID, !isGenerating else { return }
+        if !pending.isEmpty && imageInput == nil {
+            showNotice(ImageHistory.cantReadMessage)
+            return
+        }
         draft = ""
         generationError = nil
         let attached = composer.attachment.map { [$0] } ?? []
         composer.attachment = nil
-        let user = ChatMessage(
+        if !pending.isEmpty { composer.images = [] }
+        composer.notice = nil
+        var user = ChatMessage(
             id: UUID().uuidString, threadID: threadID, role: .user, content: text,
             createdAt: Date(), thinking: nil, thinkingDuration: nil, citations: attached,
             isStreaming: false)
+        user.images = pending.compactMap { AttachmentStore.move($0, toThread: threadID) }
         messages.append(user)
         try? db.upsertMessage(user)
-        if let t = threads.first(where: { $0.id == threadID }), !t.isPinned, t.title == "New chat" {
+        // A photo with no question keeps "New chat" until the generated title arrives.
+        if let t = threads.first(where: { $0.id == threadID }), !t.isPinned, t.title == "New chat", !text.isEmpty {
             try? db.renameThread(id: threadID, title: Self.title(from: text))
         }
         threads = (try? db.allThreads()) ?? threads
@@ -343,6 +373,7 @@ final class ChatController: ObservableObject {
         }
         threads = (try? db.allThreads()) ?? threads
         draft = question.content
+        composer.images = question.images
         composerFocusToken += 1
     }
 
@@ -462,8 +493,8 @@ final class ChatController: ObservableObject {
             thread.title == Self.title(from: question.content) || thread.title == "New chat"
         else { return }
         pendingTitles.removeAll { $0.threadID == threadID }
-        pendingTitles.append(
-            (threadID, ChatTitle.prompt(question: question.content, answer: answer.content), thread.title))
+        let asked = ImageHistory.question(question.content, imageCount: question.images.count)
+        pendingTitles.append((threadID, ChatTitle.prompt(question: asked, answer: answer.content), thread.title))
     }
 
     /// Writes queued titles once the model has been free for a moment, so a quick follow-up
@@ -559,10 +590,15 @@ final class ChatController: ObservableObject {
         var out = [systemMessage()]
         let history = (try? db.messages(threadID: threadID)) ?? messages
         for m in history.suffix(24) where m.role != .system {
-            out.append(
-                .init(
-                    role: m.role == .user ? .user : .assistant,
-                    content: m.role == .assistant ? AgentPrompt.historyText(m.content) : engineContent(for: m)))
+            if m.role == .assistant {
+                out.append(.init(role: .assistant, content: AgentPrompt.historyText(m.content)))
+            } else {
+                // A photo sent without words is asked about as "What's in this image?".
+                out.append(
+                    .init(
+                        role: .user, content: ImageHistory.question(engineContent(for: m), imageCount: m.images.count),
+                        images: engineImages(for: m)))
+            }
         }
         return out
     }

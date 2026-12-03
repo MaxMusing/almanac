@@ -23,8 +23,23 @@ struct ChatMessage: Identifiable, Hashable, Sendable {
     var isStreaming: Bool
     /// "Saved to memory" or "Updated memory" when this answer changed what Almanac remembers.
     var memoryNote: String? = nil
+    /// Photos attached to a question.
+    var images: [MessageImage] = []
 
     enum Role: String, Sendable { case user, assistant, system }
+}
+
+/// A photo attached to a message: a downscaled JPEG in the thread's folder of `AppPaths.attachments`.
+struct MessageImage: Identifiable, Hashable, Codable, Sendable {
+    var id: String
+    /// Inside `AppPaths.attachments`: "<thread id>/<id>.jpg". Only ever read back through
+    /// `AttachmentStore.url(for:)`, which keeps it inside that folder.
+    var path: String
+    var width: Int
+    var height: Int
+
+    /// The thread whose folder holds it.
+    var threadID: String { String(path.split(separator: "/").first ?? "") }
 }
 
 struct Citation: Identifiable, Hashable, Codable, Sendable {

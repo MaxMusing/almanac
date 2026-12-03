@@ -449,7 +449,7 @@ enum MLXEngineError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .cantReadImages: "This model can't read images."
+        case .cantReadImages: ImageHistory.cantReadMessage
         }
     }
 }

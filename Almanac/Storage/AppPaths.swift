@@ -26,6 +26,12 @@ enum AppPaths {
     }
     static var downloads: URL { dir(root.appendingPathComponent("downloads", isDirectory: true)) }
     static var cache: URL { dir(root.appendingPathComponent("cache", isDirectory: true)) }
+    /// Photos attached to chats, one folder per thread (`AttachmentStore`).
+    static var attachments: URL {
+        let url = dir(root.appendingPathComponent("attachments", isDirectory: true))
+        _ = attachmentsRestricted
+        return url
+    }
 
     static var database: URL { data.appendingPathComponent("threads.sqlite") }
     static var preferences: URL { data.appendingPathComponent("preferences.json") }
@@ -33,6 +39,7 @@ enum AppPaths {
 
     /// Chats, memory and preferences: once per launch, after `data` has made the folder.
     private static let dataRestricted: Bool = restrictToOwner(root.appendingPathComponent("data", isDirectory: true))
+    private static let attachmentsRestricted: Bool = restrictToOwner(root.appendingPathComponent("attachments", isDirectory: true))
 
     /// Makes a folder readable only by this user (0700). Never fails: one it can't change stays as
     /// it is. Leaves the files inside alone.

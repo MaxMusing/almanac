@@ -11,8 +11,8 @@ struct ComposerView: View {
 
     var body: some View {
         ComposerBody(
-            composer: chat.composer, chat: chat, generating: chat.isGenerating, scheme: scheme,
-            placeholder: placeholder, textHeight: $textHeight)
+            composer: chat.composer, chat: chat, generating: chat.isGenerating, canAttachImages: chat.imageInput != nil,
+            scheme: scheme, placeholder: placeholder, textHeight: $textHeight)
     }
 }
 
@@ -21,16 +21,23 @@ private struct ComposerBody: View {
     /// Not observed here; `generating` is passed in so the body updates when it flips.
     let chat: ChatController
     let generating: Bool
+    /// The model reads photos: the attach button shows.
+    let canAttachImages: Bool
     let scheme: ColorScheme
     let placeholder: String
     @Binding var textHeight: CGFloat
 
     private var canSend: Bool {
-        !composer.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !composer.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !composer.images.isEmpty
     }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        HStack(alignment: .bottom, spacing: canAttachImages ? 4 : 10) {
+            if canAttachImages {
+                IconButton(icon: .photo, help: "Add photo", size: 32, iconSize: DS.IconSize.l) { chat.pickImages() }
+                    .padding(.bottom, 10)
+                    .padding(.leading, 10)
+            }
             ZStack(alignment: .topLeading) {
                 if composer.draft.isEmpty {
                     Text(placeholder)
@@ -44,18 +51,25 @@ private struct ComposerBody: View {
                     onSubmit: {
                         guard !chat.isGenerating else { return }
                         DS.Motion.snap { chat.send() }
-                    }
+                    },
+                    onAttach: { chat.attach(from: $0, dropped: $1) }
                 )
                 .frame(height: textHeight)
             }
             .padding(.vertical, 15)
-            .padding(.leading, 20)
+            .padding(.leading, canAttachImages ? 2 : 20)
 
             sendButton
                 .padding(.bottom, 10)
                 .padding(.trailing, 10)
         }
-        .safeAreaInset(edge: .top, spacing: 0) { ComposerAttachmentBar(composer: composer) }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                ComposerAttachmentBar(composer: composer)
+                ComposerImageBar(
+                    composer: composer, onOpen: { chat.previewImage = $0 }, onRemove: { chat.removeComposerImage($0) })
+            }
+        }
         .background(
             RoundedRectangle(cornerRadius: DS.Radius.composer, style: .continuous)
                 .fill(DS.Color.composer)
@@ -111,6 +125,9 @@ struct ComposerTextView: NSViewRepresentable {
     var maxHeight: CGFloat = 220
     /// What VoiceOver calls the field.
     var accessibilityLabel = "Ask anything"
+    /// ⌘V or a drop with images or files on the pasteboard (true when it took them); without it,
+    /// only text is pasted.
+    var onAttach: ((NSPasteboard, _ dropped: Bool) -> Bool)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -126,6 +143,7 @@ struct ComposerTextView: NSViewRepresentable {
         tv.delegate = context.coordinator
         tv.onSubmit = { context.coordinator.parent.onSubmit() }
         tv.onCancel = onCancel
+        tv.onAttach = onAttach
         tv.isRichText = false
         tv.setAccessibilityLabel(accessibilityLabel)
         tv.allowsUndo = true
@@ -162,6 +180,7 @@ struct ComposerTextView: NSViewRepresentable {
         context.coordinator.parent = self
         guard let tv = context.coordinator.textView else { return }
         (tv as? SubmitTextView)?.onCancel = onCancel
+        (tv as? SubmitTextView)?.onAttach = onAttach
         if tv.string != text {
             tv.string = text
             tv.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
@@ -211,6 +230,22 @@ struct ComposerTextView: NSViewRepresentable {
 final class SubmitTextView: NSTextView {
     var onSubmit: (() -> Void)?
     var onCancel: (() -> Void)?
+    var onAttach: ((NSPasteboard, Bool) -> Bool)?
+
+    /// With `onAttach`, image bytes count as pasteable too, so ⌘V is enabled for a screenshot.
+    override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
+        onAttach == nil ? super.readablePasteboardTypes : super.readablePasteboardTypes + ComposerDrop.imageTypes
+    }
+
+    override func paste(_ sender: Any?) {
+        if let onAttach, onAttach(.general, false) { return }
+        super.paste(sender)
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        if let onAttach, onAttach(sender.draggingPasteboard, true) { return true }
+        return super.performDragOperation(sender)
+    }
 
     override func cancelOperation(_ sender: Any?) {
         if let onCancel {

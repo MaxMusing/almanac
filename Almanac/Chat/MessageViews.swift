@@ -12,6 +12,8 @@ struct MessageActions {
     var setEditing: (String?) -> Void = { _ in }
     /// Opens Settings › Memory.
     var openMemory: () -> Void = {}
+    /// Shows a question's photo large.
+    var openImage: (MessageImage) -> Void = { _ in }
 }
 
 struct UserMessageView: View, Equatable {
@@ -46,19 +48,25 @@ struct UserMessageView: View, Equatable {
                     title: article.title, subtitle: source.label, spokenSubtitle: source.spokenLabel(),
                     onOpen: { actions.openCitation(article) })
             }
-            Text(message.content)
-                .font(DS.Font.body)
-                .lineSpacing(4)
-                .foregroundStyle(DS.Color.textPrimary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous)
-                        .fill(DS.Color.bubble)
-                )
-                .frame(maxWidth: 560, alignment: .trailing)
+            if !message.images.isEmpty {
+                MessageImageStrip(images: message.images, onOpen: actions.openImage)
+            }
+            // A photo sent on its own has no text bubble.
+            if !message.content.isEmpty {
+                Text(message.content)
+                    .font(DS.Font.body)
+                    .lineSpacing(4)
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous)
+                            .fill(DS.Color.bubble)
+                    )
+                    .frame(maxWidth: 560, alignment: .trailing)
+            }
             HStack(spacing: 0) {
                 IconButton(icon: copied ? .check : .copy, help: "Copy", size: 28, iconSize: DS.IconSize.m) {
                     actions.copy(message)

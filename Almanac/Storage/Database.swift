@@ -2,21 +2,24 @@ import Foundation
 import GRDB
 
 final class Database: Sendable {
-    static let shared = Database()
+    static let shared: Database = {
+        do {
+            return try Database(path: AppPaths.database.path)
+        } catch {
+            fatalError("Database failed: \(error)")
+        }
+    }()
 
     private let dbQueue: DatabaseQueue
 
-    private init() {
+    /// The app uses `shared`; tests open their own file.
+    init(path: String) throws {
         var config = Configuration()
         config.prepareDatabase { db in
             try db.execute(sql: "PRAGMA foreign_keys = ON")
         }
-        do {
-            dbQueue = try DatabaseQueue(path: AppPaths.database.path, configuration: config)
-            try migrator.migrate(dbQueue)
-        } catch {
-            fatalError("Database failed: \(error)")
-        }
+        dbQueue = try DatabaseQueue(path: path, configuration: config)
+        try migrator.migrate(dbQueue)
     }
 
     private var migrator: DatabaseMigrator {
@@ -69,6 +72,11 @@ final class Database: Sendable {
             }
             try db.alter(table: "message") { t in
                 t.add(column: "memory_note", .text)
+            }
+        }
+        migrator.registerMigration("message_images") { db in
+            try db.alter(table: "message") { t in
+                t.add(column: "images_json", .text)
             }
         }
         return migrator
@@ -227,22 +235,24 @@ final class Database: Sendable {
     func upsertMessage(_ message: ChatMessage) throws {
         let citations = try JSONEncoder().encode(message.citations)
         let citationsJSON = String(data: citations, encoding: .utf8)
+        let imagesJSON = message.images.isEmpty ? nil : String(data: try JSONEncoder().encode(message.images), encoding: .utf8)
         try dbQueue.write { db in
             try db.execute(
                 sql: """
-                    INSERT INTO message (id, thread_id, role, content, created_at, thinking, thinking_duration, citations_json, memory_note)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO message (id, thread_id, role, content, created_at, thinking, thinking_duration, citations_json, memory_note, images_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(id) DO UPDATE SET
                       content = excluded.content,
                       thinking = excluded.thinking,
                       thinking_duration = excluded.thinking_duration,
                       citations_json = excluded.citations_json,
-                      memory_note = excluded.memory_note
+                      memory_note = excluded.memory_note,
+                      images_json = excluded.images_json
                     """,
                 arguments: [
                     message.id, message.threadID, message.role.rawValue, message.content,
                     message.createdAt, message.thinking, message.thinkingDuration, citationsJSON,
-                    message.memoryNote,
+                    message.memoryNote, imagesJSON,
                 ]
             )
             try db.execute(
@@ -340,6 +350,10 @@ final class Database: Sendable {
         if let json: String = row["citations_json"], let data = json.data(using: .utf8) {
             citations = (try? JSONDecoder().decode([Citation].self, from: data)) ?? []
         }
+        var images: [MessageImage] = []
+        if let json: String = row["images_json"], let data = json.data(using: .utf8) {
+            images = (try? JSONDecoder().decode([MessageImage].self, from: data)) ?? []
+        }
         return ChatMessage(
             id: row["id"],
             threadID: row["thread_id"],
@@ -350,7 +364,8 @@ final class Database: Sendable {
             thinkingDuration: row["thinking_duration"],
             citations: citations,
             isStreaming: false,
-            memoryNote: row["memory_note"]
+            memoryNote: row["memory_note"],
+            images: images
         )
     }
 }
