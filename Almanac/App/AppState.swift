@@ -35,11 +35,14 @@ final class AppState: ObservableObject {
     @Published var settings = SettingsDialog()
     /// The "Show more" lists that are open, by name; the UI tour opens them too.
     @Published private(set) var expandedLists: Set<String> = []
+    /// Newer editions of Library files on this Mac (see `AppState+LibraryUpdates`).
+    @Published var libraryUpdates: [LibraryUpdate] = []
+    var libraryUpdateTask: Task<Void, Never>?
 
     private let mlx = MLXEngine()
     private let mock = MockEngine()
     let chat: ChatController
-    private var retryActions: [String: () -> Void] = [:]
+    var retryActions: [String: () -> Void] = [:]
     /// Onboarding's downloads, run one at a time (see `LibraryQueue`).
     private var libraryQueue = LibraryQueue()
 
@@ -55,19 +58,23 @@ final class AppState: ObservableObject {
         if !SystemMemory.isAppleSilicon || SystemMemory.totalGB < catalog.minMemoryGB {
             unsupportedDevice = true
         }
+        let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        // The UI tour links to the real Library, and tests run against real data: neither tidies files.
+        if !UITour.isActive && !isTestHost { recoverLibraryUpdates() }
         library.refreshFromDisk()
         // A current edition that was opened just before Almanac quit, with the earlier one still here.
         for item in catalog.library where item.earlier != nil && isOpen(item.variants) {
             removeEarlierEditions(of: item)
         }
         maps.configure(catalog: catalog)
-        let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         restoreDownloads(resume: !UITour.isActive && !isTestHost)
         if !UITour.isActive && !isTestHost {
+            removeOrphanedStaging()
             Task { await warmEngine() }
             // After the restore, so the download that was going is waited for, not started twice.
             libraryQueue = LibraryQueue(entries: prefs.prefs.pendingLibrary ?? [])
             advanceLibraryQueue()
+            startLibraryUpdates()
         }
     }
 
@@ -351,6 +358,7 @@ final class AppState: ObservableObject {
     /// Stops a download and deletes what it downloaded. A model's finished shards go too: they
     /// are no use without the rest.
     func cancelDownload(_ id: String) {
+        declineLibraryUpdate(id)
         Task {
             await downloads.cancel(id)
             retryActions[id] = nil
@@ -381,7 +389,12 @@ final class AppState: ObservableObject {
                     action = { [weak self] in self?.getModel(model, activate: false) }
                 }
             case .library:
-                if let item = catalog.library.first(where: { $0.id == record.catalogID }) {
+                if record.replaces != nil {
+                    // A newer edition of a file on this Mac (`LibraryUpdate`).
+                    if let update = restoredLibraryUpdate(record) {
+                        action = { [weak self] in self?.startLibraryUpdate(update) }
+                    }
+                } else if let item = catalog.library.first(where: { $0.id == record.catalogID }) {
                     // A Wikipedia edition, or a file of an item made of several (single items have none).
                     let variant = item.variants.first { $0.kiwixName == record.kiwixName && $0.flavour == record.flavour }
                     // A file that is no longer one of the item's has left the catalog.
