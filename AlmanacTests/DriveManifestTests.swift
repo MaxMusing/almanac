@@ -4,20 +4,20 @@ import XCTest
 
 /// The drive's manifest and every guard on what it may say: a drive is untrusted.
 final class DriveManifestTests: XCTestCase {
-    private let hash = String(repeating: "0a", count: 32)
+    private let digest = String(repeating: "0a", count: 32)
     private let catalog = DriveFixture.makeCatalog()
 
     private func manifest(_ files: [DriveManifest.Entry], schema: Int = DriveManifest.currentSchema) -> DriveManifest {
         DriveManifest(
             schema: schema, appVersion: "1.0", appBuild: "1", minimumMacOS: "14.0", architecture: "arm64",
             created: Date(timeIntervalSince1970: 1_800_000_000),
-            diskImage: .init(path: "Install Almanac.dmg", bytes: 10, sha256: hash), files: files)
+            diskImage: .init(path: "Install Almanac.dmg", bytes: 10, sha256: digest), files: files)
     }
 
     private func entry(_ path: String, kind: DriveManifest.Kind = .library, item: String = "wikimed", sha: String? = nil, bytes: Int64 = 1)
         -> DriveManifest.Entry
     {
-        DriveManifest.Entry(path: path, bytes: bytes, sha256: sha ?? hash, kind: kind, itemID: item)
+        DriveManifest.Entry(path: path, bytes: bytes, sha256: sha ?? digest, kind: kind, itemID: item)
     }
 
     private func json(_ manifest: DriveManifest) throws -> String {
@@ -28,7 +28,7 @@ final class DriveManifestTests: XCTestCase {
 
     func testRoundTrip() throws {
         var library = entry("library/wikimed_en_all_nopic_2026-10.zim")
-        library.source = .init(url: DriveFixture.zimSource, sha256: hash, bytes: 1)
+        library.source = .init(url: DriveFixture.zimSource, sha256: digest, bytes: 1)
         let original = manifest([library, entry("maps/map-world.pmtiles", kind: .map, item: "map-world")])
         XCTAssertEqual(try DriveManifest.decode(DriveManifest.encode(original)), original)
         // Kinds are written as words, the asset kind with a hyphen.
