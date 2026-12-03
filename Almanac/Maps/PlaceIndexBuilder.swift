@@ -105,6 +105,8 @@ enum PlaceIndexBuilder {
                     try? queue.close()
                     return false
                 }
+                // A run of repeated tiles can end past the zoom's last ID.
+                guard cursor < ids.upperBound else { break }
                 let entries = reader.entries(in: cursor..<ids.upperBound, limit: options.batch)
                 guard let last = entries.last else { break }
                 var found = Found()
