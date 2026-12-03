@@ -19,8 +19,8 @@ final class AppState: ObservableObject {
     static let repairOfflineMessage = "It needs a few more files. Connect to the internet and try again."
     let prefs = PreferencesStore.shared
     let downloads = DownloadManager.shared
-    /// Learns the usual download speed from every download, for onboarding's estimates.
-    let downloadActivity = DownloadActivity(downloads: .shared, preferences: .shared)
+    /// Every download as one row per model or Library item, and the usual download speed.
+    let downloadActivity: DownloadActivity
     let library = LibraryService.shared
     let maps = MapLibrary.shared
     let browser = LibraryBrowser()
@@ -44,7 +44,9 @@ final class AppState: ObservableObject {
     private var libraryQueue = LibraryQueue()
 
     init() {
-        catalog = CatalogStore.bundled()
+        let catalog = CatalogStore.bundled()
+        self.catalog = catalog
+        downloadActivity = DownloadActivity(downloads: .shared, preferences: .shared, catalog: catalog)
         chat = ChatController(engine: mock)
         bootstrap()
     }

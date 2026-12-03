@@ -199,7 +199,8 @@ struct ModelsPane: View {
 struct LibraryPane: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var prefs: PreferencesStore
-    @EnvironmentObject private var downloads: DownloadManager
+    /// Downloads as items: an item made of several files is one row.
+    @EnvironmentObject private var activity: DownloadActivity
     @EnvironmentObject private var library: LibraryService
     @Environment(\.motionReduced) private var reduced
 
@@ -256,7 +257,7 @@ struct LibraryPane: View {
     @ViewBuilder private var wikipediaSection: some View {
         let all = ContentSuggestion.wikipedias(in: app.catalog)
         let suggested = app.suggestedWikipedia?.id
-        let shown = all.filter { $0.id == suggested || installed($0) != nil || activeGroup($0) != nil }
+        let shown = all.filter { $0.id == suggested || installed($0) != nil || activeDownload($0) != nil }
         let others = all.filter { item in !shown.contains { $0.id == item.id } }
         let open = app.isExpanded(ShowMoreList.settingsLanguages)
 
@@ -312,9 +313,10 @@ struct LibraryPane: View {
         library.item(kiwixName: variant.kiwixName, flavour: variant.flavour) != nil
     }
 
-    /// Its download, if one is going, paused or failed (one of its files', for an item made of several).
-    private func activeGroup(_ item: CatalogLibraryItem) -> DownloadGroup? {
-        downloads.groups.first { ($0.id == item.id || $0.id.hasPrefix(item.id + ":")) && $0.state != .done }
+    /// Its download, if one is going, paused or failed: all of its files together, for an item
+    /// made of several.
+    private func activeDownload(_ item: CatalogLibraryItem) -> ItemDownload? {
+        activity.item(item.id).flatMap { $0.state == .done ? nil : $0 }
     }
 
     private func preferredVariant(_ item: CatalogLibraryItem) -> CatalogZimVariant? {
@@ -329,21 +331,20 @@ struct LibraryPane: View {
     }
 
     @ViewBuilder private func row(_ item: CatalogLibraryItem, suggested: Bool = false) -> some View {
-        let group = activeGroup(item)
+        let download = activeDownload(item)
         let state = item.installState { isOpen($0) }
-        if let group, group.isUnfinished {
-            let shown = item.overallProgress(group) { isOpen($0) }
-            SettingsRow(title: title(item), subtitle: shown.statusText, progress: shown.barFraction) {
-                DownloadRowControls(group: shown)
+        if let download, download.isUnfinished {
+            SettingsRow(title: title(item), subtitle: download.statusText, progress: download.barFraction) {
+                DownloadRowControls(group: download.group)
             }
-        } else if let group, group.state == .failed {
+        } else if let download, download.state == .failed {
             SettingsRow(
-                title: title(item), subtitle: group.error ?? "The download didn't finish.", subtitleTone: DS.Color.danger
+                title: title(item), subtitle: download.error ?? "The download didn't finish.", subtitleTone: DS.Color.danger
             ) {
                 HStack(spacing: 6) {
-                    Button("Retry") { app.retryDownload(group.id) }
+                    Button("Retry") { for id in download.groupIDs { app.retryDownload(id) } }
                         .buttonStyle(SecondaryButtonStyle())
-                    DownloadCancelButton(ids: [group.id])
+                    DownloadCancelButton(ids: download.groupIDs)
                 }
             }
         } else if case .partial = state {

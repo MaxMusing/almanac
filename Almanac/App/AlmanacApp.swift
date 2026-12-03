@@ -15,6 +15,7 @@ struct AlmanacApp: App {
                 .environmentObject(appState.chat)
                 .environmentObject(appState.prefs)
                 .environmentObject(appState.downloads)
+                .environmentObject(appState.downloadActivity)
                 .environmentObject(appState.library)
                 .environmentObject(appState.browser)
                 .environmentObject(appState.maps)

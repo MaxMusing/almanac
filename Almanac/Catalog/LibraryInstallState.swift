@@ -54,18 +54,6 @@ extension CatalogLibraryItem {
         members?.first { !existing($0) }
     }
 
-    /// What its Settings row shows while one of its files downloads (`group`): for an item made of
-    /// several, the files already here count as done and the total is all of them. The id stays
-    /// the file's, so Pause, Resume and Cancel act on that download.
-    func overallProgress(_ group: DownloadGroup, existing: (CatalogZimVariant) -> Bool) -> DownloadGroup {
-        guard let members, members.contains(where: { groupID(for: $0) == group.id }) else { return group }
-        let others = members.filter { groupID(for: $0) != group.id }
-        var shown = group
-        shown.completedBytes += others.filter(existing).reduce(0) { $0 + $1.bytes }
-        shown.totalBytes += others.reduce(0) { $0 + $1.bytes }
-        return shown
-    }
-
     /// The title of a section of Settings › Library (`group`).
     static func groupTitle(_ group: String) -> String {
         ["know-how": "Know-how"][group] ?? group.capitalized

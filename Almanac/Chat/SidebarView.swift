@@ -177,12 +177,13 @@ struct ThreadRow: View {
 
 struct SidebarFooter: View {
     @EnvironmentObject private var app: AppState
-    @EnvironmentObject private var downloads: DownloadManager
+    /// One row per model or Library item, however many files it downloads.
+    @EnvironmentObject private var activity: DownloadActivity
     @Environment(\.motionReduced) private var reduced
 
     var body: some View {
         VStack(spacing: 8) {
-            if let summary = downloads.summary {
+            if let summary = activity.summary {
                 DownloadCard(summary: summary)
                     .transition(.nudge(y: 8, reduced: reduced))
             }
@@ -206,7 +207,7 @@ struct SidebarFooter: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 10)
         .padding(.top, 6)
-        .animation(DS.Motion.enter, value: downloads.summary != nil)
+        .animation(DS.Motion.enter, value: activity.summary != nil)
     }
 }
 

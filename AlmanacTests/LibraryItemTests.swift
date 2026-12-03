@@ -80,19 +80,21 @@ final class LibraryItemTests: XCTestCase {
     func testTheRowShowsProgressOverAllTheFiles() throws {
         let qa = try bundle()
         let b = try XCTUnwrap(qa.members?[1])
+        var catalog = CatalogStore.bundled()
+        catalog.library = [qa, try wikimed()]
         var group = DownloadGroup(id: qa.groupID(for: b), label: qa.name, totalBytes: 100)
         group.completedBytes = 50
         // a (200) is here, b is half way, c (300) is still to come.
-        let shown = qa.overallProgress(group, existing: present(["a.stackexchange.com_en_all_"]))
-        XCTAssertEqual(shown.id, group.id, "Pause, Resume and Cancel act on the file downloading")
+        let shown = try XCTUnwrap(ItemDownload.items([group], catalog: catalog, existing: present(["a.stackexchange.com_en_all_"])).first)
+        XCTAssertEqual(shown.group.id, group.id, "Pause, Resume and Cancel act on the file downloading")
         XCTAssertEqual(shown.downloadedBytes, 250)
         XCTAssertEqual(shown.totalBytes, 600)
         XCTAssertEqual(shown.fraction, 250.0 / 600.0, accuracy: 0.0001)
 
         // A single item's download shows as it is.
-        let med = try wikimed()
         let own = DownloadGroup(id: "wikimed", label: "WikiMed", totalBytes: 1000)
-        XCTAssertEqual(med.overallProgress(own, existing: present([])), own)
+        let med = try XCTUnwrap(ItemDownload.items([own], catalog: catalog, existing: present([])).first)
+        XCTAssertEqual(med.group, own)
     }
 
     func testAnEarlierEditionStillCountsAsInstalled() throws {

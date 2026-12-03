@@ -487,7 +487,7 @@ enum TourScript {
             var wiki = DownloadGroup(id: "wikimed", label: "WikiMed", totalBytes: 2_100_000_000)
             wiki.completedBytes = 1_400_000_000
             app.downloads.groups = [modelGroup, wiki]
-            app.downloads.timeLeft = DownloadETA.text(forSeconds: DownloadETA.rounded(12 * 60))
+            app.downloadActivity.timeLeft = DownloadETA.text(forSeconds: DownloadETA.rounded(12 * 60))
             app.chat.modelStatus = .downloading(name: model.name, fraction: 0.42)
         }
     }
