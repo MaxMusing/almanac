@@ -10,7 +10,7 @@ struct MyFileExtraction: Sendable {
     /// "Almanac read the first 5,000 pages."
     var note: String?
 
-    var scanned: Bool { sections.contains(\.scanned) }
+    var scanned: Bool { sections.contains { $0.scanned } }
 }
 
 /// Reads the text of a file in My files. Runs off the main thread, on Almanac's own copy.
