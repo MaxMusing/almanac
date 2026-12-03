@@ -56,6 +56,7 @@ final class MapController: NSObject, ObservableObject {
     private var dark = false
     private var view: (lon: Double, lat: Double, zoom: Double)?
     private var pinsLoaded = false
+    private var searchTask: Task<Void, Never>?
 
     init(library: MapLibrary) {
         self.library = library
@@ -118,20 +119,26 @@ final class MapController: NSObject, ObservableObject {
     /// ⌘F: puts the caret in the Map page's search field (whichever field observes `searchFocusToken`).
     func focusSearch() { searchFocusToken += 1 }
 
+    /// Places come from the place index off the main thread; results for older text are dropped.
     func search(_ text: String) {
         query = text
         resultIndex = 0
+        searchTask?.cancel()
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, let library else {
             results = []
             return
         }
         let near = view.map { (lon: $0.lon, lat: $0.lat) }
-        var out = library.places.search(q, near: near, limit: 8).map(MapSearchResult.place)
         let folded = q.searchFolded
-        let articles = pins.filter { $0.title.searchFolded.hasPrefix(folded) }.prefix(4)
-        out += articles.map(MapSearchResult.article)
-        results = out
+        let articles = pins.filter { $0.title.searchFolded.hasPrefix(folded) }.prefix(4).map(MapSearchResult.article)
+        let places = library.places
+        searchTask = Task {
+            let found = await places.search(q, near: near, limit: 8)
+            guard !Task.isCancelled, query == text else { return }
+            results = found.map(MapSearchResult.place) + articles
+            resultIndex = 0
+        }
     }
 
     func moveResult(_ delta: Int) {
@@ -153,6 +160,7 @@ final class MapController: NSObject, ObservableObject {
     }
 
     func clearSearch() {
+        searchTask?.cancel()
         query = ""
         results = []
     }

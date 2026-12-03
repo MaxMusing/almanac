@@ -1,17 +1,41 @@
 import Foundation
 
-/// A named place from a map pack's labels.
+/// A place from a map pack: a town, a lake, a street or a point of interest.
 struct MapPlace: Identifiable, Hashable, Codable, Sendable {
+    /// What a place is, for grouping search results.
+    enum Group: Int, Codable, Sendable, CaseIterable {
+        case place, water, street, poi
+
+        var title: String {
+            switch self {
+            case .place: "Places"
+            case .water: "Water"
+            case .street: "Streets"
+            case .poi: "Points of interest"
+            }
+        }
+    }
+
     var name: String
     var kind: String
     var lon: Double
     var lat: Double
     var rank: Double
     var population: Int?
+    var group: Group = .place
+    /// The `PlaceCategory` id of a point of interest in one ("pharmacy").
+    var category: String?
+    /// The nearest town or city in the same map pack ("Toronto").
+    var near: String?
+    /// West, south, east, north, for streets and rivers.
+    var bounds: [Double]?
 
-    var id: String { "\(name)|\(kind)|\(Int((lat * 100).rounded()))|\(Int((lon * 100).rounded()))" }
+    var id: String { "\(name)|\(kind)|\(Int((lat * 100_000).rounded()))|\(Int((lon * 100_000).rounded()))" }
 
-    var kindLabel: String {
+    var kindLabel: String { Self.label(kind: kind, population: population) }
+
+    /// "City", "Street", "Drinking water": what a place of a kind is called.
+    static func label(kind: String, population: Int? = nil) -> String {
         switch kind {
         case "country": return "Country"
         case "region": return "Province or state"
@@ -22,22 +46,36 @@ struct MapPlace: Identifiable, Hashable, Codable, Sendable {
         case "lake": return "Lake"
         case "river": return "River"
         case "water": return "Water"
+        case "street": return "Street"
+        case "highway": return "Highway"
+        case "path": return "Path"
         default:
             let words = kind.replacingOccurrences(of: "_", with: " ")
             return words.prefix(1).uppercased() + words.dropFirst()
         }
     }
 
-    /// Zoom to show the place at.
+    /// "Street · Toronto": what the place is and the town it's in or near.
+    var subtitle: String {
+        guard let near, !near.isEmpty, near != name else { return kindLabel }
+        return "\(kindLabel) · \(near)"
+    }
+
+    /// Zoom to show the place at: a street or river whole, anything else by its kind.
     var zoom: Double {
+        if let b = bounds, b.count == 4 {
+            let span = max(b[2] - b[0], (b[3] - b[1]) * 1.4, 0.000_5)
+            return min(16, max(10, log2(360 / span) - 1))
+        }
         switch kind {
-        case "country": 4
-        case "region": 5.5
-        case "locality": (population ?? 0) >= 500_000 ? 10 : 12
-        case "ocean", "sea": 4
-        case "lake": 8
-        case "macrohood", "neighbourhood": 14
-        default: 16
+        case "country": return 4
+        case "region": return 5.5
+        case "locality": return (population ?? 0) >= 500_000 ? 10 : 12
+        case "ocean", "sea": return 4
+        case "lake": return 8
+        case "macrohood", "neighbourhood": return 14
+        case "island": return 12
+        default: return 16
         }
     }
 }
@@ -60,157 +98,210 @@ extension String {
     }
 }
 
-/// Offline place search over the labels inside the installed map packs. Each pack is read
-/// once in the background and cached.
+/// Offline place search over the installed map packs. Each pack's places, streets and points of
+/// interest are indexed once in the background (`PlaceIndexBuilder`, one pack at a time, at
+/// utility priority) into a `PlaceIndex` on disk, and searched off the main thread. Search
+/// works as soon as the first pack is indexed and covers more as the others finish.
 @MainActor
 final class Gazetteer: ObservableObject {
     @Published private(set) var indexing = false
-    private var byPack: [String: [MapPlace]] = [:]
-    private var inFlight = Set<String>()
+    /// How far indexing has got over the packs being indexed now, 0…1.
+    @Published private(set) var progress: Double = 0
+    /// Places with a name, over the packs indexed so far.
     @Published private(set) var count = 0
-    private var entries: [(folded: String, words: [Substring], place: MapPlace)] = []
 
+    /// The categories `nearest(category:to:)` takes, for shortcuts like "Pharmacies".
+    var categories: [PlaceCategory] { PlaceCategory.all }
+
+    private let folderOverride: URL?
+    private lazy var folder: URL = folderOverride ?? AppPaths.placeIndexes
+    private var indexes: [String: PlaceIndex] = [:]
+    private var wanted: [String: (pack: MapPack, reader: PMTilesReader)] = [:]
+    private var queue: [String] = []
+    private var building: (id: String, task: Task<Void, Never>)?
+    /// Packs removed while they were being indexed: their files go once the build stops.
+    private var discard = Set<String>()
+    private var sessionTotal = 0
+    private var sessionDone = 0
+    private var tidied = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    /// `folder` keeps the indexes somewhere else than `AppPaths.placeIndexes` (tests).
+    init(folder: URL? = nil) {
+        folderOverride = folder
+    }
+
+    /// Indexes packs that aren't yet, and forgets packs that are gone or changed.
     func index(packs: [MapPack], readers: [String: PMTilesReader]) {
-        for id in byPack.keys where !packs.contains(where: { $0.id == id }) { byPack[id] = nil }
-        rebuild()
-        for pack in packs where byPack[pack.id] == nil && !inFlight.contains(pack.id) {
-            guard let reader = readers[pack.id] else { continue }
-            inFlight.insert(pack.id)
-            indexing = true
-            Task {
-                let places = await Task.detached(priority: .utility) { Self.cachedOrBuilt(pack: pack, reader: reader) }.value
-                inFlight.remove(pack.id)
-                indexing = !inFlight.isEmpty
-                setPlaces(places, forPack: pack.id)
-            }
+        var current: [String: (pack: MapPack, reader: PMTilesReader)] = [:]
+        for pack in packs where PlaceIndex.isSafe(packID: pack.id) {
+            if let reader = readers[pack.id] { current[pack.id] = (pack, reader) }
         }
+        for (id, old) in wanted where current[id]?.pack.bytes != old.pack.bytes {
+            drop(id, deleteFiles: current[id] == nil)
+        }
+        if !tidied {
+            tidied = true
+            tidy(keeping: Set(current.keys))
+        }
+        // The world first (it's quick and covers everything), then smaller packs.
+        let added = current.values.filter { wanted[$0.pack.id] == nil }.sorted { a, b in
+            a.pack.isOverview != b.pack.isOverview ? a.pack.isOverview : (a.pack.bytes, a.pack.id) < (b.pack.bytes, b.pack.id)
+        }
+        for entry in added {
+            wanted[entry.pack.id] = entry
+            queue.append(entry.pack.id)
+            sessionTotal += 1
+        }
+        runNext()
     }
 
-    func setPlaces(_ places: [MapPlace], forPack id: String) {
-        byPack[id] = places
-        rebuild()
-    }
-
+    /// A pack was removed: stop indexing it and delete its index.
     func forget(packID: String) {
-        byPack[packID] = nil
-        rebuild()
+        drop(packID, deleteFiles: true)
+        runNext()
     }
 
-    private func rebuild() {
-        // Region packs repeat the overview's big places; keep one of each.
-        var seen = Set<String>()
-        var out: [(String, [Substring], MapPlace)] = []
-        for place in byPack.values.joined().sorted(by: { $0.rank > $1.rank }) {
-            let key = "\(place.name)|\(place.kind)|\(Int(place.lat / 0.5))|\(Int(place.lon / 0.5))"
-            guard seen.insert(key).inserted else { continue }
-            let folded = place.name.searchFolded
-            out.append((folded, folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }), place))
-        }
-        entries = out
-        count = out.count
+    /// Returns once nothing is waiting to be indexed.
+    func indexed() async {
+        guard indexing || building != nil || !queue.isEmpty else { return }
+        await withCheckedContinuation { waiters.append($0) }
     }
 
-    /// Best matches first: whole-name prefix, then word prefix, then anywhere; bigger and
-    /// nearer places win ties.
-    func search(_ query: String, near: (lon: Double, lat: Double)? = nil, limit: Int = 10) -> [MapPlace] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).searchFolded
-        guard !q.isEmpty else { return [] }
-        var scored: [(Double, MapPlace)] = []
-        for e in entries {
-            var score: Double
-            if e.folded == q {
-                score = 3000
-            } else if e.folded.hasPrefix(q) {
-                score = 2000
-            } else if e.words.contains(where: { $0.hasPrefix(q) }) {
-                score = 1000
-            } else if q.count >= 3, e.folded.contains(q) {
-                score = 0
-            } else {
-                continue
-            }
-            score += e.place.rank
-            if let near {
-                let d = hypot(e.place.lon - near.lon, e.place.lat - near.lat)
-                score -= min(d, 60) * 4
-            }
-            scored.append((score, e.place))
-        }
-        return scored.sorted { $0.0 > $1.0 }.prefix(limit).map(\.1)
+    // MARK: Searching
+
+    /// Best matches first: the whole name, then its start, then the start of its words; bigger
+    /// and nearer places win ties. A category word ("pharmacy", "gas") also brings up the
+    /// nearest of that kind around `near`.
+    func search(_ query: String, near: (lon: Double, lat: Double)? = nil, limit: Int = 10) async -> [MapPlace] {
+        let indexes = Array(indexes.values)
+        guard !indexes.isEmpty, !PlaceSearch.words(query).isEmpty else { return [] }
+        return await Task.detached(priority: .userInitiated) {
+            Self.search(query, near: near, limit: limit, in: indexes)
+        }.value
     }
 
-    // MARK: Building
-
-    nonisolated private static func cachedOrBuilt(pack: MapPack, reader: PMTilesReader) -> [MapPlace] {
-        let cache = AppPaths.cache.appendingPathComponent("places-\(pack.id)-\(pack.bytes).json")
-        if let data = try? Data(contentsOf: cache), let places = try? JSONDecoder().decode([MapPlace].self, from: data) {
-            return places
-        }
-        let places = build(pack: pack, reader: reader)
-        if let data = try? JSONEncoder().encode(places) { try? data.write(to: cache, options: .atomic) }
-        return places
+    /// A category's places nearest a point, nearest first, within `maxKm`.
+    func nearest(category: String, to point: (lon: Double, lat: Double), limit: Int = 10, maxKm: Double = 50) async -> [MapPlace] {
+        let indexes = Array(indexes.values)
+        guard !indexes.isEmpty else { return [] }
+        return await Task.detached(priority: .userInitiated) {
+            Self.nearest(category: category, to: point, limit: limit, maxKm: maxKm, in: indexes).map(\.place)
+        }.value
     }
 
-    /// Reads place and water labels at the most detailed zoom that stays under a few thousand
-    /// tiles, and points of interest when the pack is small and street-level.
-    nonisolated static func build(pack: MapPack, reader: PMTilesReader) -> [MapPlace] {
-        func tiles(_ z: Int) -> Int {
-            let r = PMTiles.tileRange(bbox: pack.bounds, z: z)
-            return r.x.count * r.y.count
-        }
-        var placesZoom = min(pack.maxZoom, 12)
-        while placesZoom > 0, tiles(placesZoom) > 8000 { placesZoom -= 1 }
-        var scans: [(z: Int, layers: Set<String>)] = [(placesZoom, ["places", "water"])]
-        if pack.maxZoom >= 14, tiles(14) <= 3000 { scans.append((14, ["pois"])) }
-
-        var found: [String: MapPlace] = [:]
-        for scan in scans {
-            let r = PMTiles.tileRange(bbox: pack.bounds, z: scan.z)
-            for x in r.x {
-                for y in r.y {
-                    autoreleasepool {
-                        guard let data = reader.tile(z: scan.z, x: x, y: y) else { return }
-                        for layer in VectorTile.decode(data, layers: scan.layers) {
-                            for f in layer.features {
-                                guard let place = place(from: f, layer: layer, z: scan.z, x: x, y: y) else { continue }
-                                let key = "\(place.name)|\(place.kind)|\(Int(place.lat / 0.5))|\(Int(place.lon / 0.5))"
-                                if let old = found[key], old.rank >= place.rank { continue }
-                                found[key] = place
-                            }
-                        }
-                    }
+    nonisolated static func search(
+        _ query: String, near: (lon: Double, lat: Double)?, limit: Int, in indexes: [PlaceIndex]
+    ) -> [MapPlace] {
+        var candidates = indexes.flatMap { $0.candidates(matching: query, near: near) }
+        if let near {
+            let q = PlaceSearch.normalized(query)
+            for category in PlaceCategory.matching(query).prefix(2) {
+                // Named outright ("pharmacy") they lead; half typed ("pharm") they join in.
+                let boost: Double = category.isNamed(by: q) ? 100 : 30
+                for var c in nearest(category: category.id, to: near, limit: 3, maxKm: 25, in: indexes) {
+                    c.boost = boost
+                    candidates.append(c)
                 }
             }
         }
-        return Array(found.values)
+        return PlaceSearch.ranked(candidates, query: query, near: near, limit: limit)
     }
 
-    nonisolated private static func place(
-        from f: VectorTile.Feature, layer: VectorTile.Layer, z: Int, x: Int, y: Int
-    ) -> MapPlace? {
-        let name = (f.properties["name:en"]?.string ?? f.properties["name"]?.string ?? "")
-            .trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { return nil }
-        let kind = f.properties["kind"]?.string ?? layer.name
-        let point = f.type == .point ? f.anchor : f.center
-        guard let point else { return nil }
-        // Labels whose anchor is in a tile's buffer belong to the neighbour.
-        guard point.x >= 0, point.y >= 0, point.x < layer.extent, point.y < layer.extent else { return nil }
-        let ll = PMTiles.lonLat(z: z, x: Double(x) + point.x / layer.extent, y: Double(y) + point.y / layer.extent)
-        let population = f.properties["population"]?.number.map { Int($0) }
-        let rank: Double
-        switch (layer.name, kind) {
-        case ("places", "country"): rank = 1000
-        case ("places", "region"): rank = 900
-        case ("places", "locality"): rank = 100 + log10(Double(population ?? 0) + 1) * 50
-        case ("places", "macrohood"): rank = 140
-        case ("places", _): rank = 100
-        case ("water", "ocean"), ("water", "sea"): rank = 600
-        case ("water", _): rank = 200
-        default: rank = ["aerodrome", "station", "university", "hospital", "stadium"].contains(kind) ? 90 : 40
+    /// Looks 2 km around, then 8, 32 and `maxKm`, until it has `limit`.
+    nonisolated static func nearest(
+        category: String, to point: (lon: Double, lat: Double), limit: Int, maxKm: Double, in indexes: [PlaceIndex]
+    ) -> [PlaceSearch.Candidate] {
+        var radius = min(2, maxKm)
+        while true {
+            let box = PlaceIndex.box(around: point, km: radius)
+            let found = indexes.flatMap { $0.places(category: category, in: box, limit: 5000) }
+                .map { (candidate: $0, meters: PlaceDistance.meters(from: point, to: $0.place)) }
+                .filter { $0.meters <= radius * 1000 }
+                .sorted { $0.meters < $1.meters }
+            let kept = PlaceSearch.distinctCandidates(found.map(\.candidate), limit: limit)
+            if kept.count >= limit || radius >= maxKm { return kept }
+            radius = min(maxKm, radius * 4)
         }
-        if layer.name == "water", f.type == .line { return nil }
-        return MapPlace(name: name, kind: kind, lon: ll.lon, lat: ll.lat, rank: rank, population: population)
+    }
+
+    // MARK: Indexing
+
+    private func runNext() {
+        guard building == nil else { return }
+        guard let id = queue.first, let entry = wanted[id] else {
+            indexing = false
+            progress = sessionTotal > 0 ? 1 : progress
+            sessionTotal = 0
+            sessionDone = 0
+            count = indexes.values.reduce(0) { $0 + $1.count }
+            let waiting = waiters
+            waiters = []
+            for waiter in waiting { waiter.resume() }
+            return
+        }
+        queue.removeFirst()
+        indexing = true
+        let folder = folder
+        let (pack, reader) = entry
+        let task = Task.detached(priority: .utility) {
+            let options = PlaceIndexBuilder.Options(progress: { p in
+                Task { @MainActor in self.setProgress(p, id: id) }
+            })
+            let index = PlaceIndexBuilder.openOrBuild(pack: pack, reader: reader, folder: folder, options: options)
+            await self.finished(id: id, bytes: pack.bytes, index: index)
+        }
+        building = (id, task)
+        setProgress(0, id: id)
+    }
+
+    private func setProgress(_ fraction: Double, id: String) {
+        guard building?.id == id, sessionTotal > 0 else { return }
+        progress = min(1, (Double(sessionDone) + fraction) / Double(sessionTotal))
+    }
+
+    private func finished(id: String, bytes: Int64, index: PlaceIndex?) {
+        building = nil
+        sessionDone += 1
+        if discard.remove(id) != nil {
+            PlaceIndex.remove(packID: id, in: folder)
+        } else if let index, wanted[id]?.pack.bytes == bytes {
+            indexes[id] = index
+            count = indexes.values.reduce(0) { $0 + $1.count }
+        }
+        runNext()
+    }
+
+    private func drop(_ id: String, deleteFiles: Bool) {
+        wanted[id] = nil
+        indexes[id] = nil
+        if let i = queue.firstIndex(of: id) {
+            queue.remove(at: i)
+            sessionTotal = max(0, sessionTotal - 1)
+        }
+        if building?.id == id {
+            building?.task.cancel()
+            if deleteFiles { discard.insert(id) }
+        } else if deleteFiles {
+            PlaceIndex.remove(packID: id, in: folder)
+        }
+        count = indexes.values.reduce(0) { $0 + $1.count }
+    }
+
+    /// Once per launch: indexes of packs that are no longer installed, and the JSON place
+    /// lists earlier versions cached.
+    private func tidy(keeping ids: Set<String>) {
+        let folder = folder
+        let legacy = folderOverride == nil ? AppPaths.cache : nil
+        Task.detached(priority: .utility) {
+            for id in PlaceIndex.indexedPackIDs(in: folder) where !ids.contains(id) {
+                PlaceIndex.remove(packID: id, in: folder)
+            }
+            guard let legacy, let names = try? FileManager.default.contentsOfDirectory(atPath: legacy.path) else { return }
+            for name in names where name.hasPrefix("places-") && name.hasSuffix(".json") {
+                try? FileManager.default.removeItem(at: legacy.appendingPathComponent(name))
+            }
+        }
     }
 }
 

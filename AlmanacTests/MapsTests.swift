@@ -91,7 +91,7 @@ final class PMTilesTests: XCTestCase {
     /// Writes a one-tile pack and reads it back through the reader, the tile decoder and
     /// the place index.
     @MainActor
-    func testReaderDecoderAndGazetteer() throws {
+    func testReaderDecoderAndGazetteer() async throws {
         let tile = MVT.tile(layers: [
             MVT.layer(
                 name: "places",
@@ -120,16 +120,21 @@ final class PMTilesTests: XCTestCase {
         let pack = MapPack(
             id: "test", name: "Test", file: url, bytes: Int64(reader.fileSize), bounds: [-180, -85, 180, 85],
             minZoom: 0, maxZoom: 0, isOverview: true)
-        let places = Gazetteer.build(pack: pack, reader: reader)
-        let toronto = try XCTUnwrap(places.first { $0.name == "Toronto" })
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("almanac-places-\(UUID())", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let gazetteer = Gazetteer(folder: folder)
+        gazetteer.index(packs: [pack], readers: [pack.id: reader])
+        await gazetteer.indexed()
+        let toron = await gazetteer.search("toron")
+        let toronto = try XCTUnwrap(toron.first)
+        XCTAssertEqual(toronto.name, "Toronto")
         XCTAssertEqual(toronto.kindLabel, "City")
         XCTAssertEqual(toronto.lon, -90, accuracy: 0.01)
-
-        let gazetteer = Gazetteer()
-        gazetteer.setPlaces(places, forPack: pack.id)
-        XCTAssertEqual(gazetteer.search("toron").first?.name, "Toronto")
-        XCTAssertEqual(gazetteer.search("montreal").first?.name, "Montréal")
-        XCTAssertTrue(gazetteer.search("queen").isEmpty)
+        let montreal = await gazetteer.search("montreal")
+        XCTAssertEqual(montreal.first?.name, "Montréal")
+        let queen = await gazetteer.search("queen")
+        XCTAssertTrue(queen.isEmpty)
     }
 
     func testBundledCatalogHasMapPacks() throws {
