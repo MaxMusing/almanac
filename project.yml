@@ -12,7 +12,7 @@ settings:
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     PRODUCT_BUNDLE_IDENTIFIER: io.github.maxmusing.almanac
-    MARKETING_VERSION: "0.2.0"
+    MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
     # Sparkle's public EdDSA key (not secret; the private half signs releases). Debug builds never
     # check for updates; forks can blank this to turn updates off.
