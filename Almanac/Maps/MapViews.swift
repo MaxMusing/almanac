@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-/// The Library's Map screen.
+/// The Map page's content: the map, or how to get one (`MapEmptyState`).
 struct MapScreen: View {
     @ObservedObject var map: MapController
     @EnvironmentObject private var maps: MapLibrary
@@ -10,12 +10,15 @@ struct MapScreen: View {
 
     var body: some View {
         if maps.hasPacks {
+            // Full-bleed: the map runs up under the clear toolbar; the panels stay below it.
             ZStack {
                 DS.Color.surfaceSecondary
+                    .ignoresSafeArea(.container, edges: .top)
                 MapWebView(map: map)
                     .accessibilityLabel("Map")
                     .opacity(map.ready ? 1 : 0)
                     .animation(DS.Motion.reveal, value: map.ready)
+                    .ignoresSafeArea(.container, edges: .top)
             }
             .overlay(alignment: .topLeading) {
                 if !map.results.isEmpty {
@@ -43,7 +46,7 @@ struct MapScreen: View {
             .animation(DS.Motion.enter, value: map.selection)
             .onAppear { map.appear(dark: scheme == .dark) }
             .onChange(of: scheme) { map.setTheme(dark: scheme == .dark) }
-            .tourAnchor("library-map")
+            .tourAnchor("map")
         } else {
             MapEmptyState()
         }
@@ -153,8 +156,11 @@ private struct PlaceCard: View {
             }
             if let article = map.selectionArticle {
                 HStack(spacing: 8) {
-                    Button("Read article") { browser.openArticle(article) }
-                        .buttonStyle(PrimaryButtonStyle(height: 30))
+                    Button("Read article") {
+                        chat.show(.library)
+                        browser.openArticle(article)
+                    }
+                    .buttonStyle(PrimaryButtonStyle(height: 30))
                     Button("Ask about it") { chat.askAbout(article) }
                         .buttonStyle(SecondaryButtonStyle(height: 30))
                 }
@@ -340,9 +346,9 @@ struct MapPackList: View {
     }
 }
 
-/// The map's card on the Library home.
+/// The map's card on the Library home; it opens the Map page.
 struct MapCollectionCard: View {
-    @EnvironmentObject private var browser: LibraryBrowser
+    @EnvironmentObject private var chat: ChatController
     @EnvironmentObject private var maps: MapLibrary
     @State private var hovering = false
 
@@ -368,7 +374,7 @@ struct MapCollectionCard: View {
                     .font(DS.Font.caption)
                     .foregroundStyle(DS.Color.textTertiary)
                 Spacer(minLength: 0)
-                Button(maps.hasPacks ? "Open" : "Get maps") { browser.open(.map) }
+                Button(maps.hasPacks ? "Open" : "Get maps") { chat.show(.map) }
                     .buttonStyle(SecondaryButtonStyle(height: 26))
             }
         }
@@ -382,7 +388,7 @@ struct MapCollectionCard: View {
                 .strokeBorder(DS.Color.borderLight, lineWidth: 1)
         )
         .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-        .onTapGesture { browser.open(.map) }
+        .onTapGesture { chat.show(.map) }
         .pointerHover($hovering)
         .tourAnchor("library-map-card")
     }

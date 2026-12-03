@@ -8,7 +8,7 @@ enum LibraryTour {
             .init(name: "30-library-home", settle: 1.6) { app in
                 app.chat.readerVisible = false
                 app.browser.resetForTour()
-                app.chat.libraryOpen = true
+                app.chat.show(.library)
                 app.browser.loadFeatured()
             },
             // The empty toolbar field with the caret in it: one capsule, nothing nested inside.
@@ -45,8 +45,11 @@ enum LibraryTour {
             },
             .init(name: "35-map", settle: 4.0) { app in
                 app.chat.composer.attachment = nil
-                app.chat.libraryOpen = true
-                app.browser.open(.map)
+                app.chat.show(.map)
+            },
+            // ⌘F on the Map page: the caret in the toolbar's place search.
+            .init(name: "35b-map-search-focused", settle: 0.6) { app in
+                app.maps.controller.focusSearch()
             },
             .init(name: "36-map-search", settle: 1.2) { app in
                 app.maps.controller.search("Toron")

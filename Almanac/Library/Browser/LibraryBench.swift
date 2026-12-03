@@ -54,7 +54,7 @@ enum LibraryBench {
         page = browser.page.webView
         app.chat.readerVisible = false
         browser.resetForTour()
-        app.chat.libraryOpen = true
+        app.chat.show(.library)
         await pause(1.0)
         guard let archive = app.library.primaryArchiveID else {
             UITour.log("no Library archive installed")
@@ -114,12 +114,12 @@ enum LibraryBench {
         await measure("search-same-again", via: "search") { browser.openSelectedResult() }
         await measure("page-crash", via: "crash") { crashWebContent(browser.page.webView) }
         // Away to a chat and back: the same web view is put back in the window.
-        app.chat.libraryOpen = false
+        app.chat.show(.chat)
         await pause(0.8)
-        await check("return-to-library", via: "return") { app.chat.libraryOpen = true }
+        await check("return-to-library", via: "return") { app.chat.show(.library) }
 
         // Chat citations open the reader inspector beside the conversation.
-        app.chat.libraryOpen = false
+        app.chat.show(.chat)
         await pause(0.6)
         for (i, ref) in linked.dropFirst(3).prefix(6).enumerated() {
             let citation = Citation(

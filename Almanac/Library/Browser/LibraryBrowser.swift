@@ -9,7 +9,6 @@ enum LibraryRoute: Hashable {
     case article(ArticleRef)
     /// One of the user's own files (My files), shown natively rather than as a web page.
     case myFile(ArticleRef)
-    case map
 }
 
 struct RecentArticle: Codable, Hashable, Identifiable {
@@ -18,7 +17,7 @@ struct RecentArticle: Codable, Hashable, Identifiable {
     var id: String { ref.archiveID + "|" + ref.path }
 }
 
-/// The full-page Library: a browser-style history of routes (home, search, articles, map) with
+/// The full-page Library: a browser-style history of routes (home, search, articles) with
 /// back and forward, plus what the home screen shows.
 @MainActor
 final class LibraryBrowser: ObservableObject {

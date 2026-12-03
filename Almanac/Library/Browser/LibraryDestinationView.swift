@@ -4,7 +4,6 @@ import SwiftUI
 struct LibraryDestinationView: View {
     @EnvironmentObject private var browser: LibraryBrowser
     @EnvironmentObject private var chat: ChatController
-    @EnvironmentObject private var maps: MapLibrary
     let showsNewChat: Bool
 
     var body: some View {
@@ -39,8 +38,6 @@ struct LibraryDestinationView: View {
             EmptyView()
         case .myFile(let ref):
             MyFileReaderView(path: ref.path)
-        case .map:
-            MapScreen(map: maps.controller)
         }
     }
 
@@ -49,7 +46,6 @@ struct LibraryDestinationView: View {
         case .home, .search: "Library"
         case .article(let ref): browser.page.title ?? ref.title
         case .myFile(let ref): ref.title
-        case .map: "Map"
         }
     }
 
@@ -121,7 +117,7 @@ extension LibraryDestinationView {
 
 /// Home in a glass circle, then Back and Forward sharing a glass capsule split by a hairline,
 /// sized like the system toolbar buttons beside them.
-private struct LibraryNavControls: View {
+struct LibraryNavControls: View {
     @EnvironmentObject private var browser: LibraryBrowser
     @Environment(\.displayScale) private var displayScale
 
@@ -213,25 +209,19 @@ private struct LibraryNavButtonStyle: ButtonStyle {
 /// Return opens it.
 private struct LibrarySearchField: View {
     @EnvironmentObject private var browser: LibraryBrowser
-    @EnvironmentObject private var maps: MapLibrary
     @FocusState private var focused: Bool
     @State private var text = ""
-
-    /// On the Map screen the field searches places instead of articles.
-    private var onMap: Bool { browser.route == .map && maps.hasPacks }
 
     var body: some View {
         HStack(spacing: 7) {
             Icon(.magnifyingGlass, size: DS.IconSize.s, weight: .regular)
                 .foregroundStyle(DS.Color.textTertiary)
-            TextField(onMap ? "Search places" : "Search the Library", text: $text)
+            TextField("Search the Library", text: $text)
                 .textFieldStyle(.plain)
                 .focusEffectDisabled()
                 .font(DS.Font.ui)
                 .focused($focused)
-                .onSubmit {
-                    if onMap { maps.controller.chooseResult() } else { browser.openSelectedResult() }
-                }
+                .onSubmit { browser.openSelectedResult() }
                 .onKeyPress(.downArrow) { move(1) }
                 .onKeyPress(.upArrow) { move(-1) }
                 .onExitCommand {
@@ -254,32 +244,17 @@ private struct LibrarySearchField: View {
         .padding(.trailing, text.isEmpty ? 13 : 9)
         .frame(width: 340, height: LibraryNavControls.height)
         .modifier(ToolbarFieldChrome(focused: focused))
-        .onChange(of: text) {
-            if onMap {
-                maps.controller.search(text)
-            } else if text != browser.query {
-                browser.search(text)
-            }
-        }
-        .onChange(of: browser.query) { if !onMap, text != browser.query { text = browser.query } }
-        .onChange(of: onMap) {
-            text = onMap ? maps.controller.query : browser.query
-            if !onMap { maps.controller.clearSearch() }
-        }
+        .onChange(of: text) { if text != browser.query { browser.search(text) } }
+        .onChange(of: browser.query) { if text != browser.query { text = browser.query } }
         .onChange(of: browser.searchFocusToken) { focused = true }
         .onAppear {
-            text = onMap ? maps.controller.query : browser.query
+            text = browser.query
             if browser.searchFocusToken > 0, browser.route == .home { focused = true }
         }
         .tourAnchor("library-search")
     }
 
     private func move(_ delta: Int) -> KeyPress.Result {
-        if onMap {
-            guard !maps.controller.results.isEmpty else { return .ignored }
-            maps.controller.moveResult(delta)
-            return .handled
-        }
         guard case .search = browser.route else { return .ignored }
         browser.results.move(delta)
         return .handled
@@ -287,8 +262,9 @@ private struct LibrarySearchField: View {
 }
 
 /// The toolbar search field's one container: a glass capsule like the navigation controls beside
-/// it (material before macOS 26), with a slightly stronger edge while typing.
-private struct ToolbarFieldChrome: ViewModifier {
+/// it (material before macOS 26), with a slightly stronger edge while typing. The Map page's
+/// search field wears it too.
+struct ToolbarFieldChrome: ViewModifier {
     let focused: Bool
     @Environment(\.displayScale) private var displayScale
 

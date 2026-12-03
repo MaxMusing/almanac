@@ -11,9 +11,12 @@ struct MainChatView: View {
                 .navigationSplitViewColumnWidth(
                     min: DS.Layout.sidebarMin, ideal: DS.Layout.sidebarIdeal, max: DS.Layout.sidebarMax)
         } detail: {
-            if chat.libraryOpen {
+            switch chat.destination {
+            case .library:
                 LibraryDestinationView(showsNewChat: columns == .detailOnly)
-            } else {
+            case .map:
+                MapDestinationView(showsNewChat: columns == .detailOnly)
+            case .chat:
                 ConversationView()
                     .inspector(isPresented: $chat.readerVisible) {
                         ReaderPanel(enters: chat.readerEnters)

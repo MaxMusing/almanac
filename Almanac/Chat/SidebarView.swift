@@ -17,11 +17,15 @@ struct SidebarView: View {
                     }
                     .tourAnchor("sidebar-search")
                     SidebarActionRow(
-                        icon: .library, title: "Library", shortcut: "⇧⌘F", selected: chat.libraryOpen
+                        icon: .library, title: "Library", shortcut: "⇧⌘F", selected: chat.destination == .library
                     ) {
-                        DS.Motion.snap { chat.libraryOpen = true }
+                        DS.Motion.snap { chat.show(.library) }
                     }
                     .tourAnchor("sidebar-library")
+                    SidebarActionRow(icon: .map, title: "Map", shortcut: "⇧⌘M", selected: chat.destination == .map) {
+                        DS.Motion.snap { chat.show(.map) }
+                    }
+                    .tourAnchor("sidebar-map")
 
                     if let pinned = chat.pinnedThread {
                         SidebarSection(title: "Pinned")
@@ -98,7 +102,7 @@ struct ThreadRow: View {
     @State private var draftTitle = ""
     @FocusState private var fieldFocused: Bool
 
-    private var selected: Bool { !chat.libraryOpen && chat.selectedThreadID == thread.id }
+    private var selected: Bool { chat.destination == .chat && chat.selectedThreadID == thread.id }
 
     var body: some View {
         HStack(spacing: 6) {

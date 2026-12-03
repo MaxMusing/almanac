@@ -59,8 +59,8 @@ final class ChatController: ObservableObject {
     @Published var generationError: String?
     @Published var readerCitation: Citation?
     @Published var readerVisible = false
-    /// The full-page Library is showing in place of the conversation.
-    @Published var libraryOpen = false
+    /// The page beside the sidebar: the conversation, the full-page Library or the Map.
+    @Published private(set) var navigation = MainNavigation()
     @Published var showThreadSearch = false
     @Published var modelStatus: ModelStatus = .none {
         didSet { if modelStatus.isReady && !oldValue.isReady { prewarm() } }
@@ -77,6 +77,13 @@ final class ChatController: ObservableObject {
 
     let live = LiveAnswer()
     let composer = ComposerModel()
+
+    var destination: MainDestination { navigation.destination }
+
+    /// Shows the Library or the Map (or the conversation) beside the sidebar.
+    func show(_ page: MainDestination) {
+        navigation.show(page)
+    }
 
     var draft: String {
         get { composer.draft }
@@ -205,7 +212,7 @@ final class ChatController: ObservableObject {
     }
 
     func selectThread(_ id: String) {
-        libraryOpen = false
+        navigation.showChat()
         guard id != selectedThreadID else { return }
         if isGenerating { stop(restoringDraft: false) }
         generationError = nil
@@ -217,7 +224,7 @@ final class ChatController: ObservableObject {
     }
 
     func newChat() {
-        libraryOpen = false
+        navigation.showChat()
         if isGenerating { stop(restoringDraft: false) }
         generationError = nil
         editingMessageID = nil

@@ -181,7 +181,7 @@ enum TourScript {
                 await showMap(app, lon: 0, lat: 25, zoom: 3)
             },
             .init(name: "30-settings-download-paused") { app in
-                app.chat.libraryOpen = false
+                app.chat.show(.chat)
                 app.downloads.groups = [pausedWikipedia(app)]
                 app.openSettings(.library)
             },
@@ -270,7 +270,7 @@ enum TourScript {
             .init(name: "51-library-attribution", settle: 1.0) { app in
                 closeSettings(app)
                 app.chat.readerVisible = false
-                app.chat.libraryOpen = true
+                app.chat.show(.library)
                 let ref =
                     app.browser.featured?.ref
                     ?? app.library.reader.article(titled: "Earth", preferring: app.library.primaryArchiveID)
@@ -279,7 +279,7 @@ enum TourScript {
                 await scrollToEnd(app.browser.page.webView)
             },
             .init(name: "52-reader-attribution", settle: 1.0) { app in
-                app.chat.libraryOpen = false
+                app.chat.show(.chat)
                 select(app, title: bleachTitle)
                 guard let c = app.chat.messages.last?.citations.first else { return }
                 app.chat.openCitation(c)
@@ -368,8 +368,7 @@ enum TourScript {
     /// Centres the map once its page is up, with no search or place card in the way.
     static func showMap(_ app: AppState, lon: Double, lat: Double, zoom: Double) async {
         app.chat.readerVisible = false
-        app.chat.libraryOpen = true
-        app.browser.open(.map)
+        app.chat.show(.map)
         let map = app.maps.controller
         map.clearSearch()
         map.clearSelection()

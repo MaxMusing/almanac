@@ -29,7 +29,8 @@ struct AlmanacApp: App {
         .commands {
             AppMenuCommands(app: appState, updater: appState.updater)
             AlmanacCommands(app: appState, chat: appState.chat)
-            LibraryCommands(app: appState, chat: appState.chat, browser: appState.browser, page: appState.browser.page)
+            LibraryCommands(
+                app: appState, chat: appState.chat, browser: appState.browser, page: appState.browser.page, maps: appState.maps)
         }
     }
 }

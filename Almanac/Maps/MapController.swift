@@ -48,6 +48,8 @@ final class MapController: NSObject, ObservableObject {
     @Published var resultIndex = 0
     @Published private(set) var pins: [ArticlePin] = []
     @Published private(set) var zoom: Double = 2
+    /// Bumped by ⌘F on the Map page; the page's search field takes focus when it changes.
+    @Published private(set) var searchFocusToken = 0
 
     private weak var library: MapLibrary?
     private var loaded = false
@@ -112,6 +114,9 @@ final class MapController: NSObject, ObservableObject {
     }
 
     // MARK: Search
+
+    /// ⌘F: puts the caret in the Map page's search field (whichever field observes `searchFocusToken`).
+    func focusSearch() { searchFocusToken += 1 }
 
     func search(_ text: String) {
         query = text

@@ -291,13 +291,14 @@ final class LibraryBrowserTests: XCTestCase {
         XCTAssertEqual(browser.route, .home)
         XCTAssertTrue(browser.canGoForward)
 
-        browser.open(.map)
-        XCTAssertEqual(browser.route, .map)
+        let file = LibraryRoute.myFile(ArticleRef(archiveID: "myfiles", path: "lease#p1", title: "Lease"))
+        browser.open(file)
+        XCTAssertEqual(browser.route, file)
         XCTAssertFalse(browser.canGoForward, "opening a screen drops the forward history")
         browser.back()
         XCTAssertEqual(browser.route, .home)
         browser.forward()
-        XCTAssertEqual(browser.route, .map)
+        XCTAssertEqual(browser.route, file)
     }
 }
 

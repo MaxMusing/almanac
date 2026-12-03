@@ -167,7 +167,7 @@ enum MotionTour {
             Scene(name: "m9-library-open", prepare: chatReady) { app in
                 app.chat.readerVisible = false
                 app.browser.resetForTour()
-                app.chat.libraryOpen = true
+                app.chat.show(.library)
                 app.browser.loadFeatured()
                 await wait(1.2)
                 for (pass, title) in ["Earth", "Moon"].enumerated() {
@@ -190,7 +190,7 @@ enum MotionTour {
                     app.browser.open(.home)
                     await wait(0.8)
                 }
-                app.chat.libraryOpen = false
+                app.chat.show(.chat)
             },
         ]
         if let question = UITour.e2eQuestion {
