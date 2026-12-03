@@ -156,7 +156,7 @@ final class DriveImportTests: XCTestCase {
     }
 
     func testAModelTooBigForThisMacIsShownButNotChosen() throws {
-        let offer = try makeOffer(try fixture.receiver(), memory: 1 << 20)
+        let offer = try makeOffer(try fixture.receiver(), memory: 1)
         let model = try XCTUnwrap(offer.items.first { $0.id == "tiny-model" })
         XCTAssertNotNil(model.unavailable)
         XCTAssertFalse(model.selectable)
