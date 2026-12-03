@@ -36,6 +36,7 @@ struct Icon: View {
         case crown = "crown"
         case dotsThree = "ellipsis"
         case drop = "drop"
+        case externalDrive = "externaldrive"
         case ferry = "ferry"
         case figureWalk = "figure.walk"
         case fileText = "doc.text"

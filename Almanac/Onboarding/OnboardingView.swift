@@ -27,6 +27,7 @@ struct OnboardingView: View {
                                 .padding(.bottom, 20)
                             StepPills(current: step, total: 2)
                                 .padding(.bottom, 18)
+                            OnboardingDriveCard(drives: app.drives)
                             Group {
                                 if step == 1 { modelStep } else { libraryStep }
                             }
@@ -51,6 +52,7 @@ struct OnboardingView: View {
         }
         .toolbar(.hidden, for: .windowToolbar)
         .onAppear(perform: preselect)
+        .onAppear { app.drives.start() }
     }
 
     /// The old step leaves fast so the two never sit on top of each other; the new one blends
@@ -111,6 +113,11 @@ struct OnboardingView: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 14)
             .tourAnchor("onboarding-privacy")
+
+            // For a Mac without internet: the open panel, so choosing the drive needs no permission prompt.
+            Button("Have an Almanac drive?") { app.pickDriveToInstall(fromOnboarding: true) }
+                .buttonStyle(GhostButtonStyle())
+                .padding(.top, 6)
         }
     }
 

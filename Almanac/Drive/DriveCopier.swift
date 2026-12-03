@@ -185,6 +185,8 @@ enum DriveError {
             }
         }
         if let problem = error as? DriveTargetProblem { return problem.message }
+        if let export = error as? DriveExportError { return export.message }
+        if let image = error as? DriveDiskImage.Failure { return image.message }
         if let manifest = error as? DriveManifestError { return manifest.message }
         let ns = error as NSError
         let posix = posixCode(ns)

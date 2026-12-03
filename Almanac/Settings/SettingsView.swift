@@ -248,6 +248,9 @@ struct LibraryPane: View {
             }
             .padding(.top, 18)
 
+            DriveSettingsSection(drives: app.drives)
+                .padding(.top, 24)
+
             PaneFooter(text: "\(Format.bytes(SystemMemory.freeDiskBytes)) free on this Mac.")
         }
     }

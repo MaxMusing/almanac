@@ -25,6 +25,11 @@ struct RootView: View {
                 SettingsDialogHost()
             }
         }
+        // Copy Almanac to a drive, or install from one (outside `.disabled`, over Settings too).
+        .sheet(item: $app.driveSheet) { sheet in
+            DriveSheetView(sheet: sheet)
+                .environmentObject(app)
+        }
     }
 }
 

@@ -37,6 +37,9 @@ final class AppState: ObservableObject {
     /// Newer editions of Library files on this Mac (see `AppState+LibraryUpdates`).
     @Published var libraryUpdates: [LibraryUpdate] = []
     var libraryUpdateTask: Task<Void, Never>?
+    /// Almanac drives plugged in (see `AppState+Drive`), and the drive sheet that's open.
+    let drives = DriveWatcher()
+    @Published var driveSheet: DriveSheet?
 
     private let mlx = MLXEngine()
     private let mock = MockEngine()
@@ -307,7 +310,7 @@ final class AppState: ObservableObject {
 
     /// Once the current edition is open, an earlier, smaller one (WikiMed's "mini") would only
     /// repeat its search results, so it goes.
-    private func removeEarlierEditions(of item: CatalogLibraryItem) {
+    func removeEarlierEditions(of item: CatalogLibraryItem) {
         for old in item.earlier ?? [] {
             if let open = library.item(kiwixName: old.kiwixName, flavour: old.flavour) {
                 library.close(id: open.id, deleteFile: true)
@@ -320,7 +323,7 @@ final class AppState: ObservableObject {
 
     /// Once a Wikipedia's bigger edition is open, a smaller one (summaries, or text only after
     /// the edition with images) would only repeat it, so it goes: one copy of a Wikipedia.
-    private func removeSmallerEditions(of item: CatalogLibraryItem, than opened: CatalogZimVariant) {
+    func removeSmallerEditions(of item: CatalogLibraryItem, than opened: CatalogZimVariant) {
         for old in (item.chooseOne ?? [:]).values where old.bytes < opened.bytes && old.flavour != opened.flavour {
             if let open = library.item(kiwixName: old.kiwixName, flavour: old.flavour) {
                 library.close(id: open.id, deleteFile: true)
