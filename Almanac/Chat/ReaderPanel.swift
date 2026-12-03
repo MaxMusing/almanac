@@ -60,10 +60,13 @@ struct ReaderPanel: View {
                     .lineLimit(1)
                 HStack(spacing: 4) {
                     Icon(.wifiSlash, size: DS.IconSize.xs, weight: .bold)
-                    Text(sourceLine)
+                    sourceLine
                 }
                 .font(DS.Font.caption)
                 .foregroundStyle(DS.Color.textTertiary)
+                .lineLimit(1)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(spokenSourceLine)
             }
             .padding(.leading, chat.readerCitation == nil ? 8 : 2)
             Spacer(minLength: 8)
@@ -76,11 +79,23 @@ struct ReaderPanel: View {
         .frame(height: 52)
     }
 
-    private var sourceLine: String {
-        guard let c = chat.readerCitation else {
-            return library.openItems.isEmpty ? "Nothing downloaded yet" : "\(library.openItems.count) on this Mac · Offline"
-        }
-        return "\(library.displayName(archiveID: c.archiveID)) · Offline"
+    private var libraryLine: String {
+        library.openItems.isEmpty ? "Nothing downloaded yet" : "\(library.openItems.count) on this Mac · Offline"
+    }
+
+    /// "Wikipedia · Oct 2026 · Offline". An old edition reads "Edition from Mar 2024", a shade
+    /// brighter than the rest of the line, and nothing louder.
+    private var sourceLine: Text {
+        guard let c = chat.readerCitation else { return Text(libraryLine) }
+        let source = library.citationSource(archiveID: c.archiveID)
+        guard let hint = source.ageHint() else { return Text("\(source.label) · Offline") }
+        return Text("\(source.name) · \(Text(hint).foregroundStyle(DS.Color.textSecondary)) · Offline")
+    }
+
+    /// "Source: Wikipedia, edition Oct 2026, offline".
+    private var spokenSourceLine: String {
+        guard let c = chat.readerCitation else { return libraryLine }
+        return "\(library.citationSource(archiveID: c.archiveID).spokenLabel()), offline"
     }
 
     private var askButton: some View {

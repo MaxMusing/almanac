@@ -40,9 +40,10 @@ struct ComposerAttachmentBar: View {
 
     var body: some View {
         if let article = composer.attachment {
+            let source = LibraryService.shared.citationSource(archiveID: article.archiveID)
             HStack {
                 ArticleChip(
-                    title: article.title, subtitle: "Article",
+                    title: article.title, subtitle: source.label, spokenSubtitle: source.spokenLabel(),
                     onRemove: { DS.Motion.snap { composer.attachment = nil } })
                 Spacer(minLength: 0)
             }
@@ -57,6 +58,8 @@ struct ComposerAttachmentBar: View {
 struct ArticleChip: View {
     let title: String
     var subtitle: String
+    /// What VoiceOver reads for the subtitle, when it differs ("Source: Wikipedia, edition Oct 2026").
+    var spokenSubtitle: String? = nil
     var onRemove: (() -> Void)? = nil
     var onOpen: (() -> Void)? = nil
     @State private var hovering = false
@@ -75,8 +78,10 @@ struct ArticleChip: View {
                 Text(subtitle)
                     .font(DS.Font.caption)
                     .foregroundStyle(DS.Color.textTertiary)
+                    .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(title), \(spokenSubtitle ?? subtitle)")
             .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
             .accessibilityAction { onOpen?() }
             if let onRemove {

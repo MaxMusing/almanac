@@ -41,7 +41,10 @@ struct UserMessageView: View, Equatable {
     private var bubble: some View {
         VStack(alignment: .trailing, spacing: 4) {
             if let article = message.citations.first {
-                ArticleChip(title: article.title, subtitle: "Article", onOpen: { actions.openCitation(article) })
+                let source = LibraryService.shared.citationSource(archiveID: article.archiveID)
+                ArticleChip(
+                    title: article.title, subtitle: source.label, spokenSubtitle: source.spokenLabel(),
+                    onOpen: { actions.openCitation(article) })
             }
             Text(message.content)
                 .font(DS.Font.body)
@@ -322,6 +325,8 @@ struct CitationChip: View {
     @State private var hovering = false
 
     var body: some View {
+        // Where it's from stays out of the chip: its tooltip and VoiceOver say, and the reader shows it.
+        let source = LibraryService.shared.citationSource(archiveID: citation.archiveID)
         Button(action: action) {
             HStack(spacing: 6) {
                 Text("\(citation.index)")
@@ -345,8 +350,9 @@ struct CitationChip: View {
         }
         .buttonStyle(PressableButtonStyle())
         .tourAnchor("citation-\(citation.index)")
-        .help("Open “\(citation.title)”")
-        .accessibilityLabel("Source \(citation.index): \(citation.title)")
+        .help("Open “\(citation.title)” · \(source.detail())")
+        .accessibilityLabel("Citation \(citation.index): \(citation.title)")
+        .accessibilityValue(source.spokenLabel())
         .accessibilityHint("Opens the article beside the chat")
         .pointerHover($hovering)
     }
