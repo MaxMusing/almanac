@@ -253,6 +253,10 @@ Points of interest carry only `kind` (and `kind_detail`) as their category; ther
 
 When a new Protomaps basemap version renames layers, kinds or properties, check these against a small extract (`pmtiles extract … --bbox=… --maxzoom=15`), update `PlaceCategory`, `PlaceKinds` and `PlaceIndexBuilder`, and **bump `PlaceIndex.schemaVersion`** so every index is built again. Bump it too for any change to what a build writes (tables, ranks, zooms, merging). The test fixtures in `fixtures/maps/` say how they were cut.
 
+### Directions
+
+Almanac has no offline routing. What it would take, and why it isn't built, is in [ROUTING.md](ROUTING.md).
+
 ## Swift packages
 
 `project.yml` says which packages Almanac uses and the lowest version of each (`from:`).
