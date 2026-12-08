@@ -364,7 +364,7 @@ struct RecommendedLibrary {
         return lines
     }
 
-    static let modelDetail = "Your model, which answers right on this Mac"
+    static let modelDetail = "The AI model that answers your questions"
 
     /// "Maps: the world, plus Southern Ontario and nearby regions".
     private var mapsLine: Line? {

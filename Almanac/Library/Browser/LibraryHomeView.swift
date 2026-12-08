@@ -75,12 +75,12 @@ struct LibraryHomeView: View {
     private var subtitle: String {
         let n = library.openItems.count
         if n == 0 { return "Nothing downloaded yet" }
-        return "\(n) \(n == 1 ? "collection" : "collections") on this Mac · Works offline"
+        return "\(n) \(n == 1 ? "collection" : "collections") on this Mac"
     }
 
     private var emptyLibrary: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add Wikipedia, WikiMed and more in Settings. Once downloaded, everything here works without the internet.")
+            Text("Add Wikipedia, WikiMed and more in Settings.")
                 .font(DS.Font.callout)
                 .foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

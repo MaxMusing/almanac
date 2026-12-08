@@ -102,7 +102,7 @@ struct LibrarySearchResultsView: View {
                         if search.searchingText {
                             HStack(spacing: 8) {
                                 Spinner(size: 11)
-                                Text("Searching full text…")
+                                Text("Searching inside articles…")
                                     .font(DS.Font.caption)
                                     .foregroundStyle(DS.Color.textTertiary)
                             }

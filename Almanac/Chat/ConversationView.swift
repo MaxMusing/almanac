@@ -222,30 +222,30 @@ struct ModelStatusPill: View {
     var body: some View {
         Group {
             switch chat.modelStatus {
-            case .loading(let name):
+            case .loading:
                 pill {
                     Spinner(size: 12)
-                    Text("Loading \(name)…")
+                    Text("Loading the model…")
                 }
-            case .repairing(let name):
+            case .repairing:
                 pill {
                     Spinner(size: 12)
-                    Text("Getting a few missing files for \(name)…")
+                    Text("Getting a few missing files for the model…")
                 }
-            case .downloading(let name, let fraction):
+            case .downloading(_, let fraction):
                 let group = app.activeModel.flatMap { downloads.group($0.id) }
                 let shown = group?.fraction ?? fraction
                 pill {
                     ProgressRing(value: shown ?? 0, size: 13)
                     Text(
-                        "\(name) \(downloadVerb(group))\(shown.map { " · \(Int($0 * 100))%" } ?? ""). Until it's ready, Almanac searches your Library."
+                        "The model \(downloadVerb(group))\(shown.map { " · \(Int($0 * 100))%" } ?? ""). Until it's ready, Almanac searches your Library."
                     )
                 }
-            case .failed(let name, let message):
+            case .failed(_, let message):
                 pill {
                     Icon(.warning, size: DS.IconSize.s, weight: .fill)
                         .foregroundStyle(DS.Color.warning)
-                    Text("Couldn't load \(name). \(message)")
+                    Text("Couldn't load the model. \(message)")
                     Button("Try again") { Task { await app.warmEngine() } }
                         .buttonStyle(.plain)
                         .font(DS.Font.captionMedium)

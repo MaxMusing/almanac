@@ -52,7 +52,7 @@ struct MyFilesShelf: View {
 
     private var empty: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add PDFs, notes and documents. Almanac reads them here, on this Mac.")
+            Text("Add PDFs, notes and documents, then ask about them.")
                 .font(DS.Font.callout)
                 .foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -176,7 +176,7 @@ enum MyFilesPanel {
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = MyFileKind.contentTypes
         panel.prompt = "Add"
-        panel.message = "Almanac keeps its own copy of each file, on this Mac."
+        panel.message = "Almanac keeps its own copy of each file."
         guard panel.runModal() == .OK else { return }
         let urls = panel.urls
         Task { await MyFiles.shared.importFiles(urls) }

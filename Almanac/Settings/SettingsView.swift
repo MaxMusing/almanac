@@ -107,10 +107,7 @@ struct ModelsPane: View {
                     row(model, recommended: model.id == recommended.id)
                 }
             }
-            PaneFooter(
-                text:
-                    "Models run entirely on this Mac. Larger models give better answers but need more memory. This Mac has \(SystemMemory.totalGB) GB."
-            )
+            PaneFooter(text: "Larger models give better answers but need more memory. This Mac has \(SystemMemory.totalGB) GB.")
         }
     }
 
@@ -238,7 +235,7 @@ struct LibraryPane: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Update Library automatically",
-                    subtitle: "Keeps your Library up to date when you're online."
+                    subtitle: "Downloads new editions in the background when you're online."
                 ) {
                     Toggle("Update Library automatically", isOn: $prefs.prefs.autoUpdateLibrary)
                         .toggleStyle(.switch)
@@ -477,7 +474,7 @@ struct MapsPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             MapPackList(list: ShowMoreList.settingsMaps)
-            PaneFooter(text: "Maps work without the internet. \(Format.bytes(SystemMemory.freeDiskBytes)) free on this Mac.")
+            PaneFooter(text: "\(Format.bytes(SystemMemory.freeDiskBytes)) free on this Mac.")
         }
     }
 }

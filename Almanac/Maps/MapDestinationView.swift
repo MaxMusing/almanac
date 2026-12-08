@@ -61,7 +61,7 @@ struct MapEmptyState: View {
         VStack(spacing: 0) {
             emblem
                 .padding(.bottom, 18)
-            Text("Maps work offline once you've downloaded one.")
+            Text("Get a map to search places and find your way.")
                 .font(DS.Font.callout)
                 .foregroundStyle(DS.Color.textSecondary)
                 .multilineTextAlignment(.center)

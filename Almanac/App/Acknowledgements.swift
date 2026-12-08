@@ -12,9 +12,10 @@ enum AboutAlmanac {
         + "Library collections from Kiwix and maps from GitHub, and to check for updates, which you can turn off in Settings. "
         + "No analytics."
 
-    /// The short form, under the onboarding subtitle that already says nothing you ask leaves the Mac.
+    /// The short form, onboarding's one privacy note.
     static let privacyShort =
-        "Almanac goes online only for the downloads you choose and to check for updates, which you can turn off in Settings. No analytics."
+        "Nothing you ask leaves your Mac. Almanac goes online only for the downloads you choose and to check for updates, "
+        + "which you can turn off in Settings."
 
     static var noticesMarkdown: String {
         guard let url = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md") else { return "" }
