@@ -137,8 +137,8 @@ On the other Mac, open **Install Almanac.dmg** on the drive, drag Almanac to App
 
 - The drive must be formatted as **exFAT** or **APFS** (Mac OS Extended works too). **FAT32 won't work**: it can't hold files of 4 GB or more. Reformat it in Disk Utility (that erases it).
 - A copy that stops (cancelled, or the drive unplugged) carries on where it left off when you run it again.
-- A drive made by Almanac has no download flag on the app, so it opens without the usual "Open Anyway" steps.
-- Every file is checked as it's installed. Models and maps must match the hashes built into Almanac; Library files are checked against the drive's own list, which catches damage, not tampering, so use drives you trust.
+- Almanac installed from a drive opens without the usual "Open Anyway" steps.
+- Almanac checks every file as it installs, which catches a damaged copy. Only use drives you trust.
 - The other Mac needs Apple silicon, macOS 14 or later and 16 GB of memory, and must have been set up once already (a brand-new Mac needs the internet to finish setting up).
 
 ### Keyboard shortcuts
