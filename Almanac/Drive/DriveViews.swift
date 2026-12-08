@@ -162,7 +162,7 @@ struct DriveCopySheet: View {
 
     static let howToUse =
         "On the other Mac, open Install Almanac.dmg on the drive, drag Almanac to Applications, open it and choose "
-        + "Install from this drive. No internet needed."
+        + "Install from this drive."
 
     private func failed(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -214,7 +214,7 @@ struct DriveInstallSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             DriveSheetTitle(
                 title: "Install from a drive",
-                subtitle: "Adds a Library copied by Almanac on another Mac. Nothing goes online.")
+                subtitle: "Adds a Library copied by Almanac on another Mac.")
             if !drives.found.isEmpty {
                 DriveRowGroup {
                     ForEach(drives.found) { drive in
@@ -320,7 +320,7 @@ struct DriveInstallSheet: View {
         return VStack(alignment: .leading, spacing: 0) {
             DriveSheetTitle(
                 title: ready ? "Your Library is ready" : "Nothing was installed",
-                subtitle: ready ? "Everything that came from the drive works without the internet." : "The files on the drive didn't pass the check.",
+                subtitle: ready ? "Everything from the drive is installed." : "The files on the drive didn't pass the check.",
                 icon: ready ? .check : .warning)
             if !result.failed.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -621,7 +621,7 @@ struct DriveFoundCard: View {
                 Text("Found an Almanac drive")
                     .font(DS.Font.calloutMedium)
                     .foregroundStyle(DS.Color.textPrimary)
-                Text("“\(drive.name)” has Almanac's Library. Install it without the internet.")
+                Text("“\(drive.name)” has a Library copied by Almanac.")
                     .font(DS.Font.caption)
                     .foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

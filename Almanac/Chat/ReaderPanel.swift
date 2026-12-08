@@ -91,22 +91,23 @@ struct ReaderPanel: View {
     }
 
     private var libraryLine: String {
-        library.openItems.isEmpty ? "Nothing downloaded yet" : "\(library.openItems.count) on this Mac · Offline"
+        let n = library.openItems.count
+        return n == 0 ? "Nothing downloaded yet" : "\(n) \(n == 1 ? "collection" : "collections")"
     }
 
-    /// "Wikipedia · Oct 2026 · Offline". An old edition reads "Edition from Mar 2024", a shade
+    /// "Wikipedia · Oct 2026". An old edition reads "Edition from Mar 2024", a shade
     /// brighter than the rest of the line, and nothing louder.
     private var sourceLine: Text {
         guard let c = chat.readerCitation else { return Text(libraryLine) }
         let source = library.citationSource(archiveID: c.archiveID, path: c.path)
-        guard let hint = source.ageHint() else { return Text("\(source.label) · Offline") }
-        return Text("\(source.name) · \(Text(hint).foregroundStyle(DS.Color.textSecondary)) · Offline")
+        guard let hint = source.ageHint() else { return Text(source.label) }
+        return Text("\(source.name) · \(Text(hint).foregroundStyle(DS.Color.textSecondary))")
     }
 
-    /// "Source: Wikipedia, edition Oct 2026, offline".
+    /// "Source: Wikipedia, edition Oct 2026".
     private var spokenSourceLine: String {
         guard let c = chat.readerCitation else { return libraryLine }
-        return "\(library.citationSource(archiveID: c.archiveID, path: c.path).spokenLabel()), offline"
+        return library.citationSource(archiveID: c.archiveID, path: c.path).spokenLabel()
     }
 
     private var askButton: some View {

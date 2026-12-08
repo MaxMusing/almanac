@@ -79,8 +79,8 @@ struct OnboardingView: View {
             title(
                 "Choose your model",
                 subtitle: installed != nil
-                    ? "Almanac runs entirely on this Mac, so nothing you ask leaves it. You already have this one."
-                    : "Almanac runs entirely on this Mac, so nothing you ask leaves it. This one suits \(memory) GB of memory.")
+                    ? "This one is already on your Mac."
+                    : "Almanac recommends this one for a Mac with \(memory) GB of memory.")
 
             VStack(spacing: 8) {
                 modelCard(primary, recommended: primary.id == recommended.id)

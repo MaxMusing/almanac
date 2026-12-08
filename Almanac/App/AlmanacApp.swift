@@ -93,7 +93,7 @@ struct AlmanacCommands: Commands {
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(chat.messages.last?.role != .assistant)
             Divider()
-            Button("Focus Composer") { chat.composerFocusToken += 1 }
+            Button("Focus Message Box") { chat.composerFocusToken += 1 }
                 .keyboardShortcut("l", modifiers: [.command])
                 .disabled(blocked)
         }

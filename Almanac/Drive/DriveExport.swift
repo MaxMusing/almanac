@@ -476,8 +476,8 @@ enum DriveReadMe {
         return """
             Almanac drive
 
-            This drive holds Almanac, an offline AI app for the Mac, and a copy of a Library \
-            for it. Installing from it needs no internet, and nothing leaves the Mac.
+            This drive holds Almanac, a Mac app that answers questions from a Library of saved \
+            articles, guides and maps, and a copy of that Library. Installing from it needs no internet.
 
             What you need
             - A Mac with Apple silicon (M1 or later) and macOS 14 or later.

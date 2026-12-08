@@ -281,9 +281,9 @@ final class ArticlePageController: NSObject, ObservableObject {
     var sourceLine: String {
         guard let ref else { return "" }
         let library = LibraryService.shared
-        // An old edition says so, quietly: "From Wikipedia · Edition from Mar 2024 · On this Mac".
+        // An old edition says so, quietly: "From Wikipedia · Edition from Mar 2024".
         let hint = library.citationSource(archiveID: ref.archiveID).ageHint().map { " · \($0)" } ?? ""
-        return "From \(library.displayName(archiveID: ref.archiveID))\(hint) · On this Mac"
+        return "From \(library.displayName(archiveID: ref.archiveID))\(hint)"
     }
 
     func show(_ ref: ArticleRef, scrollY: Double) {

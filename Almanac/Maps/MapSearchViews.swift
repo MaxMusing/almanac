@@ -427,7 +427,7 @@ struct MapSearchCard: View {
     }
 
     private var indexingText: String {
-        "Indexing places… \(Int((maps.places.progress * 100).rounded()))%"
+        "Getting places ready to search… \(Int((maps.places.progress * 100).rounded()))%"
     }
 
     // MARK: Keys

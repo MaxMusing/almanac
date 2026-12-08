@@ -350,7 +350,7 @@ struct MapCollectionCard: View {
                         .foregroundStyle(DS.Color.textTertiary)
                 }
             }
-            Text(maps.hasPacks ? maps.drawOrder.map(\.name).joined(separator: " · ") : "Offline maps from OpenStreetMap, with places from your Library.")
+            Text(maps.hasPacks ? maps.drawOrder.map(\.name).joined(separator: " · ") : "Street maps you can search, with places from your Library.")
                 .font(DS.Font.ui)
                 .foregroundStyle(DS.Color.textSecondary)
                 .lineLimit(2, reservesSpace: true)
